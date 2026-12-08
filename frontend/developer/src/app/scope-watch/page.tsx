@@ -72,35 +72,35 @@ export default function ScopeWatchPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
                 Evaluated Requests
               </p>
-              <p className="mt-1 text-2xl font-bold text-[#F4F6FC]">{scopeWatch.length}</p>
-              <p className="mt-1 text-xs text-[#929DB3]">Checked against Confirmed quotes</p>
+              <p className="mt-1 text-2xl font-bold text-[var(--br-text)] tabular-nums">{scopeWatch.length}</p>
+              <p className="mt-1 text-xs text-[var(--br-muted)]">Checked against Confirmed quotes</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
                 Open Change Requests
               </p>
-              <p className="mt-1 text-2xl font-bold text-[#FBBF24]">
+              <p className="mt-1 text-2xl font-bold text-[#C7851B] tabular-nums">
                 {openChangeRequests}
               </p>
-              <p className="mt-1 text-xs text-[#929DB3]">
+              <p className="mt-1 text-xs text-[var(--br-muted)]">
                 Awaiting Lead &amp; Client decision
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
                 Items Added Since Original Brief
               </p>
-              <p className="mt-1 text-2xl font-bold text-[#34D399]">
+              <p className="mt-1 text-2xl font-bold text-[#3A7D53] tabular-nums">
                 {itemsAddedSinceBrief}
               </p>
-              <p className="mt-1 text-xs text-[#929DB3]">
+              <p className="mt-1 text-xs text-[var(--br-muted)]">
                 Versioned explicitly into Brief v2
               </p>
             </CardContent>
@@ -116,7 +116,7 @@ export default function ScopeWatchPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#8B9CFF]" />
+              <Sparkles className="h-4 w-4 text-[var(--br-accent)]" />
               <span>Check New Client Request Against Confirmed Scope</span>
             </CardTitle>
             <CardDescription>

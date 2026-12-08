@@ -76,18 +76,15 @@ function FreelancerOnboardingContent() {
     (profile?.status === "pending_review" && !editingAllowedInReview);
 
   return (
-    <div className="min-h-screen midnight-ambient text-[var(--br-text)]">
-      <header
-        style={{ borderColor: "var(--br-border)" }}
-        className="border-b px-4 sm:px-8 py-4 backdrop-blur-xl"
-      >
+    <div className="min-h-screen bg-[var(--br-bg)] text-[var(--br-text)]">
+      <header className="border-b border-[var(--br-border)] bg-[var(--br-surface)] px-4 sm:px-8 py-3.5">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <Link href="/" className="flex items-center">
-            <BriefReadyLogo className="h-7" priority />
+            <BriefReadyLogo tone="dark" className="h-7" priority />
           </Link>
           <div className="flex items-center gap-2.5">
             <ThemeSelector />
-            <Button type="button" variant="glass" size="sm" onClick={handleSignOut}>
+            <Button type="button" variant="outline" size="sm" onClick={handleSignOut}>
               <LogOut className="h-3.5 w-3.5" />
               <span>Sign Out</span>
             </Button>
@@ -97,13 +94,13 @@ function FreelancerOnboardingContent() {
 
       <main className="mx-auto max-w-5xl px-4 sm:px-8 py-8 space-y-6">
         <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-[var(--br-accent)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-accent)]">
             Freelancer Onboarding &amp; Profile Verification
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--br-text)]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--br-text)]">
             Complete Your Specialist Profile
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--br-muted)]">
+          <p className="text-xs sm:text-sm text-[var(--br-text-secondary)]">
             Save your progress as a draft or submit your profile for administrator approval to unlock project delivery.
           </p>
         </div>
@@ -111,7 +108,7 @@ function FreelancerOnboardingContent() {
         {loading ? (
           <LoadingState label="Loading your freelancer profile..." rows={4} />
         ) : loadError ? (
-          <div className="rounded-2xl border border-[#FB7185]/40 bg-[#FB7185]/10 p-5 text-sm text-[#FB7185]">
+          <div className="rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 p-5 text-sm text-[#B83E39]">
             {loadError}
           </div>
         ) : profile ? (

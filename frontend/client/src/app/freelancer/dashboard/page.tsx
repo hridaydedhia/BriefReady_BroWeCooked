@@ -15,10 +15,19 @@ import {
 import { FreelancerAppShell } from "@/components/freelancer/FreelancerAppShell";
 import { MilestoneStatusBadge, ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { StickyNotesBoard } from "@/components/dashboard/StickyNotesBoard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useUnifiedWorkspace } from "@/hooks/useClientStore";
 import { formatRelativeDate, formatShortDate, getGreeting, getInitials } from "@/lib/utils";
 
@@ -46,7 +55,7 @@ export default function FreelancerDashboardPage() {
     freelancerProfile.fullName?.trim() ||
     authSession?.displayName?.trim() ||
     authSession?.email?.split("@")[0] ||
-    "Freelancer";
+    "Specialist";
 
   const todayFormatted = new Date().toLocaleDateString("en-US", {
     weekday: "short",
@@ -54,40 +63,57 @@ export default function FreelancerDashboardPage() {
     day: "numeric",
   });
 
+  const kpis = [
+    {
+      label: "Active Projects",
+      value: activeProjects.length,
+      icon: FolderKanban,
+      accent: "text-[#3478C8]",
+      sub: "Assigned workspaces",
+    },
+    {
+      label: "Milestones In Review",
+      value: inReviewCount,
+      icon: Clock,
+      accent: "text-[#A47218]",
+      sub: "Awaiting client sign-off",
+    },
+    {
+      label: "Open Annotations",
+      value: openAnnotations.length,
+      icon: Eye,
+      accent: "text-[#267B9E]",
+      sub: "Visual review queue",
+    },
+    {
+      label: "Approved Phases",
+      value: approvedCount,
+      icon: CheckCircle2,
+      accent: "text-[#3A7D53]",
+      sub: "Signed off by client",
+    },
+  ];
+
   return (
     <FreelancerAppShell
-      title="Freelancer Overview"
-      subtitle={`${getGreeting()}, ${displayName} · Shared project execution & visual review queue`}
+      title="Specialist Overview"
+      subtitle={`${getGreeting()}, ${displayName} · Delivery schedule, milestones, and client review queue`}
     >
       <div className="space-y-6">
-        {/* Dynamic Profile Greeting Header */}
-        <div
-          style={{
-            borderColor: "var(--br-border)",
-            backgroundColor: "var(--br-card-bg)",
-            boxShadow: "var(--br-shadow)",
-          }}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 backdrop-blur-xl"
-        >
+        {/* Clean Executive Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-5 py-4 shadow-exec">
           <div className="flex items-center gap-3.5">
-            <div
-              style={{
-                background: "linear-gradient(135deg, var(--br-accent-2), var(--br-accent))",
-              }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-[#080D1A] shadow-md"
-            >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#3E4A5B] text-sm font-semibold text-white">
               {getInitials(displayName)}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-[var(--br-text)]">
+                <h2 className="text-lg font-semibold text-[var(--br-text)]">
                   {getGreeting()}, {displayName}
                 </h2>
-                <Badge variant="violet" className="text-[10px]">
-                  {displayName}
-                </Badge>
+                <Badge variant="default">Developer Portal</Badge>
               </div>
-              <p className="text-xs text-[var(--br-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-[var(--br-text-secondary)] flex flex-wrap items-center gap-1.5 mt-0.5 tabular-nums">
                 <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 <span>{todayFormatted}</span>
                 {freelancerProfile.title && (
@@ -100,7 +126,7 @@ export default function FreelancerDashboardPage() {
             </div>
           </div>
 
-          <Button asChild variant="glass" size="sm">
+          <Button asChild variant="outline" size="sm">
             <Link href="/freelancer/onboarding">
               <span>View / Edit Profile</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -108,75 +134,49 @@ export default function FreelancerDashboardPage() {
           </Button>
         </div>
 
-        {/* KPI Row */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#929DB3]">Active Projects</p>
-                <p className="mt-1 text-2xl font-bold text-[#F4F6FC]">{activeProjects.length}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8B9CFF]/15 text-[#8B9CFF]">
-                <FolderKanban className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#929DB3]">Milestones In Review</p>
-                <p className="mt-1 text-2xl font-bold text-[#FBBF24]">{inReviewCount}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FBBF24]/15 text-[#FBBF24]">
-                <Clock className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#929DB3]">Open Client Annotations</p>
-                <p className="mt-1 text-2xl font-bold text-[#A78BFA]">{openAnnotations.length}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#A78BFA]/15 text-[#A78BFA]">
-                <Eye className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#929DB3]">Approved Milestones</p>
-                <p className="mt-1 text-2xl font-bold text-[#34D399]">{approvedCount}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#34D399]/15 text-[#34D399]">
-                <CheckCircle2 className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {/* Unified KPI Bar */}
+        <Card>
+          <CardContent className="p-0">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--br-border)]">
+              {kpis.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.label} className="p-4 sm:p-5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-muted)]">
+                        {item.label}
+                      </span>
+                      <Icon className={`h-4 w-4 ${item.accent}`} />
+                    </div>
+                    <p className={`text-2xl font-semibold tabular-nums ${item.accent}`}>
+                      {item.value}
+                    </p>
+                    <p className="text-xs text-[var(--br-text-secondary)]">{item.sub}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Client Change Request Alert */}
         {changeRequests.length > 0 && (
-          <Card className="border-[#FB7185]/40 bg-[#FB7185]/[0.07]">
+          <Card className="border-[#D85C57]/40 bg-[#D85C57]/[0.06]">
             <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]" />
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#D85C57]" />
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#F4F6FC]">
+                  <p className="text-sm font-semibold text-[var(--br-text)]">
                     Client Requested Revisions on {changeRequests[0].title}
                   </p>
-                  <p className="text-xs text-[#F4F6FC]/85">
+                  <p className="text-xs text-[var(--br-text-secondary)]">
                     &ldquo;{changeRequests[0].changeRequestNote}&rdquo;
                   </p>
                 </div>
               </div>
-              <Button asChild size="sm" variant="glass" className="shrink-0">
+              <Button asChild size="sm" variant="outline" className="shrink-0">
                 <Link href="/freelancer/milestones">
-                  <UploadCloud className="h-4 w-4 text-[#A78BFA]" />
+                  <UploadCloud className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Upload Updated Preview</span>
                 </Link>
               </Button>
@@ -186,7 +186,7 @@ export default function FreelancerDashboardPage() {
 
         {/* Active Project Card or Clean Empty State */}
         {flagship ? (
-          <Card className="border-[#8B9CFF]/30 bg-gradient-to-br from-[#8B9CFF]/[0.08] via-white/[0.03] to-transparent">
+          <Card>
             <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -197,16 +197,16 @@ export default function FreelancerDashboardPage() {
                       {flagship.clientCompany ? ` (${flagship.clientCompany})` : ""}
                     </Badge>
                   )}
-                  <Badge variant="violet">
+                  <Badge variant="default" className="tabular-nums">
                     {screenshots.filter((s) => s.projectId === flagship.id).length} Preview Versions
                   </Badge>
                 </div>
-                <CardTitle className="text-lg sm:text-xl text-[#F4F6FC]">
+                <CardTitle className="text-lg text-[var(--br-text)]">
                   {flagship.title}
                 </CardTitle>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Button asChild variant="glass" size="sm">
+                <Button asChild variant="outline" size="sm">
                   <Link href={`/freelancer/projects/${flagship.id}`}>
                     <span>Open Project Workspace</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -221,31 +221,49 @@ export default function FreelancerDashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-xs sm:text-sm text-[#929DB3] max-w-3xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--br-text-secondary)] max-w-3xl leading-relaxed">
                 {flagship.summary}
               </p>
 
               {flagship.milestones.length > 0 && (
-                <div className="grid gap-3 md:grid-cols-3">
-                  {flagship.milestones.map((ms) => (
-                    <div
-                      key={ms.id}
-                      className="rounded-xl border border-white/[0.08] bg-[#0D1425]/65 p-4 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
-                          {ms.phaseTitle}
-                        </span>
-                        <MilestoneStatusBadge status={ms.status} />
-                      </div>
-                      <p className="text-sm font-semibold text-[#F4F6FC]">{ms.title}</p>
-                      <Progress value={ms.progress} />
-                      <div className="flex items-center justify-between text-[11px] text-[#929DB3]">
-                        <span>{ms.progress}% deliverables</span>
-                        <span>Due {formatShortDate(ms.dueDate)}</span>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-lg border border-[var(--br-border)] overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Phase</TableHead>
+                        <TableHead>Milestone</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Completion</TableHead>
+                        <TableHead className="text-right">Target Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {flagship.milestones.map((ms) => (
+                        <TableRow key={ms.id}>
+                          <TableCell className="text-xs font-medium text-[var(--br-muted)]">
+                            {ms.phaseTitle}
+                          </TableCell>
+                          <TableCell className="text-sm font-medium text-[var(--br-text)]">
+                            {ms.title}
+                          </TableCell>
+                          <TableCell>
+                            <MilestoneStatusBadge status={ms.status} />
+                          </TableCell>
+                          <TableCell className="w-44">
+                            <div className="flex items-center gap-2">
+                              <Progress value={ms.progress} className="h-1.5" />
+                              <span className="text-xs font-medium text-[var(--br-text)] tabular-nums">
+                                {ms.progress}%
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right text-xs text-[var(--br-text-secondary)] tabular-nums">
+                            {formatShortDate(ms.dueDate)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </CardContent>
@@ -256,66 +274,77 @@ export default function FreelancerDashboardPage() {
             title="No assigned projects yet"
             description="Once a client selects you for a project, it will appear here with milestones, deliverables, and visual reviews."
             action={
-              <Button asChild variant="glass" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link href="/freelancer/onboarding">Review Your Profile</Link>
               </Button>
             }
           />
         )}
 
-        {/* Recent Client Visual Annotations */}
-        <Card>
-          <CardHeader className="pb-3 flex flex-row items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Eye className="h-4 w-4 text-[#A78BFA]" />
-              <span>Recent Client Visual Feedback</span>
-            </CardTitle>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/freelancer/reviews">
-                <span>Open Full Review Queue</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {annotations.length === 0 ? (
-              <p className="text-xs text-[#929DB3]">
-                No client annotations yet. Submit a preview to receive pinned visual feedback.
-              </p>
-            ) : (
-              annotations.slice(0, 4).map((ann) => (
-                <Link
-                  key={ann.id}
-                  href={`/freelancer/reviews?screen=${ann.screenshotId}`}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 hover:border-[#8B9CFF]/45 transition-colors"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#8B9CFF] text-xs font-bold text-[#080D1A]">
-                      {ann.indexNumber}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#F4F6FC]">
-                        {ann.authorName} ·{" "}
-                        <span className="font-normal text-[#929DB3]">
-                          {formatRelativeDate(ann.createdAt)}
-                        </span>
-                      </p>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-[#929DB3]">
-                        &ldquo;{ann.comment}&rdquo;
-                      </p>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={ann.status === "Resolved" ? "success" : "warning"}
-                    className="shrink-0 self-start sm:self-center"
-                  >
-                    {ann.status}
-                  </Badge>
+        {/* Recent Client Visual Annotations + Personal Post-it Notes */}
+        <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr] items-start">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Eye className="h-4 w-4 text-[var(--br-accent)]" />
+                <span>Recent Client Visual Feedback</span>
+              </CardTitle>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/freelancer/reviews">
+                  <span>Open Full Queue</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {annotations.length === 0 ? (
+                <p className="text-xs text-[var(--br-text-secondary)]">
+                  No client annotations yet. Submit a preview to receive pinned visual feedback.
+                </p>
+              ) : (
+                annotations.slice(0, 5).map((ann) => (
+                  <Link
+                    key={ann.id}
+                    href={`/freelancer/reviews?screen=${ann.screenshotId}`}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 hover:border-[var(--br-accent)]/45 transition-colors"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#3478C8] text-xs font-bold text-white tabular-nums">
+                        {ann.indexNumber}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[var(--br-text)]">
+                          {ann.authorName} ·{" "}
+                          <span className="font-normal text-[var(--br-muted)] tabular-nums">
+                            {formatRelativeDate(ann.createdAt)}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 line-clamp-1 text-xs text-[var(--br-text-secondary)]">
+                          &ldquo;{ann.comment}&rdquo;
+                        </p>
+                      </div>
+                    </div>
+                    <Badge
+                      variant={ann.status === "Resolved" ? "success" : "warning"}
+                      className="shrink-0 self-start sm:self-center"
+                    >
+                      {ann.status}
+                    </Badge>
+                  </Link>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <StickyNotesBoard
+            storageKey={`briefready_freelancer_notes_${(
+              authSession?.email ||
+              authSession?.userId ||
+              "freelancer"
+            ).toLowerCase()}`}
+            userId={authSession?.userId}
+          />
+        </div>
       </div>
     </FreelancerAppShell>
   );

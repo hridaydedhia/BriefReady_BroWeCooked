@@ -105,7 +105,7 @@ export function RoleGuard({
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center midnight-ambient p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] p-6">
         <div className="w-full max-w-md">
           <LoadingState label="Loading workspace..." rows={2} />
         </div>
@@ -121,7 +121,7 @@ export function RoleGuard({
           ? "Client"
           : "Freelancer";
     return (
-      <div className="flex min-h-screen items-center justify-center midnight-ambient px-4 py-12">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] px-4 py-12">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -180,11 +180,11 @@ export function RoleGuard({
             : "/freelancer/onboarding";
 
     return (
-      <div className="flex min-h-screen items-center justify-center midnight-ambient px-4 py-12">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] px-4 py-12">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldAlert className="h-5 w-5 text-[#FBBF24]" />
+              <ShieldAlert className="h-5 w-5 text-[#E7AD42]" />
               <span>Role Access Restricted</span>
             </CardTitle>
             <CardDescription>
@@ -208,7 +208,7 @@ export function RoleGuard({
     (checkingFreelancer || liveStatus !== "approved")
   ) {
     return (
-      <div className="flex min-h-screen items-center justify-center midnight-ambient p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] p-6">
         <div className="w-full max-w-md">
           <LoadingState label="Verifying freelancer approval status..." rows={2} />
         </div>

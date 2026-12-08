@@ -18,33 +18,35 @@ export function StatCard({
 }) {
   const toneClass =
     tone === "success"
-      ? "bg-[#34D399]/15 text-[#34D399] border-[#34D399]/25"
+      ? "bg-[#5DAA79]/12 text-[#5DAA79] border-[#5DAA79]/25"
       : tone === "warning"
-        ? "bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/25"
+        ? "bg-[#E7AD42]/12 text-[#C48A22] border-[#E7AD42]/25"
         : tone === "violet"
-          ? "bg-[#A78BFA]/15 text-[#A78BFA] border-[#A78BFA]/25"
-          : "bg-[#8B9CFF]/15 text-[#8B9CFF] border-[#8B9CFF]/25";
+          ? "bg-[#49A8CF]/12 text-[#49A8CF] border-[#49A8CF]/25"
+          : "bg-[#3478C8]/12 text-[#3478C8] border-[#3478C8]/25";
 
   return (
     <Card interactive>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
               {label}
             </p>
-            <p className="text-2xl font-bold tracking-tight text-[#F4F6FC]">{value}</p>
+            <p className="text-2xl font-bold tracking-tight text-[var(--br-text)] tabular-nums">
+              {value}
+            </p>
           </div>
           <div
             className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
               toneClass
             )}
           >
             <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
           </div>
         </div>
-        <p className="mt-2.5 text-xs text-[#929DB3]">{helper}</p>
+        <p className="mt-2.5 text-xs text-[var(--br-text-secondary)]">{helper}</p>
       </CardContent>
     </Card>
   );

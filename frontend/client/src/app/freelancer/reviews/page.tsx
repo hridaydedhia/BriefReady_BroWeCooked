@@ -92,7 +92,6 @@ function FreelancerReviewsContent() {
       subtitle={`${activeScreen.title} (${activeScreen.version}) · Inspect client pins & respond`}
     >
       <div className="space-y-5">
-        {/* Top Control Bar */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="w-72 sm:w-80">
@@ -111,7 +110,7 @@ function FreelancerReviewsContent() {
             </div>
 
             {activeMilestone && <MilestoneStatusBadge status={activeMilestone.status} />}
-            <Badge variant={openCount > 0 ? "warning" : "success"}>
+            <Badge variant={openCount > 0 ? "warning" : "success"} className="tabular-nums">
               {openCount > 0 ? `${openCount} open feedback items` : "All feedback resolved"}
             </Badge>
           </div>
@@ -129,11 +128,11 @@ function FreelancerReviewsContent() {
               <>
                 <Button
                   type="button"
-                  variant="glass"
+                  variant="outline"
                   size="sm"
                   onClick={() => setAttachModalOpen(true)}
                 >
-                  <UploadCloud className="h-4 w-4 text-[#A78BFA]" />
+                  <UploadCloud className="h-4 w-4 text-[#49A8CF]" />
                   <span>Submit Updated Preview</span>
                 </Button>
 
@@ -163,16 +162,15 @@ function FreelancerReviewsContent() {
           </div>
         </div>
 
-        {/* Client Change Request Banner if active */}
         {activeMilestone?.changeRequestNote && activeMilestone.status !== "Approved" && (
-          <Card className="border-[#FB7185]/40 bg-[#FB7185]/[0.08]">
+          <Card className="border-[#D85C57]/40 bg-[#D85C57]/[0.07]">
             <CardContent className="flex items-start gap-3 p-4 text-xs sm:text-sm">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D85C57]" />
               <div>
-                <p className="font-semibold text-[#FB7185]">
+                <p className="font-semibold text-[#B83E39]">
                   Client Change Request on {activeMilestone.title}
                 </p>
-                <p className="mt-0.5 text-[#F4F6FC]/90 leading-relaxed">
+                <p className="mt-0.5 text-[var(--br-text-secondary)] leading-relaxed">
                   &ldquo;{activeMilestone.changeRequestNote}&rdquo;
                 </p>
               </div>
@@ -180,7 +178,6 @@ function FreelancerReviewsContent() {
           </Card>
         )}
 
-        {/* Split Viewer + Feedback Thread */}
         <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr] items-start">
           <FreelancerAnnotationViewer
             preview={activeScreen}
@@ -191,11 +188,11 @@ function FreelancerReviewsContent() {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-sm font-semibold text-[#F4F6FC] flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#A78BFA]" />
+              <h2 className="text-sm font-semibold text-[var(--br-text)] flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#49A8CF]" />
                 <span>Client Annotations &amp; AI Triage ({screenAnnotations.length})</span>
               </h2>
-              <span className="text-xs text-[#929DB3]">Specialist action required</span>
+              <span className="text-xs text-[var(--br-muted)]">Specialist action required</span>
             </div>
 
             {screenAnnotations.length === 0 ? (
@@ -255,7 +252,9 @@ export default function FreelancerReviewsPage() {
     <Suspense
       fallback={
         <FreelancerAppShell title="Visual Reviews & Client Feedback">
-          <p className="text-sm text-[#929DB3]">Loading visual review workspace...</p>
+          <p className="text-sm text-[var(--br-text-secondary)]">
+            Loading visual review workspace...
+          </p>
         </FreelancerAppShell>
       }
     >

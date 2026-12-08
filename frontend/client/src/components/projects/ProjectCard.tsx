@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, CheckCircle2, Eye, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Sparkles, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
@@ -36,63 +36,63 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <Link href={primaryHref} className="block group">
       <Card interactive className="h-full">
-        <CardContent className="flex h-full flex-col justify-between p-5 sm:p-6 gap-4">
+        <CardContent className="flex h-full flex-col justify-between p-5 gap-4">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1 min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[#8B9CFF]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-accent)]">
                   {project.category}
                 </p>
-                <h3 className="truncate text-base font-semibold text-[#F4F6FC] group-hover:text-[#B4C0FF] transition-colors">
+                <h3 className="truncate text-base font-semibold text-[var(--br-text)] group-hover:text-[var(--br-accent)] transition-colors">
                   {project.title}
                 </h3>
               </div>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#929DB3] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#8B9CFF]" />
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--br-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--br-accent)]" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <ProjectStatusBadge status={project.status} />
               {pendingScope > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#FBBF24]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#E7AD42]/35 bg-[#E7AD42]/12 px-2 py-0.5 text-[11px] font-medium text-[#A47218]">
                   Scope Review ({pendingScope})
                 </span>
               )}
             </div>
 
-            <p className="line-clamp-2 text-xs text-[#929DB3] leading-relaxed">
+            <p className="line-clamp-2 text-xs text-[var(--br-text-secondary)] leading-relaxed">
               {project.summary}
             </p>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-white/[0.07]">
+          <div className="space-y-3 pt-3 border-t border-[var(--br-border)]">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#929DB3]">
+                <span className="text-[var(--br-text-secondary)]">
                   {totalMilestones > 0
                     ? `Milestones (${approvedMilestones}/${totalMilestones} approved)`
                     : "Brief Clarity Score"}
                 </span>
-                <span className="font-semibold text-[#F4F6FC]">{progressPct}%</span>
+                <span className="font-semibold text-[var(--br-text)] tabular-nums">{progressPct}%</span>
               </div>
               <Progress value={progressPct} />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#929DB3]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--br-text-secondary)] tabular-nums">
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 Target {formatShortDate(project.targetEndDate)}
               </span>
 
               {project.teamRoster.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-[#F4F6FC]">
-                  <Users className="h-3.5 w-3.5 text-[#34D399]" />
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--br-text)]">
+                  <Users className="h-3.5 w-3.5 text-[#5DAA79]" />
                   {project.teamRoster[0].name}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[#A78BFA]">
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--br-accent)]">
                   {project.status === "matching" ? (
                     <>
-                      <Users className="h-3.5 w-3.5" /> 5 Shortlisted
+                      <Users className="h-3.5 w-3.5" /> Shortlisted
                     </>
                   ) : (
                     <>

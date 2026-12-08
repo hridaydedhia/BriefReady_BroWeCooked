@@ -88,24 +88,46 @@ export default function DeveloperLoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#080D1A] midnight-ambient px-4 py-10">
+    <div
+      style={
+        {
+          "--br-card-bg": "rgba(13, 20, 37, 0.85)",
+          "--br-surface": "rgba(8, 13, 26, 0.75)",
+          "--br-surface-alt": "rgba(8, 13, 26, 0.9)",
+          "--br-border": "rgba(255, 255, 255, 0.12)",
+          "--br-text": "#F4F6FC",
+          "--br-text-secondary": "#929DB3",
+          "--br-muted": "#929DB3",
+          "--br-accent": "#8B9CFF",
+          "--br-accent-2": "#A78BFA",
+          "--br-shadow": "0 25px 50px -12px rgba(0, 0, 0, 0.55)",
+        } as React.CSSProperties
+      }
+      className="relative flex min-h-screen items-center justify-center bg-[#080D1A] px-4 py-10 text-[#F4F6FC]"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(139,156,255,0.14),transparent)]"
+      />
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="w-full max-w-lg space-y-6"
+        className="relative z-10 w-full max-w-lg space-y-6"
       >
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 flex flex-col items-center gap-2">
             <BriefReadyLogo className="h-9 sm:h-10" priority />
-            <Badge variant="violet">Developer &amp; Specialist Portal</Badge>
+            <Badge className="border-[#A78BFA]/30 bg-[#A78BFA]/10 text-[#C4B5FD]">
+              Developer &amp; Specialist Portal
+            </Badge>
           </div>
           <p className="mt-2 text-sm text-[#929DB3]">
             Review structured client briefs, submit grounded proposals, and deliver gated milestones.
           </p>
         </div>
 
-        <Card>
+        <Card className="backdrop-blur-xl">
           <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>
@@ -183,6 +205,7 @@ export default function DeveloperLoginPage() {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
+                    className="bg-gradient-to-r from-[#8B9CFF] to-[#A78BFA] text-[#080D1A] font-semibold"
                     onClick={() => {
                       verifyEmailMock();
                       notify({
@@ -240,7 +263,10 @@ export default function DeveloperLoginPage() {
                     )}
                   </div>
 
-                  <Button type="submit" className="w-full">
+                  <Button
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-[#8B9CFF] to-[#A78BFA] text-[#080D1A] font-semibold"
+                  >
                     <span>Sign In as {selectedRole === "freelancer" ? "Freelancer" : "Client"}</span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -314,7 +340,10 @@ export default function DeveloperLoginPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full">
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-[#8B9CFF] to-[#A78BFA] text-[#080D1A] font-semibold"
+                >
                   <span>Create Account &amp; Verify Email</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -348,7 +377,10 @@ export default function DeveloperLoginPage() {
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full">
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-[#8B9CFF] to-[#A78BFA] text-[#080D1A] font-semibold"
+                >
                   Send Reset Instructions
                 </Button>
               </form>

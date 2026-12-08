@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
+  ArrowRight,
   ArrowUpRight,
   Bell,
   CalendarDays,
@@ -28,8 +29,8 @@ import {
 import { ProjectStageTimeline } from "@/components/dashboard/ProjectStageTimeline";
 import { RecommendedSpecialistsCarousel } from "@/components/dashboard/RecommendedSpecialistsCarousel";
 import { StickyNotesBoard } from "@/components/dashboard/StickyNotesBoard";
+import { ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -37,63 +38,71 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useClientStore } from "@/hooks/useClientStore";
-import { formatRelativeDate, getGreeting, getInitials } from "@/lib/utils";
+import { formatRelativeDate, getGreeting } from "@/lib/utils";
 
 const DEFAULT_CLIENT_WIDGETS: WidgetLayoutConfig[] = [
   {
-    id: "overview",
-    title: "Project Pulse",
-    subtitle: "Active, completed, awaiting approval & clarifications",
+    id: "timeline",
+    title: "Project Stage Timeline",
+    subtitle: "Active workflow stage — select any phase to jump directly into it",
     visible: true,
     span: 2,
   },
   {
-    id: "timeline",
-    title: "Project Stage Timeline",
-    subtitle: "Click any stage to jump directly into its workflow",
+    id: "projects-table",
+    title: "Portfolio Overview",
+    subtitle: "Structured status, next milestone, and quick workspace access",
     visible: true,
     span: 2,
   },
   {
     id: "analytics-donut",
     title: "Status Distribution",
-    subtitle: "Live portfolio breakdown",
+    subtitle: "Portfolio breakdown by stage",
     visible: true,
     span: 1,
   },
   {
     id: "analytics-bars",
-    title: "Milestones: Completed vs Pending",
-    subtitle: "Across active engagements",
+    title: "Milestone Tracking",
+    subtitle: "Completed vs pending deliverables across projects",
     visible: true,
     span: 1,
   },
   {
     id: "analytics-trend",
     title: "Delivery Momentum",
-    subtitle: "Milestone completion across your projects",
+    subtitle: "Approval progression across active projects",
     visible: true,
     span: 1,
   },
   {
     id: "upcoming",
-    title: "Recent Activity & Notifications",
-    subtitle: "Clarifications, reviews & updates",
+    title: "Recent Activity",
+    subtitle: "Clarifications, visual reviews, and project updates",
     visible: true,
     span: 1,
   },
   {
     id: "notes",
-    title: "My Project Notes",
-    subtitle: "Saved dynamically to your workspace",
+    title: "Project Post-it Notes",
+    subtitle: "Quick desk reminders saved to your account",
     visible: true,
     span: 1,
   },
   {
     id: "specialists",
     title: "Approved Specialists",
-    subtitle: "Verified specialists ready for matching",
+    subtitle: "Verified talent ready for project matching",
     visible: true,
     span: 1,
   },
@@ -103,7 +112,7 @@ export default function ClientDashboardPage() {
   const { authSession, profile, projects, freelancers, notifications } =
     useClientStore();
   const userKey = (authSession?.userId || profile.email || profile.id || "client").toLowerCase();
-  const layoutStorageKey = `briefready_client_layout_v2_${userKey}`;
+  const layoutStorageKey = `briefready_client_layout_exec_v1_${userKey}`;
   const notesStorageKey = `briefready_client_notes_v2_${userKey}`;
 
   const [widgets, setWidgets] = useState<WidgetLayoutConfig[]>(DEFAULT_CLIENT_WIDGETS);
@@ -114,7 +123,7 @@ export default function ClientDashboardPage() {
     profile.name?.trim() ||
     authSession?.displayName?.trim() ||
     authSession?.email?.split("@")[0] ||
-    "User";
+    "Client";
 
   useEffect(() => {
     try {
@@ -157,27 +166,27 @@ export default function ClientDashboardPage() {
     {
       name: "In Progress",
       value: projects.filter((p) => p.status === "in_progress").length,
-      color: "var(--br-chart-1)",
+      color: "#3478C8",
     },
     {
       name: "Awaiting Approval",
       value: awaitingApproval.length,
-      color: "var(--br-chart-4)",
+      color: "#E7AD42",
     },
     {
-      name: "Matching / Brief",
+      name: "Brief & Matching",
       value: projects.filter(
         (p) =>
           p.status === "matching" ||
           p.status === "brief_analysis" ||
           p.status === "clarification_needed"
       ).length,
-      color: "var(--br-chart-2)",
+      color: "#5A9BE0",
     },
     {
       name: "Completed",
       value: completedProjects.length,
-      color: "var(--br-chart-3)",
+      color: "#5DAA79",
     },
   ];
   const hasDonutValues = donutData.some((d) => d.value > 0);
@@ -206,7 +215,7 @@ export default function ClientDashboardPage() {
     projects.find((p) => p.id === timelineProjectId) || projects[0];
 
   const todayFormatted = new Date().toLocaleDateString("en-US", {
-    weekday: "short",
+    weekday: "long",
     month: "short",
     day: "numeric",
   });
@@ -232,99 +241,22 @@ export default function ClientDashboardPage() {
   };
 
   const renderEmptyChart = (label: string) => (
-    <div className="flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] px-4 text-center">
+    <div className="flex h-44 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 text-center">
       <p className="text-xs font-medium text-[var(--br-text)]">{label}</p>
-      <p className="mt-1 text-[11px] text-[var(--br-muted)]">
-        Create your first project brief to populate live metrics.
+      <p className="mt-1 text-[11px] text-[var(--br-text-secondary)]">
+        Create a project brief to populate live metrics.
       </p>
     </div>
   );
 
   const renderWidgetBody = (id: string) => {
     switch (id) {
-      case "overview":
-        return (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 items-center">
-            <div className="flex items-center justify-center rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface)] p-4">
-              <ProgressRing
-                value={overallPct}
-                size={84}
-                label="Overall Completion"
-                sublabel={`${approvedMilestones}/${totalMilestones} milestones`}
-              />
-            </div>
-
-            {[
-              {
-                label: "Active Projects",
-                value: activeProjects.length,
-                dot: "var(--br-accent)",
-                icon: FolderKanban,
-                href: "/projects",
-              },
-              {
-                label: "Completed",
-                value: completedProjects.length,
-                dot: "#34D399",
-                icon: CheckCircle2,
-                href: "/projects",
-              },
-              {
-                label: "Awaiting Approval",
-                value: awaitingApproval.length,
-                dot: "#FBBF24",
-                icon: Eye,
-                href: "/visual-review",
-              },
-              {
-                label: "Clarifications Due",
-                value: pendingClarifications,
-                dot: "var(--br-accent-2)",
-                icon: CircleHelp,
-                href: "/clarifications",
-              },
-            ].map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <Link
-                  key={stat.label}
-                  href={stat.href}
-                  style={{
-                    borderColor: "var(--br-border)",
-                    backgroundColor: "var(--br-surface)",
-                  }}
-                  className="group rounded-2xl border p-4 transition-all hover:border-[var(--br-accent)] flex items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--br-muted)]">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: stat.dot }}
-                      />
-                      <span>{stat.label}</span>
-                    </div>
-                    <p className="mt-1.5 text-2xl font-bold text-[var(--br-text)]">
-                      {stat.value}
-                    </p>
-                  </div>
-                  <div
-                    style={{ backgroundColor: "var(--br-accent-soft)" }}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--br-accent)] group-hover:scale-105 transition-transform"
-                  >
-                    <Icon className="h-4.5 w-4.5" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        );
-
       case "timeline":
         return timelineProject ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-[var(--br-muted)]">
-                Interactive stage tracker
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[var(--br-text-secondary)]">
+                Current workflow progression
               </span>
               <div className="w-64">
                 <Select
@@ -347,22 +279,99 @@ export default function ClientDashboardPage() {
             <ProjectStageTimeline project={timelineProject} />
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-5 py-4">
             <div>
               <p className="text-sm font-semibold text-[var(--br-text)]">
-                No projects yet
+                No active projects yet
               </p>
-              <p className="mt-1 text-xs text-[var(--br-muted)]">
-                Start a guided brief to track requirements, clarifications, matching, and visual milestone reviews.
+              <p className="mt-0.5 text-xs text-[var(--br-text-secondary)]">
+                Start a guided brief to track requirements, clarifications, specialist matching, and milestone sign-offs.
               </p>
             </div>
             <Button asChild size="sm" className="shrink-0">
               <Link href="/projects/new">
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Create First Project</span>
               </Link>
             </Button>
           </div>
+        );
+
+      case "projects-table":
+        return projects.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-8 text-center">
+            <FolderKanban className="h-5 w-5 text-[var(--br-muted)] mb-2" />
+            <p className="text-xs font-medium text-[var(--br-text)]">No projects created yet</p>
+            <p className="mt-1 text-[11px] text-[var(--br-text-secondary)]">
+              Your structured briefs and active engagements will appear in this table.
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Project</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Milestones</TableHead>
+                <TableHead>Updated</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {projects.slice(0, 6).map((project) => {
+                const approved = project.milestones.filter((m) => m.status === "Approved").length;
+                const nextMs = project.milestones.find((m) => m.status !== "Approved");
+                return (
+                  <TableRow key={project.id}>
+                    <TableCell>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/projects/${project.id}`}
+                          className="font-semibold text-[var(--br-text)] hover:text-[var(--br-accent)] transition-colors"
+                        >
+                          {project.title}
+                        </Link>
+                        <p className="text-xs text-[var(--br-text-secondary)] truncate max-w-xs">
+                          {project.category}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <ProjectStatusBadge status={project.status} />
+                    </TableCell>
+                    <TableCell className="text-xs text-[var(--br-text-secondary)] tabular-nums">
+                      {project.milestones.length > 0 ? (
+                        <div>
+                          <span className="font-medium text-[var(--br-text)]">
+                            {approved}/{project.milestones.length} approved
+                          </span>
+                          {nextMs && (
+                            <p className="text-[11px] text-[var(--br-muted)] truncate max-w-[180px]">
+                              Next: {nextMs.title}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span>Brief phase</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-[var(--br-text-secondary)] tabular-nums">
+                      {formatRelativeDate(project.updatedAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Link
+                        href={`/projects/${project.id}`}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--br-accent)] hover:underline"
+                      >
+                        <span>Open</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         );
 
       case "analytics-donut":
@@ -382,26 +391,22 @@ export default function ClientDashboardPage() {
 
       case "upcoming":
         return notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] px-4 py-8 text-center">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-8 text-center">
             <Bell className="h-5 w-5 text-[var(--br-muted)] mb-2" />
             <p className="text-xs font-medium text-[var(--br-text)]">
-              No notifications yet
+              No recent activity
             </p>
-            <p className="mt-1 text-[11px] text-[var(--br-muted)]">
-              Updates will appear here when briefs, milestones, or reviews change.
+            <p className="mt-1 text-[11px] text-[var(--br-text-secondary)]">
+              Updates appear here when briefs, milestones, or reviews change.
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
-            {notifications.slice(0, 4).map((item) => (
+          <div className="divide-y divide-[var(--br-border)] rounded-lg border border-[var(--br-border)] bg-[var(--br-surface)]">
+            {notifications.slice(0, 5).map((item) => (
               <Link
                 key={item.id}
                 href={item.actionHref}
-                style={{
-                  borderColor: "var(--br-border)",
-                  backgroundColor: "var(--br-surface)",
-                }}
-                className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:border-[var(--br-accent)]"
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--br-surface-alt)]"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
@@ -411,15 +416,15 @@ export default function ClientDashboardPage() {
                     }}
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[var(--br-text)]">
+                    <p className="truncate text-xs font-medium text-[var(--br-text)]">
                       {item.title}
                     </p>
-                    <p className="truncate text-[11px] text-[var(--br-muted)]">
+                    <p className="truncate text-[11px] text-[var(--br-text-secondary)]">
                       {item.projectTitle || "Workspace"}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--br-muted)]">
+                <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--br-muted)] tabular-nums">
                   <span>{formatRelativeDate(item.timestamp)}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 </div>
@@ -454,50 +459,24 @@ export default function ClientDashboardPage() {
         transition={{ duration: 0.14 }}
         className="space-y-5"
       >
-        {/* Dynamic Profile Welcome Header */}
-        <div
-          style={{
-            borderColor: "var(--br-border)",
-            backgroundColor: "var(--br-card-bg)",
-            boxShadow: "var(--br-shadow)",
-          }}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 backdrop-blur-xl"
-        >
-          <div className="flex items-center gap-3.5">
-            <div
-              style={{
-                background: "linear-gradient(135deg, var(--br-accent), var(--br-accent-2))",
-              }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-[#080D1A] shadow-md"
-            >
-              {getInitials(displayName)}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-[var(--br-text)]">
-                  {getGreeting()}, {displayName}
-                </h2>
-                <Badge variant="violet" className="text-[10px]">
-                  {displayName}
-                </Badge>
-              </div>
-              <p className="text-xs text-[var(--br-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
-                <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
-                <span>{todayFormatted}</span>
-                {profile.company && (
-                  <>
-                    <span>·</span>
-                    <span>{profile.company}</span>
-                  </>
-                )}
-                {authSession?.email && (
-                  <>
-                    <span>·</span>
-                    <span>{authSession.email}</span>
-                  </>
-                )}
-              </p>
-            </div>
+        {/* Executive Page Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--br-border)] pb-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--br-text)]">
+              {getGreeting()}, {displayName}
+            </h1>
+            <p className="mt-0.5 text-xs text-[var(--br-text-secondary)] flex flex-wrap items-center gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
+              <span>{todayFormatted}</span>
+              {profile.company && (
+                <>
+                  <span>·</span>
+                  <span>{profile.company}</span>
+                </>
+              )}
+              <span>·</span>
+              <span>Client Executive Overview</span>
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -510,14 +489,94 @@ export default function ClientDashboardPage() {
             />
             <Button asChild size="sm">
               <Link href="/projects/new">
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Create Project</span>
               </Link>
             </Button>
           </div>
         </div>
 
-        {/* Asymmetric Visual Widget Grid */}
+        {/* Compact Executive KPI Bar */}
+        <section
+          aria-label="Key project metrics"
+          className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] shadow-exec"
+        >
+          <div className="grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-[var(--br-border)]">
+            <div className="col-span-2 lg:col-span-1 flex items-center gap-3.5 px-5 py-4">
+              <ProgressRing
+                value={overallPct}
+                size={52}
+                strokeWidth={5}
+                color="#3478C8"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--br-text-secondary)]">
+                  Completion
+                </p>
+                <p className="text-xs font-semibold text-[var(--br-text)] tabular-nums mt-0.5">
+                  {approvedMilestones}/{totalMilestones} milestones
+                </p>
+              </div>
+            </div>
+
+            {[
+              {
+                label: "Active Projects",
+                value: activeProjects.length,
+                helper: "Currently moving",
+                icon: FolderKanban,
+                tone: "text-[#3478C8]",
+                href: "/projects",
+              },
+              {
+                label: "Completed",
+                value: completedProjects.length,
+                helper: "Signed off",
+                icon: CheckCircle2,
+                tone: "text-[#5DAA79]",
+                href: "/projects",
+              },
+              {
+                label: "Awaiting Approval",
+                value: awaitingApproval.length,
+                helper: "Visual review queue",
+                icon: Eye,
+                tone: "text-[#E7AD42]",
+                href: "/visual-review",
+              },
+              {
+                label: "Clarifications Due",
+                value: pendingClarifications,
+                helper: "Open questions",
+                icon: CircleHelp,
+                tone: "text-[#49A8CF]",
+                href: "/clarifications",
+              },
+            ].map((kpi) => {
+              const Icon = kpi.icon;
+              return (
+                <Link
+                  key={kpi.label}
+                  href={kpi.href}
+                  className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[var(--br-surface-alt)]"
+                >
+                  <div>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--br-text-secondary)]">
+                      {kpi.label}
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-[var(--br-text)] tabular-nums">
+                      {kpi.value}
+                    </p>
+                    <p className="text-[11px] text-[var(--br-muted)]">{kpi.helper}</p>
+                  </div>
+                  <Icon className={`h-5 w-5 shrink-0 ${kpi.tone} opacity-85 group-hover:opacity-100`} />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Main Workspace Sections */}
         <div className="grid gap-5 lg:grid-cols-2">
           {visibleWidgets.map((cfg, idx) => (
             <DashboardWidget

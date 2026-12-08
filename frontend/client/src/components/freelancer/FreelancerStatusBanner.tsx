@@ -27,10 +27,10 @@ export function FreelancerStatusBanner({
 }: FreelancerStatusBannerProps) {
   if (profile.status === "pending_review") {
     return (
-      <Card className="border-[#FBBF24]/40 bg-[#FBBF24]/[0.07]">
+      <Card className="border-[#E7AD42]/45 bg-[#E7AD42]/[0.07]">
         <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#FBBF24]" />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#E7AD42]" />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-[var(--br-text)]">
@@ -38,7 +38,7 @@ export function FreelancerStatusBanner({
                 </p>
                 <Badge variant="warning">pending_review</Badge>
               </div>
-              <p className="text-xs text-[var(--br-muted)] leading-relaxed">
+              <p className="text-xs text-[var(--br-text-secondary)] leading-relaxed">
                 Our team is reviewing your qualifications, resume, and project portfolio
                 {profile.submittedAt
                   ? ` (submitted ${formatShortDate(profile.submittedAt)})`
@@ -50,7 +50,7 @@ export function FreelancerStatusBanner({
           {onEditResubmit && (
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={onEditResubmit}
               className="shrink-0"
@@ -66,10 +66,10 @@ export function FreelancerStatusBanner({
 
   if (profile.status === "rejected") {
     return (
-      <Card className="border-[#FB7185]/45 bg-[#FB7185]/[0.08]">
+      <Card className="border-[#D85C57]/45 bg-[#D85C57]/[0.07]">
         <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#D85C57]" />
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-[var(--br-text)]">
@@ -82,7 +82,7 @@ export function FreelancerStatusBanner({
                 {profile.rejectionReason ||
                   "Please review your profile details, resume, and project experience before resubmitting."}
               </p>
-              <p className="text-xs text-[var(--br-muted)]">
+              <p className="text-xs text-[var(--br-text-secondary)]">
                 Update the requested sections below and resubmit your profile for review.
               </p>
             </div>
@@ -104,9 +104,9 @@ export function FreelancerStatusBanner({
 
   if (profile.status === "suspended") {
     return (
-      <Card className="border-[#FB7185]/50 bg-[#FB7185]/[0.1]">
+      <Card className="border-[#D85C57]/50 bg-[#D85C57]/[0.09]">
         <CardContent className="flex items-start gap-3 p-5">
-          <Ban className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]" />
+          <Ban className="mt-0.5 h-5 w-5 shrink-0 text-[#D85C57]" />
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold text-[var(--br-text)]">
@@ -114,7 +114,7 @@ export function FreelancerStatusBanner({
               </p>
               <Badge variant="destructive">suspended</Badge>
             </div>
-            <p className="text-xs text-[var(--br-text)] leading-relaxed">
+            <p className="text-xs text-[var(--br-text-secondary)] leading-relaxed">
               {profile.suspensionReason ||
                 "Your freelancer profile has been suspended by an administrator. Workspace and project acceptance access are disabled."}
             </p>
@@ -126,10 +126,10 @@ export function FreelancerStatusBanner({
 
   if (profile.status === "approved") {
     return (
-      <Card className="border-[#34D399]/40 bg-[#34D399]/[0.07]">
+      <Card className="border-[#5DAA79]/45 bg-[#5DAA79]/[0.07]">
         <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#5DAA79]" />
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-[var(--br-text)]">
@@ -137,7 +137,7 @@ export function FreelancerStatusBanner({
                 </p>
                 <Badge variant="success">approved</Badge>
               </div>
-              <p className="text-xs text-[var(--br-muted)]">
+              <p className="text-xs text-[var(--br-text-secondary)]">
                 Your profile is verified. You can access your freelancer dashboard and accept projects.
               </p>
             </div>
@@ -154,9 +154,9 @@ export function FreelancerStatusBanner({
   }
 
   return (
-    <Card className="border-[#8B9CFF]/30 bg-[#8B9CFF]/[0.06]">
+    <Card className="border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)]">
       <CardContent className="flex items-start gap-3 p-5">
-        <FileEdit className="mt-0.5 h-5 w-5 shrink-0 text-[#8B9CFF]" />
+        <FileEdit className="mt-0.5 h-5 w-5 shrink-0 text-[var(--br-accent)]" />
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-[var(--br-text)]">
@@ -164,7 +164,7 @@ export function FreelancerStatusBanner({
             </p>
             <Badge variant="default">draft</Badge>
           </div>
-          <p className="text-xs text-[var(--br-muted)]">
+          <p className="text-xs text-[var(--br-text-secondary)]">
             Save your progress anytime as a draft, or submit your completed profile for administrator approval.
           </p>
         </div>

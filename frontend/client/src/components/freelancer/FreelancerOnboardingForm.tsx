@@ -387,7 +387,7 @@ export function FreelancerOnboardingForm({
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                variant="glass"
+                variant="outline"
                 size="sm"
                 disabled={readOnly || savingAction !== null}
                 onClick={() => handlePersist("save_draft")}
@@ -442,7 +442,7 @@ export function FreelancerOnboardingForm({
                   className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
                     isActive
                       ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-text)]"
-                      : "border-[var(--br-border)] bg-white/[0.02] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                      : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
                   }`}
                 >
                   <span className="flex items-center gap-1.5 truncate">
@@ -450,7 +450,7 @@ export function FreelancerOnboardingForm({
                     <span className="truncate">{step.label}</span>
                   </span>
                   {stepDone && (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#5DAA79]" />
                   )}
                 </button>
               );
@@ -460,7 +460,7 @@ export function FreelancerOnboardingForm({
       </Card>
 
       {formError && (
-        <div className="flex items-start gap-2 rounded-xl border border-[#FB7185]/45 bg-[#FB7185]/10 p-3.5 text-xs text-[#FB7185]">
+        <div className="flex items-start gap-2 rounded-xl border border-[#D85C57]/45 bg-[#D85C57]/10 p-3.5 text-xs text-[#D85C57]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{formError}</span>
         </div>
@@ -491,7 +491,7 @@ export function FreelancerOnboardingForm({
           {activeStep === 0 && (
             <div className="space-y-5">
               {/* Optional Photo Upload */}
-              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4">
                 <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface)]">
                   {profile.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -512,7 +512,7 @@ export function FreelancerOnboardingForm({
                     PNG, JPEG, or WebP up to 5 MB.
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--br-border)] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[var(--br-text)] hover:bg-white/[0.08]">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3 py-1.5 text-xs font-medium text-[var(--br-text)] hover:bg-[var(--br-surface)]">
                       {uploadingKind === "avatar" ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
@@ -634,7 +634,7 @@ export function FreelancerOnboardingForm({
                         className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                           selected
                             ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-text)]"
-                            : "border-[var(--br-border)] bg-white/[0.02] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                            : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
                         }`}
                       >
                         {cat}
@@ -662,7 +662,7 @@ export function FreelancerOnboardingForm({
                   />
                   <Button
                     type="button"
-                    variant="glass"
+                    variant="outline"
                     disabled={readOnly || !skillInput.trim()}
                     onClick={() => addSkill(skillInput)}
                   >
@@ -705,7 +705,7 @@ export function FreelancerOnboardingForm({
                       type="button"
                       disabled={readOnly}
                       onClick={() => addSkill(s)}
-                      className="rounded-lg border border-[var(--br-border)] bg-white/[0.02] px-2.5 py-1 text-[11px] text-[var(--br-muted)] hover:border-[var(--br-accent)] hover:text-[var(--br-text)]"
+                      className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-2.5 py-1 text-[11px] text-[var(--br-muted)] hover:border-[var(--br-accent)] hover:text-[var(--br-text)]"
                     >
                       + {s}
                     </button>
@@ -719,9 +719,9 @@ export function FreelancerOnboardingForm({
           {activeStep === 2 && (
             <div className="space-y-5">
               {profile.resumePath && profile.resumeFilename ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#34D399]/35 bg-[#34D399]/[0.06] p-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#5DAA79]/35 bg-[#5DAA79]/[0.06] p-5">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#34D399]/15 text-[#34D399]">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5DAA79]/15 text-[#5DAA79]">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -735,7 +735,7 @@ export function FreelancerOnboardingForm({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {profile.resumeUrl && (
-                      <Button asChild size="sm" variant="glass">
+                      <Button asChild size="sm" variant="outline">
                         <a
                           href={profile.resumeUrl}
                           target="_blank"
@@ -748,7 +748,7 @@ export function FreelancerOnboardingForm({
                     )}
                     {!readOnly && (
                       <>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--br-border)] bg-white/[0.05] px-3 py-2 text-xs font-medium text-[var(--br-text)] hover:bg-white/[0.1]">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3 py-2 text-xs font-medium text-[var(--br-text)] hover:bg-[var(--br-surface)]">
                           <span>Replace</span>
                           <input
                             type="file"
@@ -763,7 +763,7 @@ export function FreelancerOnboardingForm({
                           size="sm"
                           onClick={handleRemoveResume}
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" />
+                          <Trash2 className="h-3.5 w-3.5 text-[#D85C57]" />
                           <span>Remove</span>
                         </Button>
                       </>
@@ -771,7 +771,7 @@ export function FreelancerOnboardingForm({
                   </div>
                 </div>
               ) : (
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[var(--br-border)] bg-white/[0.02] p-10 text-center transition hover:border-[var(--br-accent)]">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[var(--br-border)] bg-[var(--br-surface-alt)] p-10 text-center transition hover:border-[var(--br-accent)]">
                   {uploadingKind === "resume" ? (
                     <Loader2 className="h-8 w-8 animate-spin text-[var(--br-accent)]" />
                   ) : (
@@ -856,7 +856,7 @@ export function FreelancerOnboardingForm({
                   />
                   <Button
                     type="button"
-                    variant="glass"
+                    variant="outline"
                     className="sm:col-span-2"
                     disabled={readOnly || !otherLinkLabel.trim() || !otherLinkUrl.trim()}
                     onClick={addOtherLink}
@@ -871,7 +871,7 @@ export function FreelancerOnboardingForm({
                     {profile.otherLinks.map((lnk) => (
                       <div
                         key={lnk.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--br-border)] bg-white/[0.02] px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2.5 text-xs"
                       >
                         <div className="min-w-0">
                           <p className="font-medium text-[var(--br-text)]">{lnk.label}</p>
@@ -889,7 +889,7 @@ export function FreelancerOnboardingForm({
                               )
                             }
                           >
-                            <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" />
+                            <Trash2 className="h-3.5 w-3.5 text-[#D85C57]" />
                           </Button>
                         )}
                       </div>
@@ -1032,7 +1032,7 @@ export function FreelancerOnboardingForm({
                       />
                       <Button
                         type="button"
-                        variant="glass"
+                        variant="outline"
                         onClick={() => {
                           const clean = projectTechInput.trim();
                           if (clean && !editingProject.technologies.includes(clean)) {
@@ -1050,7 +1050,7 @@ export function FreelancerOnboardingForm({
                     {editingProject.technologies.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {editingProject.technologies.map((tech) => (
-                          <Badge key={tech} variant="violet" className="gap-1.5">
+                          <Badge key={tech} variant="secondary" className="gap-1.5">
                             <span>{tech}</span>
                             <button
                               type="button"
@@ -1102,7 +1102,7 @@ export function FreelancerOnboardingForm({
                   <div className="space-y-2">
                     <Label>Project Screenshots (Optional)</Label>
                     <div className="flex flex-wrap items-center gap-3">
-                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--br-border)] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[var(--br-text)] hover:bg-white/[0.08]">
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2 text-xs font-medium text-[var(--br-text)] hover:bg-[var(--br-surface)]">
                         {uploadingKind === "screenshot" ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
@@ -1175,7 +1175,7 @@ export function FreelancerOnboardingForm({
                   {profile.projects.map((proj) => (
                     <div
                       key={proj.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4 space-y-3"
+                      className="flex flex-col justify-between rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-3"
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -1209,7 +1209,7 @@ export function FreelancerOnboardingForm({
                                 size="icon"
                                 onClick={() => handleDeleteProject(proj.id)}
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" />
+                                <Trash2 className="h-3.5 w-3.5 text-[#D85C57]" />
                               </Button>
                             </div>
                           )}
@@ -1235,7 +1235,7 @@ export function FreelancerOnboardingForm({
           {/* STEP 5: RATE INFO & SUBMIT */}
           {activeStep === 5 && (
             <div className="space-y-6">
-              <div className="rounded-xl border border-[var(--br-border)] bg-white/[0.02] p-3.5 text-xs text-[var(--br-muted)]">
+              <div className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 text-xs text-[var(--br-muted)]">
                 <strong className="text-[var(--br-text)]">Profile Information Only:</strong>{" "}
                 Your starting rate helps clients understand project fit during brief matching. BriefReady does not process payments, escrow, or invoices here.
               </div>
@@ -1299,12 +1299,12 @@ export function FreelancerOnboardingForm({
               </div>
 
               {/* Readiness Checklist */}
-              <div className="rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2.5">
                 <p className="text-xs font-semibold text-[var(--br-text)]">
                   Submission Readiness Checklist
                 </p>
                 {completion.missingItems.length === 0 ? (
-                  <p className="flex items-center gap-2 text-xs text-[#34D399]">
+                  <p className="flex items-center gap-2 text-xs text-[#5DAA79]">
                     <CheckCircle2 className="h-4 w-4" />
                     <span>All required profile sections are complete and ready for admin review.</span>
                   </p>
@@ -1312,7 +1312,7 @@ export function FreelancerOnboardingForm({
                   <ul className="space-y-1 text-xs text-[var(--br-muted)]">
                     {completion.missingItems.map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#E7AD42]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -1326,7 +1326,7 @@ export function FreelancerOnboardingForm({
           <div className="flex items-center justify-between border-t border-[var(--br-border)] pt-5">
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               disabled={activeStep === 0}
               onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
             >

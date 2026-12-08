@@ -21,7 +21,7 @@ export default function RootRedirectPage() {
   }, [hydrated, isAuthenticated, profile.onboarded, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#080D1A] midnight-ambient p-6">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] p-6">
       <div className="w-full max-w-md">
         <LoadingState label="Initializing BriefReady Developer Portal..." rows={2} />
       </div>

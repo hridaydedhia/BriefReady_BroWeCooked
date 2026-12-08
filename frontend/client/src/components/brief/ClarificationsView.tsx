@@ -93,13 +93,13 @@ export function ClarificationsView({ projectId }: { projectId?: string }) {
               </Select>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-sm text-[#929DB3]">
-              <FileText className="h-4 w-4 text-[#8B9CFF]" />
+            <div className="flex items-center gap-2 text-sm text-[var(--br-text-secondary)]">
+              <FileText className="h-4 w-4 text-[var(--br-accent)]" />
               <Link
                 href={`/projects/${project.id}/brief`}
-                className="font-semibold text-[#F4F6FC] hover:text-[#8B9CFF]"
+                className="font-semibold text-[var(--br-text)] hover:text-[var(--br-accent)] transition-colors"
               >
-                {project.title} · Back to AI Brief Analysis
+                {project.title} · Back to Brief Summary
               </Link>
             </div>
           )}
@@ -113,7 +113,6 @@ export function ClarificationsView({ projectId }: { projectId?: string }) {
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-          {/* Questions Column */}
           <div className="space-y-4">
             <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
               <TabsList>
@@ -152,50 +151,51 @@ export function ClarificationsView({ projectId }: { projectId?: string }) {
             )}
           </div>
 
-          {/* Live Updated Brief Preview */}
           <div className="space-y-4">
-            <Card className="sticky top-24 border-[#8B9CFF]/25">
+            <Card className="sticky top-20">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-[#8B9CFF]" />
+                    <Sparkles className="h-4 w-4 text-[var(--br-accent)]" />
                     <span>Updated Brief Snapshot</span>
                   </CardTitle>
-                  <Badge variant="success">{project.clarityScore}% Clarity</Badge>
+                  <Badge variant="success" className="tabular-nums">
+                    {project.clarityScore}% Clarity
+                  </Badge>
                 </div>
-                <p className="text-xs text-[#929DB3]">
+                <p className="text-xs text-[var(--br-text-secondary)]">
                   Combines your original verbatim brief with your confirmed clarification answers.
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-3.5 space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+                <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-muted)]">
                     Original Client Request
                   </p>
-                  <p className="text-xs text-[#F4F6FC]/90 leading-relaxed">
+                  <p className="text-xs text-[var(--br-text)] leading-relaxed">
                     {project.originalBriefText}
                   </p>
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53]">
                     Confirmed Clarifications ({answeredList.length})
                   </p>
                   {answeredList.length === 0 ? (
-                    <p className="text-xs text-[#929DB3]">
+                    <p className="text-xs text-[var(--br-text-secondary)]">
                       Answer questions on the left to append verified decisions here.
                     </p>
                   ) : (
                     answeredList.map((a) => (
                       <div
                         key={a.id}
-                        className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.06] p-3 text-xs space-y-1"
+                        className="rounded-lg border border-[#5DAA79]/25 bg-[#5DAA79]/[0.06] p-3 text-xs space-y-1"
                       >
-                        <p className="font-medium text-[#B4C0FF] flex items-start gap-1.5">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                        <p className="font-medium text-[var(--br-text)] flex items-start gap-1.5">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5DAA79]" />
                           <span>{a.question}</span>
                         </p>
-                        <p className="text-[#F4F6FC] pl-5">{a.answer}</p>
+                        <p className="text-[var(--br-text-secondary)] pl-5">{a.answer}</p>
                       </div>
                     ))
                   )}

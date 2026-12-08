@@ -11,8 +11,8 @@ export function MilestoneTimeline({ milestones }: MilestoneTimelineProps) {
   if (milestones.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-white/[0.10] bg-white/[0.04] p-5 backdrop-blur-xl">
-      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+    <div className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] p-5 shadow-exec">
+      <p className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
         Gated Phase Progression
       </p>
       <div className="grid gap-3 md:grid-cols-3">
@@ -32,37 +32,37 @@ export function MilestoneTimeline({ milestones }: MilestoneTimelineProps) {
             <div
               key={ms.id}
               className={cn(
-                "rounded-xl border p-3.5 transition-colors",
+                "rounded-lg border p-3.5 transition-colors",
                 ms.status === "Approved"
-                  ? "border-[#34D399]/35 bg-[#34D399]/[0.07]"
+                  ? "border-[#5DAA79]/35 bg-[#5DAA79]/10"
                   : ms.status === "In Review"
-                    ? "border-[#FBBF24]/35 bg-[#FBBF24]/[0.07]"
+                    ? "border-[#E7AD42]/40 bg-[#E7AD42]/10"
                     : ms.status === "In Progress"
-                      ? "border-[#8B9CFF]/35 bg-[#8B9CFF]/[0.08]"
-                      : "border-white/[0.08] bg-[#0D1425]/60 opacity-75"
+                      ? "border-[#3478C8]/35 bg-[#3478C8]/10"
+                      : "border-[var(--br-border)] bg-[var(--br-surface-alt)] opacity-75"
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
                   Phase {ms.phaseNumber}
                 </span>
                 <Icon
                   className={cn(
                     "h-4 w-4",
                     ms.status === "Approved"
-                      ? "text-[#34D399]"
+                      ? "text-[#5DAA79]"
                       : ms.status === "In Review"
-                        ? "text-[#FBBF24]"
+                        ? "text-[#E7AD42]"
                         : ms.status === "In Progress"
-                          ? "text-[#8B9CFF]"
-                          : "text-[#929DB3]"
+                          ? "text-[#3478C8]"
+                          : "text-[var(--br-muted)]"
                   )}
                 />
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-[#F4F6FC] line-clamp-1">
+              <p className="mt-1.5 text-sm font-semibold text-[var(--br-text)] line-clamp-1">
                 {ms.title}
               </p>
-              <p className="mt-1 text-xs text-[#929DB3]">
+              <p className="mt-1 text-xs text-[var(--br-text-secondary)] tabular-nums">
                 {locked ? "Locked · Awaiting prior approval" : `${ms.status} · Due ${formatShortDate(ms.dueDate)}`}
               </p>
             </div>

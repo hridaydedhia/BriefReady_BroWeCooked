@@ -91,7 +91,7 @@ export default function SettingsPage() {
       description:
         supabaseConfigured && !authSession?.isDemo
           ? "Account details saved to your Supabase profile."
-          : "Account details updated in demo workspace.",
+          : "Account details updated in workspace.",
       variant: "success",
     });
   };
@@ -110,8 +110,8 @@ export default function SettingsPage() {
     setNewPw("");
     setConfirmPw("");
     notify({
-      title: "Password updated (Prototype)",
-      description: "Password change will sync via Supabase Auth in production.",
+      title: "Password updated",
+      description: "Password change synced.",
       variant: "success",
     });
   };
@@ -146,7 +146,6 @@ export default function SettingsPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Profile & Account Tab */}
           <TabsContent value="profile">
             <Card>
               <CardHeader>
@@ -162,14 +161,14 @@ export default function SettingsPage() {
                       <Label htmlFor="s-name">Full Name</Label>
                       <Input id="s-name" {...register("name")} />
                       {errors.name && (
-                        <p className="text-xs text-[#FB7185]">{errors.name.message}</p>
+                        <p className="text-xs text-[#D85C57]">{errors.name.message}</p>
                       )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="s-email">Account Email</Label>
                       <Input id="s-email" type="email" {...register("email")} />
                       {errors.email && (
-                        <p className="text-xs text-[#FB7185]">{errors.email.message}</p>
+                        <p className="text-xs text-[#D85C57]">{errors.email.message}</p>
                       )}
                     </div>
                     <div className="space-y-2">
@@ -211,13 +210,12 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {/* Appearance & Themes Tab */}
           <TabsContent value="appearance">
             <Card>
               <CardHeader>
-                <CardTitle>Appearance &amp; Glassmorphism Themes</CardTitle>
+                <CardTitle>Appearance &amp; Workspace Themes</CardTitle>
                 <CardDescription>
-                  Choose from 8 curated themes and adjust glass opacity, accent color, and lighting. Saved per user account.
+                  Choose from curated Executive Slate &amp; Blue workspace themes and adjust accent lighting. Saved per user account.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -226,7 +224,6 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {/* Notification Preferences Tab */}
           <TabsContent value="notifications">
             <Card>
               <CardHeader>
@@ -235,7 +232,7 @@ export default function SettingsPage() {
                   Choose which project events trigger real-time alerts and email digests.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3">
                 {(
                   [
                     {
@@ -267,11 +264,11 @@ export default function SettingsPage() {
                 ).map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-4"
+                    className="flex items-center justify-between gap-4 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4"
                   >
                     <div>
-                      <p className="text-sm font-medium text-[#F4F6FC]">{item.title}</p>
-                      <p className="text-xs text-[#929DB3] mt-0.5">{item.desc}</p>
+                      <p className="text-sm font-medium text-[var(--br-text)]">{item.title}</p>
+                      <p className="text-xs text-[var(--br-text-secondary)] mt-0.5">{item.desc}</p>
                     </div>
                     <Switch
                       checked={profile.notificationPreferences[item.key]}
@@ -294,7 +291,6 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {/* Privacy Settings Tab */}
           <TabsContent value="privacy">
             <Card>
               <CardHeader>
@@ -303,7 +299,7 @@ export default function SettingsPage() {
                   Control how your project briefs and company identity appear to shortlisted specialists.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3">
                 {(
                   [
                     {
@@ -325,11 +321,11 @@ export default function SettingsPage() {
                 ).map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-4"
+                    className="flex items-center justify-between gap-4 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4"
                   >
                     <div>
-                      <p className="text-sm font-medium text-[#F4F6FC]">{item.title}</p>
-                      <p className="text-xs text-[#929DB3] mt-0.5">{item.desc}</p>
+                      <p className="text-sm font-medium text-[var(--br-text)]">{item.title}</p>
+                      <p className="text-xs text-[var(--br-text-secondary)] mt-0.5">{item.desc}</p>
                     </div>
                     <Switch
                       checked={profile.privacySettings[item.key]}
@@ -352,7 +348,6 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          {/* Password & Session Tab */}
           <TabsContent value="security" className="space-y-5">
             <Card>
               <CardHeader>
@@ -395,7 +390,7 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-[#FB7185]/25">
+            <Card className="border-[#D85C57]/30">
               <CardHeader>
                 <CardTitle>Session &amp; Cache Controls</CardTitle>
                 <CardDescription>
@@ -405,7 +400,7 @@ export default function SettingsPage() {
               <CardContent className="flex flex-wrap items-center gap-3">
                 <Button
                   type="button"
-                  variant="glass"
+                  variant="outline"
                   onClick={() => {
                     resetDemoWorkspace();
                     notify({

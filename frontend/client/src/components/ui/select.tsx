@@ -16,7 +16,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-3.5 py-2 text-sm text-[var(--br-text)] backdrop-blur-md transition-colors focus:outline-none focus:border-[var(--br-accent)] focus:ring-2 focus:ring-[var(--br-accent)]/25 disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-9 w-full items-center justify-between rounded-lg border border-[var(--br-border)] bg-[var(--br-surface)] px-3 py-2 text-sm text-[var(--br-text)] transition-colors focus:outline-none focus:border-[var(--br-accent)] focus:ring-2 focus:ring-[var(--br-accent)]/20 disabled:opacity-50 [&>span]:line-clamp-1",
       className
     )}
     {...props}
@@ -57,14 +57,14 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       style={{
-        backgroundColor: "var(--br-sidebar)",
+        backgroundColor: "var(--br-surface)",
         borderColor: "var(--br-border)",
         color: "var(--br-text)",
-        boxShadow: "var(--br-shadow)",
+        boxShadow: "var(--br-shadow-elevated)",
         ...style,
       }}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border backdrop-blur-2xl",
+        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border",
         position === "popper" && "data-[side=bottom]:translate-y-1",
         className
       )}
@@ -72,7 +72,7 @@ const SelectContent = React.forwardRef<
       {...props}
     >
       <SelectScrollUpButton />
-      <SelectPrimitive.Viewport className="p-1.5">{children}</SelectPrimitive.Viewport>
+      <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
       <SelectScrollDownButton />
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
@@ -86,7 +86,7 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-lg py-2 pl-8 pr-3 text-sm outline-none transition-colors focus:bg-[var(--br-accent-soft)] focus:text-[var(--br-text)]",
+      "relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-3 text-sm outline-none transition-colors focus:bg-[var(--br-accent-soft)] focus:text-[var(--br-text)]",
       className
     )}
     {...props}

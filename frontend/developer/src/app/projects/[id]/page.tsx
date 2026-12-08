@@ -72,20 +72,20 @@ export default function ActiveProjectWorkspacePage({
       subtitle={`Client: ${project.clientName} (${project.clientCompany}) · ${project.briefVersion}`}
     >
       <div className="space-y-6">
-        <Card className="border-[#8B9CFF]/25 bg-gradient-to-br from-[#8B9CFF]/[0.10] via-white/[0.04] to-transparent">
+        <Card>
           <CardContent className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="default">{project.status}</Badge>
-                <Badge variant="violet">{project.currentPhase}</Badge>
+                <Badge variant="outline">{project.currentPhase}</Badge>
                 <Badge variant="success">{project.briefVersion}</Badge>
               </div>
-              <p className="text-sm text-[#929DB3] max-w-3xl">
+              <p className="text-sm text-[var(--br-text-secondary)] max-w-3xl">
                 {project.originalClientRequest}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
-              <Button asChild variant="glass" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link href="/team">
                   <Users className="h-3.5 w-3.5" />
                   <span>Manage Team</span>
@@ -158,8 +158,8 @@ export default function ActiveProjectWorkspacePage({
               </CardHeader>
               <CardContent className="grid gap-2 sm:grid-cols-2 text-xs sm:text-sm">
                 {project.deliverablesChecklist.map((d, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[#F4F6FC]">
-                    <CheckCircle2 className="h-4 w-4 text-[#34D399]" />
+                  <div key={i} className="flex items-center gap-2 text-[var(--br-text)]">
+                    <CheckCircle2 className="h-4 w-4 text-[#5DAA79]" />
                     <span>{d}</span>
                   </div>
                 ))}
@@ -177,18 +177,16 @@ export default function ActiveProjectWorkspacePage({
             {project.teamMembers.map((m) => (
               <Card key={m.id}>
                 <CardContent className="p-4 flex items-start gap-3.5">
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${m.avatarColor} text-xs font-bold text-[#080D1A]`}
-                  >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--br-accent-soft)] border border-[var(--br-border)] text-xs font-bold text-[var(--br-accent)]">
                     {getInitials(m.name)}
                   </div>
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-[#F4F6FC]">{m.name}</p>
+                      <p className="text-sm font-semibold text-[var(--br-text)]">{m.name}</p>
                       <Badge variant={m.isLead ? "default" : "secondary"}>{m.role}</Badge>
                     </div>
-                    <p className="text-xs text-[#B4C0FF]">{m.specialty}</p>
-                    <p className="text-xs text-[#929DB3]">
+                    <p className="text-xs font-medium text-[var(--br-accent)]">{m.specialty}</p>
+                    <p className="text-xs text-[var(--br-text-secondary)] tabular-nums">
                       Phases: {m.assignedPhases.join(", ")} · {m.progressPct}% complete
                     </p>
                   </div>
@@ -224,10 +222,10 @@ export default function ActiveProjectWorkspacePage({
             <Card>
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-[#8B9CFF]" />
+                  <MessageSquare className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Project Threads ({projectThreads.length})</span>
                 </CardTitle>
-                <Link href="/messages" className="text-xs text-[#8B9CFF] hover:underline">
+                <Link href="/messages" className="text-xs font-medium text-[var(--br-accent)] hover:underline">
                   Open Inbox
                 </Link>
               </CardHeader>
@@ -236,13 +234,13 @@ export default function ActiveProjectWorkspacePage({
                   <Link
                     key={t.id}
                     href="/messages"
-                    className="block rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 hover:border-white/[0.16]"
+                    className="block rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 hover:border-[var(--br-accent)] transition-colors"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#F4F6FC]">{t.participantName}</span>
+                      <span className="font-semibold text-[var(--br-text)]">{t.participantName}</span>
                       <Badge variant="secondary">{t.threadType}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-[#929DB3] truncate">
+                    <p className="mt-1 text-xs text-[var(--br-text-secondary)] truncate">
                       {t.messages[t.messages.length - 1]?.content}
                     </p>
                   </Link>
@@ -258,14 +256,14 @@ export default function ActiveProjectWorkspacePage({
                 {projectActivity.map((act) => (
                   <div
                     key={act.id}
-                    className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 text-xs space-y-1"
+                    className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 text-xs space-y-1"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#B4C0FF]">{act.actor}</span>
-                      <span className="text-[#929DB3]">{formatRelativeDate(act.timestamp)}</span>
+                      <span className="font-semibold text-[var(--br-accent)]">{act.actor}</span>
+                      <span className="text-[var(--br-muted)] tabular-nums">{formatRelativeDate(act.timestamp)}</span>
                     </div>
-                    <p className="font-medium text-[#F4F6FC]">{act.action}</p>
-                    <p className="text-[#929DB3]">{act.detail}</p>
+                    <p className="font-medium text-[var(--br-text)]">{act.action}</p>
+                    <p className="text-[var(--br-text-secondary)]">{act.detail}</p>
                   </div>
                 ))}
               </CardContent>

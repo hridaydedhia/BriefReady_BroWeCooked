@@ -28,32 +28,34 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { profile } = useClientStore();
   const userKey = (profile.email || profile.id || "default-client").toLowerCase();
-  const storageKey = `briefready_theme_client_${userKey}`;
+  const storageKey = `briefready_theme_exec_v1_${userKey}`;
 
   const [preferences, setPreferences] = useState<UserThemePreferences>(() =>
-    getDefaultPreferencesForTheme("midnight-glass")
+    getDefaultPreferencesForTheme("executive-slate")
   );
   const [previewPreferences, setPreviewPreferences] =
     useState<UserThemePreferences | null>(null);
   const [loadedKey, setLoadedKey] = useState<string>("");
 
-  // Load independent user preference whenever user identity changes
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
-        setPreferences(JSON.parse(saved));
+        const parsed = JSON.parse(saved) as UserThemePreferences;
+        const valid = BRIEFREADY_THEMES.some((t) => t.id === parsed.themeId);
+        setPreferences(
+          valid ? parsed : getDefaultPreferencesForTheme("executive-slate")
+        );
       } else {
-        setPreferences(getDefaultPreferencesForTheme("midnight-glass"));
+        setPreferences(getDefaultPreferencesForTheme("executive-slate"));
       }
     } catch {
-      setPreferences(getDefaultPreferencesForTheme("midnight-glass"));
+      setPreferences(getDefaultPreferencesForTheme("executive-slate"));
     } finally {
       setLoadedKey(storageKey);
     }
   }, [storageKey]);
 
-  // Persist preference for this specific user only
   useEffect(() => {
     if (loadedKey !== storageKey) return;
     try {
@@ -63,7 +65,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, [preferences, storageKey, loadedKey]);
 
-  // Apply active (or live preview) CSS variables immediately to document root
   const effectivePrefs = previewPreferences || preferences;
 
   useEffect(() => {

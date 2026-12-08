@@ -13,7 +13,6 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BriefRequirement } from "@/types";
-import { cn } from "@/lib/utils";
 
 interface BriefRequirementCardProps {
   requirement: BriefRequirement;
@@ -30,16 +29,7 @@ export function BriefRequirementCard({
   const isUnclear = requirement.category === "unclear";
 
   return (
-    <Card
-      className={cn(
-        "border-l-2 transition-colors",
-        isConfirmed
-          ? "border-l-[#34D399]"
-          : isUnclear
-            ? "border-l-[#FBBF24]"
-            : "border-l-[#FB7185]"
-      )}
-    >
+    <Card className="transition-colors">
       <CardContent className="p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5 min-w-0">
@@ -62,10 +52,10 @@ export function BriefRequirementCard({
               )}
               <Badge variant="secondary">{requirement.domainTag}</Badge>
             </div>
-            <h4 className="text-sm sm:text-base font-semibold text-[#F4F6FC]">
+            <h4 className="text-sm sm:text-base font-semibold text-[var(--br-text)]">
               {requirement.title}
             </h4>
-            <p className="text-xs sm:text-sm text-[#929DB3] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--br-text-secondary)] leading-relaxed">
               {requirement.description}
             </p>
           </div>
@@ -74,7 +64,7 @@ export function BriefRequirementCard({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-label="Toggle requirement evidence"
-            className="rounded-lg p-1.5 text-[#929DB3] hover:bg-white/[0.06] hover:text-[#F4F6FC]"
+            className="rounded-lg p-1.5 text-[var(--br-muted)] hover:bg-[var(--br-surface-alt)] hover:text-[var(--br-text)] transition-colors"
           >
             {expanded ? (
               <ChevronUp className="h-4 w-4" />
@@ -87,16 +77,16 @@ export function BriefRequirementCard({
         {expanded && (
           <div className="space-y-2.5 pt-1">
             {isConfirmed && requirement.supportingQuote && (
-              <div className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.06] p-3.5">
-                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#34D399]">
-                  <Quote className="h-3 w-3" />
+              <div className="rounded-lg border border-[#5DAA79]/30 bg-[#5DAA79]/[0.06] p-3.5">
+                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53]">
+                  <Quote className="h-3 w-3 text-[#5DAA79]" />
                   <span>
                     {requirement.resolvedByClarificationId
                       ? "Confirmed Source / Clarification Evidence"
                       : "Exact Quote from Your Brief"}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm italic text-[#F4F6FC] leading-relaxed">
+                <p className="text-xs sm:text-sm italic text-[var(--br-text)] leading-relaxed">
                   &ldquo;{requirement.supportingQuote}&rdquo;
                 </p>
               </div>
@@ -104,34 +94,34 @@ export function BriefRequirementCard({
 
             {requirement.clarificationAnswer &&
               requirement.clarificationAnswer !== requirement.supportingQuote && (
-                <div className="rounded-xl border border-[#34D399]/20 bg-[#34D399]/[0.04] p-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399] mb-1">
+                <div className="rounded-lg border border-[#5DAA79]/25 bg-[#5DAA79]/[0.05] p-3.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53] mb-1">
                     Confirmed in Clarification Q&amp;A
                   </p>
-                  <p className="text-xs text-[#F4F6FC] leading-relaxed">
+                  <p className="text-xs text-[var(--br-text)] leading-relaxed">
                     {requirement.clarificationAnswer}
                   </p>
                 </div>
               )}
 
             {!isConfirmed && requirement.clarificationNote && (
-              <div className="rounded-xl border border-white/[0.09] bg-[#0D1425]/70 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3] mb-1">
+              <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-muted)] mb-1">
                   Why This Matters
                 </p>
-                <p className="text-xs text-[#F4F6FC]/90 leading-relaxed">
+                <p className="text-xs text-[var(--br-text-secondary)] leading-relaxed">
                   {requirement.clarificationNote}
                 </p>
               </div>
             )}
 
             {!isConfirmed && requirement.aiSuggestion && (
-              <div className="rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/[0.07] p-3.5">
-                <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C4B5FD]">
-                  <Sparkles className="h-3 w-3" />
+              <div className="rounded-lg border border-[#49A8CF]/30 bg-[#49A8CF]/[0.06] p-3.5">
+                <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#267B9E]">
+                  <Sparkles className="h-3 w-3 text-[#49A8CF]" />
                   <span>Suggested Option (Not Confirmed Yet)</span>
                 </p>
-                <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                <p className="text-xs text-[var(--br-text)] leading-relaxed">
                   {requirement.aiSuggestion}
                 </p>
               </div>

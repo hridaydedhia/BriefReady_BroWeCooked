@@ -22,8 +22,8 @@ export interface KanbanTaskItem {
 const COLUMNS: { id: KanbanColumnId; label: string; dotColor: string }[] = [
   { id: "todo", label: "To Do", dotColor: "var(--br-muted)" },
   { id: "in_progress", label: "In Progress", dotColor: "var(--br-accent)" },
-  { id: "in_review", label: "In Review", dotColor: "#FBBF24" },
-  { id: "completed", label: "Completed", dotColor: "#34D399" },
+  { id: "in_review", label: "In Review", dotColor: "#E7AD42" },
+  { id: "completed", label: "Completed", dotColor: "#5DAA79" },
 ];
 
 const INITIAL_TASKS: KanbanTaskItem[] = [];
@@ -94,120 +94,112 @@ export function MiniKanbanBoard({ storageKey }: { storageKey: string }) {
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Add a sprint task to To Do..."
-          className="h-9 flex-1 text-xs"
+          className="h-8 flex-1 text-xs"
         />
-        <Button type="submit" size="sm" className="h-9" disabled={!newTitle.trim()}>
+        <Button type="submit" size="sm" className="h-8" disabled={!newTitle.trim()}>
           <Plus className="h-3.5 w-3.5" />
           <span>Add Task</span>
         </Button>
       </form>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {COLUMNS.map((col) => {
-        const colTasks = tasks.filter((t) => t.column === col.id);
-        return (
-          <div
-            key={col.id}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => {
-              if (dragTaskId) {
-                moveTask(dragTaskId, col.id);
-                setDragTaskId(null);
-              }
-            }}
-            style={{
-              borderColor: "var(--br-border)",
-              backgroundColor: "var(--br-surface)",
-            }}
-            className="rounded-xl border p-3 space-y-2.5 min-h-[170px]"
-          >
-            <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--br-text)]">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: col.dotColor }}
-                />
-                {col.label}
-              </span>
-              <span className="text-[11px] text-[var(--br-muted)]">
-                {colTasks.length}
-              </span>
-            </div>
+        {COLUMNS.map((col) => {
+          const colTasks = tasks.filter((t) => t.column === col.id);
+          return (
+            <div
+              key={col.id}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => {
+                if (dragTaskId) {
+                  moveTask(dragTaskId, col.id);
+                  setDragTaskId(null);
+                }
+              }}
+              className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 space-y-2.5 min-h-[168px]"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--br-text)]">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: col.dotColor }}
+                  />
+                  {col.label}
+                </span>
+                <span className="text-[11px] text-[var(--br-text-secondary)] tabular-nums">
+                  {colTasks.length}
+                </span>
+              </div>
 
-            <div className="space-y-2">
-              {colTasks.map((task) => (
-                <div
-                  key={task.id}
-                  draggable
-                  onDragStart={() => setDragTaskId(task.id)}
-                  style={{
-                    borderColor: "var(--br-border)",
-                    backgroundColor: "var(--br-card-bg)",
-                  }}
-                  className="rounded-xl border p-2.5 text-xs space-y-2 cursor-grab active:cursor-grabbing hover:border-[var(--br-accent)] transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <p className="font-semibold text-[var(--br-text)] leading-snug">
-                      {task.title}
-                    </p>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => cycleNext(task)}
-                        title="Advance column"
-                        aria-label={`Move ${task.title} to next stage`}
-                        className="rounded-md p-1 text-[var(--br-muted)] hover:bg-[var(--br-accent-soft)] hover:text-[var(--br-accent)]"
+              <div className="space-y-2">
+                {colTasks.map((task) => (
+                  <div
+                    key={task.id}
+                    draggable
+                    onDragStart={() => setDragTaskId(task.id)}
+                    className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface)] p-2.5 text-xs space-y-2 shadow-exec cursor-grab active:cursor-grabbing hover:border-[var(--br-accent)] transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <p className="font-semibold text-[var(--br-text)] leading-snug">
+                        {task.title}
+                      </p>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => cycleNext(task)}
+                          title="Advance column"
+                          aria-label={`Move ${task.title} to next stage`}
+                          className="rounded p-1 text-[var(--br-muted)] hover:bg-[var(--br-accent-soft)] hover:text-[var(--br-accent)]"
+                        >
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeTask(task.id)}
+                          title="Delete task"
+                          aria-label={`Delete ${task.title}`}
+                          className="rounded p-1 text-[var(--br-muted)] hover:bg-[#D85C57]/12 hover:text-[#D85C57]"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1 text-[10px] text-[var(--br-text-secondary)]">
+                      <span className="truncate">{task.project}</span>
+                      <Badge
+                        variant={
+                          task.priority === "High"
+                            ? "destructive"
+                            : task.priority === "Medium"
+                              ? "warning"
+                              : "secondary"
+                        }
+                        className="px-1.5 py-0 text-[9px]"
                       >
-                        <ArrowRight className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeTask(task.id)}
-                        title="Delete task"
-                        aria-label={`Delete ${task.title}`}
-                        className="rounded-md p-1 text-[var(--br-muted)] hover:bg-[#FB7185]/15 hover:text-[#FB7185]"
+                        {task.priority}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[10px] text-[var(--br-muted)] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarDays className="h-3 w-3" />
+                        {task.dueDate}
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--br-accent-soft)] text-[9px] font-semibold text-[var(--br-accent)]"
+                        )}
+                        title={task.assignee}
                       >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                        {getInitials(task.assignee)}
+                      </span>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-1 text-[10px] text-[var(--br-muted)]">
-                    <span className="truncate">{task.project}</span>
-                    <Badge
-                      variant={
-                        task.priority === "High"
-                          ? "destructive"
-                          : task.priority === "Medium"
-                            ? "warning"
-                            : "secondary"
-                      }
-                      className="px-1.5 py-0 text-[9px]"
-                    >
-                      {task.priority}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-[var(--br-muted)]">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3" />
-                      {task.dueDate}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--br-accent-soft)] text-[9px] font-bold text-[var(--br-text)]"
-                      )}
-                      title={task.assignee}
-                    >
-                      {getInitials(task.assignee)}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
       </div>
     </div>
   );

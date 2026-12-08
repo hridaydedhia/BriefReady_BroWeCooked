@@ -88,11 +88,11 @@ export default function InvitationBriefDetailPage({
           <CardContent className="p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="violet">{invitation.category}</Badge>
+                <Badge variant="outline">{invitation.category}</Badge>
                 <Badge variant="default">{invitation.projectStatus}</Badge>
                 <Badge variant="secondary">Target: {invitation.targetTimeline}</Badge>
               </div>
-              <span className="text-sm font-semibold text-[#F4F6FC]">
+              <span className="text-sm font-semibold text-[var(--br-text)] tabular-nums">
                 Brief Clarity: {invitation.clarityScore}%
               </span>
             </div>
@@ -115,7 +115,7 @@ export default function InvitationBriefDetailPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <blockquote className="rounded-xl border border-white/[0.09] bg-[#0D1425]/75 p-4 text-sm text-[#F4F6FC] leading-relaxed">
+            <blockquote className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 text-sm text-[var(--br-text)] leading-relaxed">
               {invitation.originalClientRequest}
             </blockquote>
           </CardContent>
@@ -124,7 +124,7 @@ export default function InvitationBriefDetailPage({
         {/* Structured Brief: Confirmed, Unclear, Missing */}
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-[#34D399] uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-[#3A7D53] uppercase tracking-wider tabular-nums">
               Confirmed ({invitation.confirmedRequirements.length})
             </h3>
             {invitation.confirmedRequirements.map((item) => (
@@ -133,12 +133,12 @@ export default function InvitationBriefDetailPage({
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-[#FBBF24] uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-[#A47218] uppercase tracking-wider tabular-nums">
               Unclear ({invitation.unclearRequirements.length})
             </h3>
             {invitation.unclearRequirements.length === 0 ? (
               <Card>
-                <CardContent className="p-4 text-xs text-[#929DB3]">
+                <CardContent className="p-4 text-xs text-[var(--br-muted)]">
                   No unclear items flagged.
                 </CardContent>
               </Card>
@@ -150,12 +150,12 @@ export default function InvitationBriefDetailPage({
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-[#FB7185] uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-[#B83E39] uppercase tracking-wider tabular-nums">
               Missing ({invitation.missingInformation.length})
             </h3>
             {invitation.missingInformation.length === 0 ? (
               <Card>
-                <CardContent className="p-4 text-xs text-[#929DB3]">
+                <CardContent className="p-4 text-xs text-[var(--br-muted)]">
                   No missing specs flagged.
                 </CardContent>
               </Card>
@@ -175,8 +175,8 @@ export default function InvitationBriefDetailPage({
             </CardHeader>
             <CardContent className="space-y-2 text-xs sm:text-sm">
               {invitation.deliverablesChecklist.map((d, idx) => (
-                <div key={idx} className="flex items-start gap-2 text-[#F4F6FC]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]" />
+                <div key={idx} className="flex items-start gap-2 text-[var(--br-text)]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5DAA79]" />
                   <span>{d}</span>
                 </div>
               ))}
@@ -186,7 +186,7 @@ export default function InvitationBriefDetailPage({
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
-                <CircleHelp className="h-4 w-4 text-[#8B9CFF]" />
+                <CircleHelp className="h-4 w-4 text-[var(--br-accent)]" />
                 <span>Client Clarification Answers</span>
               </CardTitle>
             </CardHeader>
@@ -194,20 +194,20 @@ export default function InvitationBriefDetailPage({
               {invitation.clarifications.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3 text-xs space-y-1"
+                  className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 text-xs space-y-1"
                 >
-                  <p className="font-semibold text-[#F4F6FC]">{c.question}</p>
+                  <p className="font-semibold text-[var(--br-text)]">{c.question}</p>
                   {c.answer ? (
-                    <p className="text-[#34D399]">
+                    <p className="text-[#3A7D53]">
                       Answer: {c.answer}{" "}
                       {c.answeredAt && (
-                        <span className="text-[#929DB3]">
+                        <span className="text-[var(--br-muted)] tabular-nums">
                           ({formatRelativeDate(c.answeredAt)})
                         </span>
                       )}
                     </p>
                   ) : (
-                    <p className="text-[#FBBF24]">Awaiting client response</p>
+                    <p className="text-[#A47218]">Awaiting client response</p>
                   )}
                 </div>
               ))}
@@ -222,10 +222,10 @@ export default function InvitationBriefDetailPage({
               {invitation.attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[#F4F6FC]"
+                  className="flex items-center gap-2 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3 py-2 text-[var(--br-text)]"
                 >
-                  <Paperclip className="h-3.5 w-3.5 text-[#A78BFA]" />
-                  <span>
+                  <Paperclip className="h-3.5 w-3.5 text-[var(--br-accent)]" />
+                  <span className="tabular-nums">
                     {att.name} ({att.size})
                   </span>
                 </div>
@@ -236,7 +236,7 @@ export default function InvitationBriefDetailPage({
                   href={r.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="block text-[#8B9CFF] hover:underline"
+                  className="block text-[var(--br-accent)] hover:underline"
                 >
                   ↗ {r.label}
                 </a>

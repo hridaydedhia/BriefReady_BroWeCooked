@@ -146,7 +146,7 @@ export default function CreateProjectWizardPage() {
     });
 
     notify({
-      title: "Brief submitted for AI analysis",
+      title: "Brief submitted for analysis",
       description: `Extracted confirmed quotes & gaps for "${created.title}".`,
       variant: "success",
     });
@@ -162,14 +162,15 @@ export default function CreateProjectWizardPage() {
       subtitle="Structure your project requirements cleanly before specialist matching"
     >
       <div className="mx-auto max-w-4xl space-y-6">
-        {/* Stepper Header */}
         <Card>
           <CardContent className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#8B9CFF]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--br-accent)] tabular-nums">
                 Step {step} of {WIZARD_STEPS.length} — {WIZARD_STEPS[step - 1].label}
               </span>
-              <span className="text-xs text-[#929DB3]">{progressValue}% Complete</span>
+              <span className="text-xs text-[var(--br-muted)] tabular-nums">
+                {progressValue}% Complete
+              </span>
             </div>
             <Progress value={progressValue} />
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
@@ -184,15 +185,15 @@ export default function CreateProjectWizardPage() {
                       if (item.id <= step) setStep(item.id);
                     }}
                     className={cn(
-                      "rounded-xl border px-2.5 py-2 text-left text-xs transition-all",
+                      "rounded-lg border px-2.5 py-2 text-left text-xs transition-all",
                       isCurrent
-                        ? "border-[#8B9CFF]/50 bg-[#8B9CFF]/15 text-[#F4F6FC] font-semibold"
+                        ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-accent)] font-semibold"
                         : isDone
-                          ? "border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399] cursor-pointer"
-                          : "border-white/[0.07] bg-white/[0.02] text-[#929DB3] cursor-default"
+                          ? "border-[#5DAA79]/35 bg-[#5DAA79]/10 text-[#3A7D53] cursor-pointer font-medium"
+                          : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-muted)] cursor-default"
                     )}
                   >
-                    <span className="block text-[10px] opacity-75">0{item.id}</span>
+                    <span className="block text-[10px] opacity-75 tabular-nums">0{item.id}</span>
                     <span className="truncate block">{item.label}</span>
                   </button>
                 );
@@ -201,7 +202,6 @@ export default function CreateProjectWizardPage() {
           </CardContent>
         </Card>
 
-        {/* Step Body */}
         <Card>
           <CardHeader>
             <CardTitle>{WIZARD_STEPS[step - 1].label}</CardTitle>
@@ -222,7 +222,7 @@ export default function CreateProjectWizardPage() {
 
           <CardContent className="space-y-5">
             {stepError && (
-              <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 px-4 py-3 text-xs text-[#FB7185]">
+              <div className="rounded-lg border border-[#D85C57]/35 bg-[#D85C57]/10 px-4 py-3 text-xs font-medium text-[#B83E39]">
                 {stepError}
               </div>
             )}
@@ -233,7 +233,7 @@ export default function CreateProjectWizardPage() {
                 initial={{ opacity: 0, x: 8 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: 0.16 }}
                 className="space-y-4"
               >
                 {step === 1 && (
@@ -283,10 +283,10 @@ export default function CreateProjectWizardPage() {
                         type="button"
                         onClick={() =>
                           setOriginalBriefText(
-                            "We need a dark-mode customer analytics workspace built with Next.js and TypeScript for enterprise account managers. Users should filter accounts by renewal risk and export PDF executive summaries. Support for team-level permissions is important, though exact role tiers can be confirmed during clarification."
+                            "We need a customer analytics workspace built with Next.js and TypeScript for enterprise account managers. Users should filter accounts by renewal risk and export PDF executive summaries. Support for team-level permissions is important, though exact role tiers can be confirmed during clarification."
                           )
                         }
-                        className="text-xs font-medium text-[#8B9CFF] hover:underline"
+                        className="text-xs font-medium text-[var(--br-accent)] hover:underline"
                       >
                         Insert sample brief
                       </button>
@@ -298,11 +298,11 @@ export default function CreateProjectWizardPage() {
                       onChange={(e) => setOriginalBriefText(e.target.value)}
                       placeholder="Describe your product, target users, core workflows, and constraints..."
                     />
-                    <p className="text-xs text-[#929DB3]">
+                    <p className="text-xs text-[var(--br-text-secondary)]">
                       Tip: Write specific sentences. Any unambiguous statement will be quoted
-                      verbatim under <span className="text-[#34D399]">Confirmed</span>; open
+                      verbatim under <span className="font-semibold text-[#3A7D53]">Confirmed</span>; open
                       questions will be surfaced under{" "}
-                      <span className="text-[#FBBF24]">Unclear / Missing</span>.
+                      <span className="font-semibold text-[#A47218]">Unclear / Missing</span>.
                     </p>
                   </div>
                 )}
@@ -322,7 +322,7 @@ export default function CreateProjectWizardPage() {
                           onChange={(e) => setRefUrl(e.target.value)}
                           placeholder="https://linear.app"
                         />
-                        <Button type="button" variant="glass" onClick={handleAddReference}>
+                        <Button type="button" variant="outline" onClick={handleAddReference}>
                           <Plus className="h-4 w-4" />
                           <span>Add URL</span>
                         </Button>
@@ -332,19 +332,19 @@ export default function CreateProjectWizardPage() {
                           {references.map((r) => (
                             <div
                               key={r.id}
-                              className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 px-3.5 py-2.5 text-xs"
+                              className="flex items-center justify-between rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2.5 text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <Link2 className="h-3.5 w-3.5 text-[#8B9CFF] shrink-0" />
-                                <span className="font-medium text-[#F4F6FC]">{r.label}</span>
-                                <span className="truncate text-[#929DB3]">{r.url}</span>
+                                <Link2 className="h-3.5 w-3.5 text-[var(--br-accent)] shrink-0" />
+                                <span className="font-medium text-[var(--br-text)]">{r.label}</span>
+                                <span className="truncate text-[var(--br-text-secondary)]">{r.url}</span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() =>
                                   setReferences((prev) => prev.filter((x) => x.id !== r.id))
                                 }
-                                className="text-[#929DB3] hover:text-[#FB7185]"
+                                className="text-[var(--br-muted)] hover:text-[#D85C57]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -355,14 +355,14 @@ export default function CreateProjectWizardPage() {
                     </div>
 
                     <div className="space-y-3">
-                      <Label>File Attachments (Supabase Storage Ready)</Label>
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.16] bg-white/[0.03] px-6 py-8 text-center transition-colors hover:border-[#8B9CFF]/50 hover:bg-white/[0.05]">
-                        <UploadCloud className="mb-2 h-7 w-7 text-[#8B9CFF]" />
-                        <span className="text-sm font-medium text-[#F4F6FC]">
+                      <Label>File Attachments</Label>
+                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface-alt)] px-6 py-8 text-center transition-colors hover:border-[var(--br-accent)]/50">
+                        <UploadCloud className="mb-2 h-7 w-7 text-[var(--br-accent)]" />
+                        <span className="text-sm font-medium text-[var(--br-text)]">
                           Click to attach wireframes, PDFs, or spec documents
                         </span>
-                        <span className="mt-1 text-xs text-[#929DB3]">
-                          Prototype stores file metadata locally without external upload
+                        <span className="mt-1 text-xs text-[var(--br-text-secondary)]">
+                          Attach supporting visual or technical reference files
                         </span>
                         <input
                           type="file"
@@ -377,12 +377,12 @@ export default function CreateProjectWizardPage() {
                           {attachments.map((att) => (
                             <div
                               key={att.id}
-                              className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 px-3.5 py-2.5 text-xs"
+                              className="flex items-center justify-between rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2.5 text-xs"
                             >
                               <div className="flex items-center gap-2">
-                                <Paperclip className="h-3.5 w-3.5 text-[#A78BFA]" />
-                                <span className="font-medium text-[#F4F6FC]">{att.name}</span>
-                                <span className="text-[#929DB3]">({att.size})</span>
+                                <Paperclip className="h-3.5 w-3.5 text-[#49A8CF]" />
+                                <span className="font-medium text-[var(--br-text)]">{att.name}</span>
+                                <span className="text-[var(--br-muted)] tabular-nums">({att.size})</span>
                               </div>
                               <button
                                 type="button"
@@ -391,7 +391,7 @@ export default function CreateProjectWizardPage() {
                                     prev.filter((x) => x.id !== att.id)
                                   )
                                 }
-                                className="text-[#929DB3] hover:text-[#FB7185]"
+                                className="text-[var(--br-muted)] hover:text-[#D85C57]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -421,7 +421,7 @@ export default function CreateProjectWizardPage() {
                         />
                         <Button
                           type="button"
-                          variant="glass"
+                          variant="outline"
                           onClick={handleAddDeliverable}
                         >
                           Add
@@ -436,7 +436,7 @@ export default function CreateProjectWizardPage() {
                               onClick={() =>
                                 setDeliverables((prev) => prev.filter((_, i) => i !== idx))
                               }
-                              className="hover:text-[#FB7185]"
+                              className="hover:text-[#D85C57]"
                             >
                               ×
                             </button>
@@ -461,7 +461,7 @@ export default function CreateProjectWizardPage() {
                         />
                         <Button
                           type="button"
-                          variant="glass"
+                          variant="outline"
                           onClick={handleAddConstraint}
                         >
                           Add
@@ -476,7 +476,7 @@ export default function CreateProjectWizardPage() {
                               onClick={() =>
                                 setConstraints((prev) => prev.filter((_, i) => i !== idx))
                               }
-                              className="hover:text-[#FB7185]"
+                              className="hover:text-[#D85C57]"
                             >
                               ×
                             </button>
@@ -534,13 +534,13 @@ export default function CreateProjectWizardPage() {
 
                 {step === 6 && (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-white/[0.10] bg-[#0D1425]/70 p-5 space-y-4">
+                    <div className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-5 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs text-[#8B9CFF] font-medium">{category}</p>
-                          <h3 className="text-lg font-bold text-[#F4F6FC]">{title}</h3>
+                          <p className="text-xs text-[var(--br-accent)] font-medium">{category}</p>
+                          <h3 className="text-lg font-semibold text-[var(--br-text)]">{title}</h3>
                         </div>
-                        <Badge variant="violet">
+                        <Badge variant="default" className="tabular-nums">
                           <CalendarDays className="h-3 w-3" />
                           <span>
                             {targetStartDate} → {targetEndDate}
@@ -549,37 +549,39 @@ export default function CreateProjectWizardPage() {
                       </div>
 
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3] mb-1">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)] mb-1">
                           Submitted Project Brief
                         </p>
-                        <p className="text-sm text-[#F4F6FC] leading-relaxed">
+                        <p className="text-sm text-[var(--br-text)] leading-relaxed">
                           {originalBriefText}
                         </p>
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3] mb-1.5">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)] mb-1.5">
                             Deliverables ({deliverables.length})
                           </p>
-                          <ul className="space-y-1 text-xs text-[#F4F6FC]">
+                          <ul className="space-y-1 text-xs text-[var(--br-text)]">
                             {deliverables.map((d, i) => (
                               <li key={i} className="flex items-center gap-1.5">
-                                <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#5DAA79]" />
                                 <span>{d}</span>
                               </li>
                             ))}
                           </ul>
                         </div>
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3] mb-1.5">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)] mb-1.5">
                             References &amp; Files
                           </p>
-                          <p className="text-xs text-[#929DB3] flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                          <p className="text-xs text-[var(--br-text-secondary)] flex items-center gap-1.5 tabular-nums">
+                            <FileText className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                             {references.length} URL(s) · {attachments.length} attachment(s)
                           </p>
-                          <p className="mt-1 text-xs text-[#929DB3]">Cadence: {cadence}</p>
+                          <p className="mt-1 text-xs text-[var(--br-text-secondary)]">
+                            Cadence: {cadence}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -588,8 +590,7 @@ export default function CreateProjectWizardPage() {
               </motion.div>
             </AnimatePresence>
 
-            {/* Wizard Navigation Footer */}
-            <div className="flex items-center justify-between border-t border-white/[0.08] pt-4">
+            <div className="flex items-center justify-between border-t border-[var(--br-border)] pt-4">
               <Button
                 type="button"
                 variant="ghost"

@@ -17,11 +17,12 @@ import {
 } from "recharts";
 
 const tooltipStyle = {
-  backgroundColor: "var(--br-sidebar)",
+  backgroundColor: "var(--br-surface)",
   border: "1px solid var(--br-border)",
-  borderRadius: "12px",
+  borderRadius: "8px",
   color: "var(--br-text)",
   fontSize: "12px",
+  boxShadow: "0 4px 14px rgba(32, 43, 60, 0.08)",
 };
 
 export function StatusDonutChart({
@@ -30,7 +31,7 @@ export function StatusDonutChart({
   data: { name: string; value: number; color: string }[];
 }) {
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-4">
+    <div className="flex flex-col sm:flex-row items-center gap-5">
       <div className="h-44 w-44 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -38,10 +39,11 @@ export function StatusDonutChart({
               data={data}
               dataKey="value"
               nameKey="name"
-              innerRadius={44}
+              innerRadius={46}
               outerRadius={68}
-              paddingAngle={4}
-              stroke="none"
+              paddingAngle={3}
+              stroke="var(--br-surface)"
+              strokeWidth={2}
             >
               {data.map((entry, idx) => (
                 <Cell key={idx} fill={entry.color} />
@@ -51,14 +53,20 @@ export function StatusDonutChart({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex-1 space-y-2 w-full">
+      <div className="flex-1 space-y-2.5 w-full">
         {data.map((item) => (
-          <div key={item.name} className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-2 text-[var(--br-muted)]">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+          <div
+            key={item.name}
+            className="flex items-center justify-between text-xs border-b border-[var(--br-border)] pb-1.5 last:border-b-0 last:pb-0"
+          >
+            <span className="inline-flex items-center gap-2 text-[var(--br-text-secondary)]">
+              <span
+                className="h-2.5 w-2.5 rounded-sm shrink-0"
+                style={{ backgroundColor: item.color }}
+              />
               {item.name}
             </span>
-            <span className="font-semibold text-[var(--br-text)]">{item.value}</span>
+            <span className="font-semibold text-[var(--br-text)] tabular-nums">{item.value}</span>
           </div>
         ))}
       </div>
@@ -78,26 +86,26 @@ export function StackedWorkloadChart({
           <CartesianGrid stroke="var(--br-border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="project"
-            tick={{ fill: "var(--br-muted)", fontSize: 11 }}
-            axisLine={false}
+            tick={{ fill: "var(--br-text-secondary)", fontSize: 11 }}
+            axisLine={{ stroke: "var(--br-border)" }}
             tickLine={false}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fill: "var(--br-muted)", fontSize: 11 }}
+            tick={{ fill: "var(--br-text-secondary)", fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             width={24}
           />
           <Tooltip contentStyle={tooltipStyle} />
-          <Bar dataKey="completed" stackId="a" name="Completed Tasks" fill="var(--br-chart-3)" />
-          <Bar dataKey="pending" stackId="a" name="Pending Tasks" fill="var(--br-chart-1)" />
+          <Bar dataKey="completed" stackId="a" name="Completed Tasks" fill="#5DAA79" />
+          <Bar dataKey="pending" stackId="a" name="Pending Tasks" fill="#3478C8" />
           <Bar
             dataKey="urgent"
             stackId="a"
             name="Upcoming Deadlines"
-            fill="var(--br-chart-4)"
-            radius={[6, 6, 0, 0]}
+            fill="#E7AD42"
+            radius={[4, 4, 0, 0]}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -116,20 +124,20 @@ export function ProgressTrendLineChart({
         <AreaChart data={data}>
           <defs>
             <linearGradient id="brDevTrendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--br-accent)" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="var(--br-accent)" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="#3478C8" stopOpacity={0.22} />
+              <stop offset="95%" stopColor="#3478C8" stopOpacity={0.01} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--br-border)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="week"
-            tick={{ fill: "var(--br-muted)", fontSize: 11 }}
-            axisLine={false}
+            tick={{ fill: "var(--br-text-secondary)", fontSize: 11 }}
+            axisLine={{ stroke: "var(--br-border)" }}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fill: "var(--br-muted)", fontSize: 11 }}
+            tick={{ fill: "var(--br-text-secondary)", fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             width={28}
@@ -139,8 +147,8 @@ export function ProgressTrendLineChart({
             type="monotone"
             dataKey="progress"
             name="Milestone Velocity %"
-            stroke="var(--br-accent)"
-            strokeWidth={2.5}
+            stroke="#3478C8"
+            strokeWidth={2}
             fill="url(#brDevTrendFill)"
           />
         </AreaChart>

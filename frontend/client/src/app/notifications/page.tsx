@@ -36,7 +36,7 @@ export default function NotificationsPage() {
 
           {unreadCount > 0 && (
             <Button
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={() => {
                 markAllNotificationsRead();
@@ -46,7 +46,7 @@ export default function NotificationsPage() {
                 });
               }}
             >
-              <CheckCheck className="h-4 w-4 text-[#34D399]" />
+              <CheckCheck className="h-4 w-4 text-[#5DAA79]" />
               <span>Mark All as Read</span>
             </Button>
           )}

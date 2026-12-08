@@ -8,22 +8,29 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
 
   return (
     <div className={cn("flex flex-col gap-1", isClient ? "items-end" : "items-start")}>
-      <div className="flex items-center gap-2 text-[11px] text-[#929DB3] px-1">
-        <span className="font-medium text-[#F4F6FC]/80">{message.senderName}</span>
+      <div className="flex items-center gap-2 text-[11px] text-[var(--br-muted)] px-1">
+        <span className="font-medium text-[var(--br-text-secondary)]">{message.senderName}</span>
         <span>·</span>
-        <span>{formatRelativeDate(message.timestamp)}</span>
+        <span className="tabular-nums">{formatRelativeDate(message.timestamp)}</span>
       </div>
       <div
         className={cn(
-          "max-w-[85%] sm:max-w-[72%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
+          "max-w-[85%] sm:max-w-[72%] rounded-xl px-4 py-2.5 text-sm leading-relaxed",
           isClient
-            ? "bg-gradient-to-br from-[#8B9CFF]/25 to-[#A78BFA]/20 border border-[#8B9CFF]/35 text-[#F4F6FC]"
-            : "bg-white/[0.06] border border-white/[0.10] text-[#F4F6FC]"
+            ? "bg-[var(--br-accent)] text-white shadow-exec"
+            : "bg-[var(--br-surface)] border border-[var(--br-border)] text-[var(--br-text)] shadow-exec"
         )}
       >
         <p>{message.content}</p>
         {message.attachmentName && (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#080D1A]/60 px-2.5 py-1 text-xs text-[#B4C0FF]">
+          <div
+            className={cn(
+              "mt-2 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs",
+              isClient
+                ? "border-white/25 bg-white/15 text-white"
+                : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-accent)]"
+            )}
+          >
             <Paperclip className="h-3 w-3" />
             <span>{message.attachmentName}</span>
           </div>

@@ -102,14 +102,13 @@ export default function ProjectWorkspacePage({
       subtitle={`${project.category} · ${project.cadence}`}
     >
       <div className="space-y-6">
-        {/* Workspace Header */}
-        <Card className="border-[#8B9CFF]/25 bg-gradient-to-br from-[#8B9CFF]/[0.09] via-white/[0.04] to-transparent">
-          <CardContent className="p-5 sm:p-6 space-y-4">
+        <Card>
+          <CardContent className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ProjectStatusBadge status={project.status} />
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="tabular-nums">
                     <CalendarDays className="h-3 w-3" />
                     <span>
                       {formatShortDate(project.targetStartDate)} →{" "}
@@ -123,21 +122,21 @@ export default function ProjectWorkspacePage({
                     </Badge>
                   )}
                 </div>
-                <p className="text-sm text-[#929DB3] max-w-3xl leading-relaxed">
+                <p className="text-sm text-[var(--br-text-secondary)] max-w-3xl leading-relaxed">
                   {project.summary}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <Button asChild variant="glass" size="sm">
+                <Button asChild variant="outline" size="sm">
                   <Link href={`/projects/${project.id}/brief`}>
-                    <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+                    <Sparkles className="h-3.5 w-3.5 text-[#49A8CF]" />
                     <span>AI Brief Analysis</span>
                   </Link>
                 </Button>
-                <Button asChild variant="glass" size="sm">
+                <Button asChild variant="outline" size="sm">
                   <Link href={`/projects/${project.id}/clarifications`}>
-                    <CircleHelp className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                    <CircleHelp className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                     <span>Clarifications</span>
                   </Link>
                 </Button>
@@ -154,7 +153,6 @@ export default function ProjectWorkspacePage({
           </CardContent>
         </Card>
 
-        {/* Workspace Tabs */}
         <Tabs defaultValue="milestones">
           <TabsList>
             <TabsTrigger value="milestones">
@@ -174,7 +172,6 @@ export default function ProjectWorkspacePage({
             </TabsTrigger>
           </TabsList>
 
-          {/* Milestones Tab */}
           <TabsContent value="milestones" className="space-y-4">
             {project.milestones.length === 0 ? (
               <EmptyState
@@ -227,43 +224,42 @@ export default function ProjectWorkspacePage({
             )}
           </TabsContent>
 
-          {/* Confirmed Brief Tab */}
           <TabsContent value="brief" className="space-y-5">
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#8B9CFF]" />
+                  <FileText className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Confirmed Project Brief &amp; Deliverables</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-4 text-sm text-[#F4F6FC] leading-relaxed">
+                <p className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 text-sm text-[var(--br-text)] leading-relaxed">
                   {project.originalBriefText}
                 </p>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+                  <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)]">
                       Expected Deliverables
                     </p>
-                    <ul className="space-y-1.5 text-xs sm:text-sm text-[#F4F6FC]">
+                    <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--br-text)]">
                       {project.expectedDeliverables.map((d, i) => (
                         <li key={i} className="flex items-center gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#5DAA79]" />
                           <span>{d}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+                  <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)]">
                       Attachments &amp; References
                     </p>
                     {project.attachments.length === 0 && project.references.length === 0 ? (
-                      <p className="text-xs text-[#929DB3]">No files attached.</p>
+                      <p className="text-xs text-[var(--br-text-secondary)]">No files attached.</p>
                     ) : (
-                      <ul className="space-y-1.5 text-xs text-[#B4C0FF]">
+                      <ul className="space-y-1.5 text-xs text-[var(--br-accent)]">
                         {project.attachments.map((a) => (
                           <li key={a.id} className="flex items-center gap-1.5">
                             <Paperclip className="h-3.5 w-3.5" />
@@ -307,7 +303,7 @@ export default function ProjectWorkspacePage({
             />
 
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#F4F6FC]">
+              <h3 className="text-sm font-semibold text-[var(--br-text)]">
                 Confirmed Requirements (Quote-Verified)
               </h3>
               {confirmedReqs.map((req) => (
@@ -316,13 +312,12 @@ export default function ProjectWorkspacePage({
             </div>
           </TabsContent>
 
-          {/* Team Tab */}
           <TabsContent value="team" className="space-y-4">
             {project.teamRoster.length === 0 ? (
               <EmptyState
                 icon={Users}
                 title="No specialist assigned yet"
-                description="Review your 5 matched candidates and select your lead specialist."
+                description="Review your matched candidates and select your lead specialist."
                 action={
                   <Button asChild>
                     <Link href={`/projects/${project.id}/matching`}>
@@ -340,7 +335,6 @@ export default function ProjectWorkspacePage({
             )}
           </TabsContent>
 
-          {/* Scope Protection Tab */}
           <TabsContent value="scope" className="space-y-4">
             {project.scopeChangeRequests.length === 0 ? (
               <EmptyState
@@ -374,17 +368,16 @@ export default function ProjectWorkspacePage({
             )}
           </TabsContent>
 
-          {/* Messages & Activity Tab */}
           <TabsContent value="messages" className="grid gap-5 lg:grid-cols-2">
             <Card>
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-[#8B9CFF]" />
+                  <MessageSquare className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Direct Specialist Messaging</span>
                 </CardTitle>
                 <Link
                   href="/messages"
-                  className="text-xs font-medium text-[#8B9CFF] hover:underline"
+                  className="text-xs font-medium text-[var(--br-accent)] hover:underline"
                 >
                   Open full inbox
                 </Link>
@@ -409,7 +402,7 @@ export default function ProjectWorkspacePage({
                     </form>
                   </>
                 ) : (
-                  <p className="text-xs text-[#929DB3]">
+                  <p className="text-xs text-[var(--br-text-secondary)]">
                     Direct messaging unlocks once a specialist is selected for this project.
                   </p>
                 )}
@@ -422,23 +415,23 @@ export default function ProjectWorkspacePage({
               </CardHeader>
               <CardContent className="space-y-3">
                 {projectActivity.length === 0 ? (
-                  <p className="text-xs text-[#929DB3]">No activity recorded yet.</p>
+                  <p className="text-xs text-[var(--br-text-secondary)]">No activity recorded yet.</p>
                 ) : (
                   projectActivity.map((act) => (
                     <div
                       key={act.id}
-                      className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 space-y-1"
+                      className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 space-y-1"
                     >
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#B4C0FF]">
+                        <span className="font-semibold text-[var(--br-accent)]">
                           {act.actor} ({act.actorRole})
                         </span>
-                        <span className="text-[#929DB3]">
+                        <span className="text-[var(--br-muted)] tabular-nums">
                           {formatRelativeDate(act.timestamp)}
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[#F4F6FC]">{act.action}</p>
-                      <p className="text-xs text-[#929DB3]">{act.detail}</p>
+                      <p className="text-xs font-semibold text-[var(--br-text)]">{act.action}</p>
+                      <p className="text-xs text-[var(--br-text-secondary)]">{act.detail}</p>
                     </div>
                   ))
                 )}

@@ -4,48 +4,65 @@
 
 @layer base {
   :root {
-    --br-bg: #080d1a;
-    --br-sidebar: #0d1425;
-    --br-surface: #111b30;
+    /* Executive Workspace — Soft Slate & Blue */
+    --br-bg: #f3f5f7;
+    --br-surface: #ffffff;
+    --br-surface-alt: #f8fafc;
     --br-card-rgb: 255, 255, 255;
-    --br-card-alpha: 0.06;
-    --br-card-bg: rgba(255, 255, 255, 0.06);
-    --br-border: rgba(255, 255, 255, 0.1);
-    --br-accent: #8b9cff;
-    --br-accent-2: #a78bfa;
-    --br-accent-soft: rgba(139, 156, 255, 0.16);
-    --br-text: #f4f6fc;
-    --br-muted: #929db3;
-    --br-gradient:
-      radial-gradient(ellipse 65% 45% at 15% -5%, rgba(139, 156, 255, 0.13), transparent 70%),
-      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(167, 139, 250, 0.10), transparent 70%),
-      radial-gradient(ellipse 40% 35% at 50% 100%, rgba(139, 156, 255, 0.05), transparent 70%);
-    --br-shadow: 0 8px 32px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --br-chart-1: #8b9cff;
-    --br-chart-2: #a78bfa;
-    --br-chart-3: #34d399;
-    --br-chart-4: #fbbf24;
+    --br-card-alpha: 1;
+    --br-card-bg: #ffffff;
 
-    --background: 223 53% 7%;
-    --foreground: 225 57% 97%;
-    --card: 222 45% 12%;
-    --card-foreground: 225 57% 97%;
-    --popover: 222 47% 11%;
-    --popover-foreground: 225 57% 97%;
-    --primary: 231 100% 77%;
-    --primary-foreground: 223 53% 7%;
-    --secondary: 221 48% 13%;
-    --secondary-foreground: 225 57% 97%;
-    --muted: 221 38% 16%;
-    --muted-foreground: 220 19% 64%;
-    --accent: 255 92% 76%;
-    --accent-foreground: 225 57% 97%;
-    --destructive: 351 95% 71%;
-    --destructive-foreground: 223 53% 7%;
-    --border: 0 0% 100% / 0.1;
-    --input: 0 0% 100% / 0.12;
-    --ring: 231 100% 77%;
-    --radius: 0.75rem;
+    --br-sidebar: #3e4a5b;
+    --br-sidebar-active: #53657c;
+    --br-sidebar-text: #f4f8ff;
+    --br-sidebar-muted: #cbd5e1;
+    --br-sidebar-border: rgba(255, 255, 255, 0.1);
+
+    --br-border: #e6eaf0;
+    --br-border-strong: #d5dce6;
+
+    --br-accent: #3478c8;
+    --br-accent-2: #5a9be0;
+    --br-accent-soft: rgba(52, 120, 200, 0.1);
+
+    --br-text: #202b3c;
+    --br-text-secondary: #64748b;
+    --br-muted: #8a95a5;
+
+    --br-success: #5daa79;
+    --br-warning: #e7ad42;
+    --br-danger: #d85c57;
+    --br-info: #49a8cf;
+
+    --br-gradient: none;
+    --br-shadow: 0 1px 3px rgba(32, 43, 60, 0.05), 0 1px 2px rgba(32, 43, 60, 0.03);
+    --br-shadow-elevated: 0 8px 24px rgba(32, 43, 60, 0.08), 0 2px 6px rgba(32, 43, 60, 0.04);
+
+    --br-chart-1: #3478c8;
+    --br-chart-2: #5daa79;
+    --br-chart-3: #e7ad42;
+    --br-chart-4: #d85c57;
+
+    --background: 210 20% 96%;
+    --foreground: 216 31% 18%;
+    --card: 0 0% 100%;
+    --card-foreground: 216 31% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 31% 18%;
+    --primary: 212 59% 49%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 98%;
+    --secondary-foreground: 216 31% 18%;
+    --muted: 210 40% 98%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 212 59% 49%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 3 62% 59%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 25% 92%;
+    --input: 216 25% 92%;
+    --ring: 212 59% 49%;
+    --radius: 0.625rem;
   }
 
   * {
@@ -53,36 +70,56 @@
   }
 
   html {
-    color-scheme: dark;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    color-scheme: light;
+    scroll-behavior: smooth;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  html.light {
-    color-scheme: light;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     background-color: var(--br-bg);
     color: var(--br-text);
     font-feature-settings: "rlig" 1, "calt" 1;
-    overflow-x: hidden;
-    transition: background-color 0.28s ease, color 0.28s ease;
+    overflow-x: clip;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
 @layer utilities {
   .glass-surface {
     background: var(--br-card-bg);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
     border: 1px solid var(--br-border);
     box-shadow: var(--br-shadow);
+  }
+
+  .glass-surface-subtle {
+    background: var(--br-surface-alt);
+    border: 1px solid var(--br-border);
   }
 
   .midnight-ambient {
     background-color: var(--br-bg);
     background-image: var(--br-gradient);
-    transition: background-color 0.28s ease, background-image 0.35s ease;
+    transition: background-color 0.2s ease;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .postit-paper {
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 28%),
+      radial-gradient(circle at 85% 90%, rgba(32, 43, 60, 0.04), transparent 55%);
   }
 }
 
@@ -96,7 +133,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(146, 157, 179, 0.28);
+  background: rgba(100, 116, 139, 0.28);
   border-radius: 9999px;
 }
 

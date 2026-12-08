@@ -56,30 +56,29 @@ export function FreelancerAIInterpretationPanel({
       className={cn(
         "cursor-pointer transition-all",
         selected
-          ? "border-[#8B9CFF]/60 bg-[#8B9CFF]/[0.07] shadow-glass"
-          : "hover:border-white/20"
+          ? "border-[var(--br-accent)] ring-1 ring-[var(--br-accent)]/25 bg-[var(--br-surface-alt)]"
+          : "hover:border-[var(--br-accent)]/40"
       )}
     >
       <CardContent className="p-4 space-y-3.5">
-        {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={cn(
-                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                annotation.status === "Resolved"
-                  ? "bg-[#34D399] text-[#080D1A]"
-                  : "bg-[#8B9CFF] text-[#080D1A]"
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white tabular-nums",
+                annotation.status === "Resolved" ? "bg-[#5DAA79]" : "bg-[#3478C8]"
               )}
             >
               {annotation.indexNumber}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#F4F6FC]">
+              <p className="truncate text-xs font-semibold text-[var(--br-text)]">
                 {annotation.authorName}{" "}
-                <span className="font-normal text-[#929DB3]">({annotation.authorRole})</span>
+                <span className="font-normal text-[var(--br-muted)]">
+                  ({annotation.authorRole})
+                </span>
               </p>
-              <p className="text-[11px] text-[#929DB3]">
+              <p className="text-[11px] text-[var(--br-muted)] tabular-nums">
                 {formatRelativeDate(annotation.createdAt)} ·{" "}
                 {annotation.shape === "pin" ? "Point Pin" : "Region Highlight"}
               </p>
@@ -89,20 +88,18 @@ export function FreelancerAIInterpretationPanel({
           <AnnotationStatusBadge status={annotation.status} />
         </div>
 
-        {/* Client Raw Feedback */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-3 text-xs sm:text-sm text-[#F4F6FC] leading-relaxed">
+        <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 text-xs sm:text-sm text-[var(--br-text)] leading-relaxed">
           &ldquo;{annotation.comment}&rdquo;
         </div>
 
-        {/* AI Interpretation Suggestion Box */}
         {ai && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="rounded-xl border border-[#A78BFA]/30 bg-[#A78BFA]/[0.06] p-3.5 space-y-2.5"
+            className="rounded-lg border border-[#49A8CF]/30 bg-[#49A8CF]/[0.06] p-3.5 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D8C7FF]">
-                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#267B9E]">
+                <Sparkles className="h-3.5 w-3.5 text-[#49A8CF]" />
                 <span>AI Interpretation Suggestion</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -119,13 +116,13 @@ export function FreelancerAIInterpretationPanel({
             </div>
 
             <div className="space-y-1 text-xs">
-              <p className="text-[#F4F6FC] font-medium">{ai.summary}</p>
-              <p className="text-[#929DB3]">
-                <span className="font-semibold text-[#F4F6FC]/80">Proposed Action: </span>
+              <p className="text-[var(--br-text)] font-medium">{ai.summary}</p>
+              <p className="text-[var(--br-text-secondary)]">
+                <span className="font-semibold text-[var(--br-text)]">Proposed Action: </span>
                 {ai.specialistEditedNote || ai.proposedAction}
               </p>
-              <p className="text-[11px] text-[#929DB3]">
-                Component: <span className="text-[#B4C0FF]">{ai.affectedComponent}</span>
+              <p className="text-[11px] text-[var(--br-muted)]">
+                Component: <span className="text-[var(--br-accent)] font-medium">{ai.affectedComponent}</span>
                 {ai.briefContextRef ? ` · Ref: ${ai.briefContextRef}` : ""}
               </p>
             </div>
@@ -163,7 +160,7 @@ export function FreelancerAIInterpretationPanel({
                 <Button
                   type="button"
                   size="sm"
-                  variant={reviewState === "accepted" ? "success" : "glass"}
+                  variant={reviewState === "accepted" ? "success" : "outline"}
                   onClick={() => onReviewInterpretation("accepted")}
                   className="h-7 px-2.5 text-xs"
                 >
@@ -173,7 +170,7 @@ export function FreelancerAIInterpretationPanel({
                 <Button
                   type="button"
                   size="sm"
-                  variant="glass"
+                  variant="outline"
                   onClick={() => {
                     setDraftNote(ai.specialistEditedNote || ai.proposedAction);
                     setEditing(true);
@@ -198,12 +195,11 @@ export function FreelancerAIInterpretationPanel({
           </div>
         )}
 
-        {/* Resolution Footer */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]"
+          className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--br-border)]"
         >
-          <span className="text-[11px] text-[#929DB3]">
+          <span className="text-[11px] text-[var(--br-muted)]">
             Visible to Client immediately
           </span>
 
@@ -213,7 +209,7 @@ export function FreelancerAIInterpretationPanel({
               size="sm"
               variant="ghost"
               onClick={() => onUpdateStatus("Open")}
-              className="h-7 px-2.5 text-xs text-[#929DB3]"
+              className="h-7 px-2.5 text-xs text-[var(--br-text-secondary)]"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Reopen</span>

@@ -15,7 +15,7 @@ interface ProgressRingProps {
 export function ProgressRing({
   value,
   size = 76,
-  strokeWidth = 7,
+  strokeWidth = 6,
   color = "var(--br-accent)",
   label,
   sublabel,
@@ -48,17 +48,17 @@ export function ProgressRing({
             strokeDasharray={circumference}
             initial={{ strokeDashoffset: circumference }}
             animate={{ strokeDashoffset: offset }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
           />
         </svg>
-        <span className="absolute text-xs sm:text-sm font-bold text-[var(--br-text)]">
+        <span className="absolute text-xs sm:text-sm font-bold text-[var(--br-text)] tabular-nums">
           {clamped}%
         </span>
       </div>
       {label && (
         <div className="text-center leading-tight">
           <p className="text-xs font-medium text-[var(--br-text)]">{label}</p>
-          {sublabel && <p className="text-[10px] text-[var(--br-muted)]">{sublabel}</p>}
+          {sublabel && <p className="text-[11px] text-[var(--br-text-secondary)] tabular-nums">{sublabel}</p>}
         </div>
       )}
     </div>

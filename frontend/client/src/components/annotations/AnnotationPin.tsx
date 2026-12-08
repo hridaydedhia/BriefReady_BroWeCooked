@@ -17,12 +17,21 @@ export function AnnotationPin({
 }: AnnotationPinProps) {
   const colorRing =
     annotation.status === "Resolved"
-      ? "border-[#34D399] bg-[#34D399]/20 text-[#34D399]"
+      ? "border-[#5DAA79] bg-[#5DAA79] text-white"
       : annotation.status === "Accepted"
-        ? "border-[#8B9CFF] bg-[#8B9CFF]/25 text-[#F4F6FC]"
+        ? "border-[#3478C8] bg-[#3478C8] text-white"
         : annotation.status === "Interpreted"
-          ? "border-[#A78BFA] bg-[#A78BFA]/25 text-[#F4F6FC]"
-          : "border-[#FBBF24] bg-[#FBBF24]/25 text-[#FBBF24]";
+          ? "border-[#49A8CF] bg-[#49A8CF] text-white"
+          : "border-[#E7AD42] bg-[#E7AD42] text-[#202B3C]";
+
+  const regionRing =
+    annotation.status === "Resolved"
+      ? "border-[#5DAA79] bg-[#5DAA79]/18 text-[#3A7D53]"
+      : annotation.status === "Accepted"
+        ? "border-[#3478C8] bg-[#3478C8]/18 text-[#3478C8]"
+        : annotation.status === "Interpreted"
+          ? "border-[#49A8CF] bg-[#49A8CF]/18 text-[#267B9E]"
+          : "border-[#E7AD42] bg-[#E7AD42]/20 text-[#A47218]";
 
   if (annotation.shape === "region") {
     return (
@@ -41,13 +50,18 @@ export function AnnotationPin({
         }}
         className={cn(
           "absolute rounded-full border-2 transition-all focus:outline-none",
-          colorRing,
+          regionRing,
           selected
-            ? "ring-4 ring-[#8B9CFF]/45 scale-[1.01] z-20"
-            : "hover:ring-2 hover:ring-white/40 z-10"
+            ? "ring-4 ring-[#3478C8]/35 scale-[1.01] z-20"
+            : "hover:ring-2 hover:ring-[#3478C8]/25 z-10"
         )}
       >
-        <span className="absolute -left-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#080D1A] border border-current text-[11px] font-bold shadow-lg">
+        <span
+          className={cn(
+            "absolute -left-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md tabular-nums",
+            colorRing
+          )}
+        >
           {annotation.indexNumber}
         </span>
       </button>
@@ -67,9 +81,9 @@ export function AnnotationPin({
         top: `${annotation.y}%`,
       }}
       className={cn(
-        "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold shadow-[0_6px_18px_rgba(2,6,23,0.7)] backdrop-blur-md transition-transform focus:outline-none",
+        "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold shadow-md transition-transform focus:outline-none tabular-nums",
         colorRing,
-        selected ? "scale-125 ring-4 ring-[#8B9CFF]/45 z-20" : "hover:scale-110 z-10"
+        selected ? "scale-125 ring-4 ring-[#3478C8]/35 z-20" : "hover:scale-110 z-10"
       )}
     >
       {annotation.indexNumber}

@@ -43,40 +43,40 @@ export function NotificationItem({
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-4 transition-colors backdrop-blur-xl",
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border p-4 transition-colors",
         notification.read
-          ? "border-white/[0.08] bg-white/[0.03]"
-          : "border-[#8B9CFF]/35 bg-[#8B9CFF]/[0.07]"
+          ? "border-[var(--br-border)] bg-[var(--br-surface)]"
+          : "border-[var(--br-accent)]/35 bg-[var(--br-surface)] shadow-exec"
       )}
     >
       <div className="flex items-start gap-3.5">
         <div
           className={cn(
-            "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
             notification.type === "scope_change_requested"
-              ? "border-[#FBBF24]/35 bg-[#FBBF24]/15 text-[#FBBF24]"
+              ? "border-[#E7AD42]/35 bg-[#E7AD42]/12 text-[#B8821B]"
               : notification.type === "milestone_approved"
-                ? "border-[#34D399]/35 bg-[#34D399]/15 text-[#34D399]"
-                : "border-[#8B9CFF]/30 bg-[#8B9CFF]/15 text-[#8B9CFF]"
+                ? "border-[#5DAA79]/35 bg-[#5DAA79]/12 text-[#3D8256]"
+                : "border-[#3478C8]/25 bg-[#3478C8]/10 text-[#3478C8]"
           )}
         >
-          <Icon className="h-4.5 w-4.5" />
+          <Icon className="h-4 w-4" />
         </div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-sm font-semibold text-[#F4F6FC]">
+            <h4 className="text-sm font-semibold text-[var(--br-text)]">
               {notification.title}
             </h4>
             {!notification.read && (
-              <span className="rounded-full bg-[#8B9CFF] px-2 py-0.5 text-[10px] font-bold text-[#080D1A]">
-                NEW
+              <span className="rounded bg-[var(--br-accent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                New
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-[#929DB3] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--br-text-secondary)] leading-relaxed">
             {notification.description}
           </p>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#929DB3]/80">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--br-muted)] tabular-nums">
             {notification.projectTitle && <span>{notification.projectTitle}</span>}
             {notification.projectTitle && <span>·</span>}
             <span>{formatRelativeDate(notification.timestamp)}</span>

@@ -84,10 +84,9 @@ export default function MessagesPage() {
       subtitle="Direct communication with your shortlisted and assigned specialists"
     >
       <div className="grid gap-5 lg:grid-cols-[320px_1fr] min-h-[620px]">
-        {/* Conversation List */}
         <Card className="flex flex-col overflow-hidden p-4 space-y-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#929DB3]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--br-muted)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -98,73 +97,67 @@ export default function MessagesPage() {
 
           <div className="flex-1 space-y-2 overflow-y-auto">
             {filteredConversations.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[#929DB3]">
+              <p className="py-8 text-center text-xs text-[var(--br-text-secondary)]">
                 {conversations.length === 0
                   ? "No conversations yet. Messages appear automatically once a specialist is assigned to a project."
                   : "No conversations match your search."}
               </p>
             ) : (
               filteredConversations.map((conv) => {
-              const isSelected = conv.id === activeConversation?.id;
-              const lastMsg = conv.messages[conv.messages.length - 1];
-              return (
-                <button
-                  key={conv.id}
-                  type="button"
-                  onClick={() => handleSelectConversation(conv.id)}
-                  className={cn(
-                    "w-full rounded-xl border p-3 text-left transition-all",
-                    isSelected
-                      ? "border-[#8B9CFF]/45 bg-[#8B9CFF]/15"
-                      : "border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={cn(
-                          "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-[#080D1A]",
-                          conv.participantAvatarColor
-                        )}
-                      >
-                        {getInitials(conv.participantName)}
-                        {conv.participantOnline && (
-                          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0D1425] bg-[#34D399]" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#F4F6FC]">
-                          {conv.participantName}
-                        </p>
-                        <p className="truncate text-[11px] text-[#8B9CFF]">
-                          {conv.projectTitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    {conv.unreadCount > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8B9CFF] px-1.5 text-[10px] font-bold text-[#080D1A]">
-                        {conv.unreadCount}
-                      </span>
+                const isSelected = conv.id === activeConversation?.id;
+                const lastMsg = conv.messages[conv.messages.length - 1];
+                return (
+                  <button
+                    key={conv.id}
+                    type="button"
+                    onClick={() => handleSelectConversation(conv.id)}
+                    className={cn(
+                      "w-full rounded-lg border p-3 text-left transition-all",
+                      isSelected
+                        ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)]"
+                        : "border-[var(--br-border)] bg-[var(--br-surface)] hover:bg-[var(--br-surface-alt)]"
                     )}
-                  </div>
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#3E4A5B] text-xs font-semibold text-white">
+                          {getInitials(conv.participantName)}
+                          {conv.participantOnline && (
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--br-surface)] bg-[#5DAA79]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--br-text)]">
+                            {conv.participantName}
+                          </p>
+                          <p className="truncate text-[11px] font-medium text-[var(--br-accent)]">
+                            {conv.projectTitle}
+                          </p>
+                        </div>
+                      </div>
 
-                  {lastMsg && (
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#929DB3]">
-                      <span className="truncate">{lastMsg.content}</span>
-                      <span className="shrink-0">
-                        {formatRelativeDate(conv.lastMessageAt)}
-                      </span>
+                      {conv.unreadCount > 0 && (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--br-accent)] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                          {conv.unreadCount}
+                        </span>
+                      )}
                     </div>
-                  )}
-                </button>
-              );
-            })
+
+                    {lastMsg && (
+                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--br-text-secondary)]">
+                        <span className="truncate">{lastMsg.content}</span>
+                        <span className="shrink-0 tabular-nums text-[var(--br-muted)]">
+                          {formatRelativeDate(conv.lastMessageAt)}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
         </Card>
 
-        {/* Active Chat Panel */}
         {!activeConversation ? (
           <EmptyState
             icon={MessageSquare}
@@ -173,20 +166,14 @@ export default function MessagesPage() {
           />
         ) : (
           <Card className="flex flex-col overflow-hidden">
-            {/* Chat Header with Specialist Details */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--br-border)] px-5 py-4">
               <div className="flex items-center gap-3">
-                <div
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-[#080D1A]",
-                    activeConversation.participantAvatarColor
-                  )}
-                >
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3E4A5B] text-xs font-semibold text-white">
                   {getInitials(activeConversation.participantName)}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-[#F4F6FC]">
+                    <h2 className="text-sm font-semibold text-[var(--br-text)]">
                       {activeConversation.participantName}
                     </h2>
                     <Badge
@@ -197,44 +184,42 @@ export default function MessagesPage() {
                       {activeConversation.participantOnline ? "Online" : "Offline"}
                     </Badge>
                   </div>
-                  <p className="text-xs text-[#929DB3]">
+                  <p className="text-xs text-[var(--br-text-secondary)]">
                     {activeConversation.participantTitle}
                     {matchedFreelancer ? ` · ${matchedFreelancer.timezone}` : ""}
                   </p>
                 </div>
               </div>
 
-              <Button asChild variant="glass" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link href={`/projects/${activeConversation.projectId}`}>
-                  <UserRound className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                  <UserRound className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                   <span>Open Project Workspace</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
             </div>
 
-            {/* Messages Thread */}
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 max-h-[450px]">
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 max-h-[450px] bg-[var(--br-surface-alt)]/50">
               {activeConversation.messages.map((msg) => (
                 <MessageBubble key={msg.id} message={msg} />
               ))}
             </div>
 
-            {/* Composer */}
             <form
               onSubmit={handleSend}
-              className="border-t border-white/[0.08] bg-[#0D1425]/70 p-4 space-y-2.5"
+              className="border-t border-[var(--br-border)] bg-[var(--br-surface)] p-4 space-y-2.5"
             >
               {pendingAttachment && (
-                <div className="flex items-center justify-between rounded-lg border border-[#8B9CFF]/30 bg-[#8B9CFF]/10 px-3 py-1.5 text-xs text-[#F4F6FC]">
+                <div className="flex items-center justify-between rounded-md border border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)] px-3 py-1.5 text-xs text-[var(--br-text)]">
                   <span className="inline-flex items-center gap-1.5">
-                    <Paperclip className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                    <Paperclip className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                     Attached: {pendingAttachment}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingAttachment(null)}
-                    className="text-[#929DB3] hover:text-[#FB7185]"
+                    className="text-[var(--br-muted)] hover:text-[#D85C57]"
                   >
                     Remove
                   </button>
@@ -242,7 +227,7 @@ export default function MessagesPage() {
               )}
 
               <div className="flex items-center gap-2.5">
-                <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#929DB3] transition-colors hover:bg-white/[0.10] hover:text-[#F4F6FC]">
+                <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-text-secondary)] transition-colors hover:bg-[var(--br-surface)] hover:text-[var(--br-text)]">
                   <Paperclip className="h-4 w-4" />
                   <input
                     type="file"

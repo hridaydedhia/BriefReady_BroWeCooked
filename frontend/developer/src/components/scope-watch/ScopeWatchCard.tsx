@@ -41,7 +41,7 @@ export function ScopeWatchCard({
     <Card
       className={
         effectiveClassification === "New / out of scope"
-          ? "border-[#FBBF24]/40 bg-[#FBBF24]/[0.03]"
+          ? "border-[#E7AD42]/50"
           : ""
       }
     >
@@ -51,7 +51,7 @@ export function ScopeWatchCard({
             <div className="flex flex-wrap items-center gap-2">
               <ScopeClassificationBadge classification={effectiveClassification} />
               {record.leadOverrideClassification && (
-                <Badge variant="violet">Lead Overridden</Badge>
+                <Badge variant="outline">Lead Overridden</Badge>
               )}
               {record.changeRequestStatus !== "None" && (
                 <Badge
@@ -67,27 +67,29 @@ export function ScopeWatchCard({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-[#8B9CFF] font-medium">{record.projectTitle}</p>
+            <p className="text-xs text-[var(--br-accent)] font-medium">{record.projectTitle}</p>
           </div>
-          <span className="text-xs text-[#929DB3]">{formatRelativeDate(record.date)}</span>
+          <span className="text-xs text-[var(--br-muted)] tabular-nums">
+            {formatRelativeDate(record.date)}
+          </span>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-white/[0.10] bg-[#0D1425]/70 p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+          <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
               New Client Request
             </p>
-            <p className="text-sm text-[#F4F6FC] leading-relaxed">
+            <p className="text-sm text-[var(--br-text)] leading-relaxed">
               {record.newClientRequest}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.05] p-3.5 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399] flex items-center gap-1.5">
+          <div className="rounded-lg border border-[#5DAA79]/25 bg-[#5DAA79]/[0.06] p-3.5 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53] flex items-center gap-1.5">
               <Quote className="h-3 w-3" />
               <span>Matching Confirmed Quote</span>
             </p>
-            <p className="text-xs italic text-[#F4F6FC] leading-relaxed">
+            <p className="text-xs italic text-[var(--br-text)] leading-relaxed">
               {record.matchingConfirmedQuote
                 ? `"${record.matchingConfirmedQuote}"`
                 : "No direct Confirmed quote matches this capability."}
@@ -95,27 +97,26 @@ export function ScopeWatchCard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-xs text-[#929DB3]">
-          <span className="font-semibold text-[#C4B5FD]">AI Suggestion Reason: </span>
+        <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 text-xs text-[var(--br-text-secondary)]">
+          <span className="font-semibold text-[var(--br-accent)]">Analysis Reason: </span>
           {record.reason}
         </div>
 
         {record.overrideLog && (
-          <div className="rounded-xl border border-[#8B9CFF]/30 bg-[#8B9CFF]/[0.08] p-3 text-xs text-[#E2E8F0]">
-            <span className="font-semibold text-[#8B9CFF]">Override Audit Log: </span>
+          <div className="rounded-lg border border-[#3478C8]/25 bg-[#3478C8]/[0.06] p-3 text-xs text-[var(--br-text)]">
+            <span className="font-semibold text-[var(--br-accent)]">Override Audit Log: </span>
             {record.overrideLog}
           </div>
         )}
 
         {record.dismissReason && (
-          <div className="rounded-xl border border-[#FB7185]/30 bg-[#FB7185]/[0.08] p-3 text-xs text-[#F4F6FC]">
-            <span className="font-semibold text-[#FB7185]">Dismissal Reason: </span>
+          <div className="rounded-lg border border-[#D85C57]/30 bg-[#D85C57]/[0.08] p-3 text-xs text-[var(--br-text)]">
+            <span className="font-semibold text-[#B83E39]">Dismissal Reason: </span>
             {record.dismissReason}
           </div>
         )}
 
-        {/* Lead Override & Change Request Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/[0.08]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--br-border)]">
           <Button
             type="button"
             variant="ghost"
@@ -123,7 +124,7 @@ export function ScopeWatchCard({
             onClick={() => setOverriding((v) => !v)}
           >
             <Edit3 className="h-3.5 w-3.5" />
-            <span>Override AI Classification</span>
+            <span>Override Classification</span>
           </Button>
 
           {record.changeRequestStatus === "Pending Review" && (
@@ -151,8 +152,8 @@ export function ScopeWatchCard({
         </div>
 
         {overriding && (
-          <div className="rounded-xl border border-white/[0.12] bg-[#0D1425] p-3.5 space-y-3">
-            <p className="text-xs font-semibold text-[#F4F6FC]">
+          <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 space-y-3">
+            <p className="text-xs font-semibold text-[var(--br-text)]">
               Log Project Lead Classification Override
             </p>
             <div className="grid gap-2.5 sm:grid-cols-[220px_1fr_auto]">
@@ -174,7 +175,7 @@ export function ScopeWatchCard({
               <Input
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
-                placeholder="Reason for overriding AI suggestion..."
+                placeholder="Reason for overriding suggestion..."
               />
               <Button
                 type="button"
@@ -193,8 +194,8 @@ export function ScopeWatchCard({
         )}
 
         {dismissing && (
-          <div className="rounded-xl border border-[#FB7185]/30 bg-[#0D1425] p-3.5 space-y-2.5">
-            <p className="text-xs font-semibold text-[#FB7185] flex items-center gap-1.5">
+          <div className="rounded-lg border border-[#D85C57]/30 bg-[#D85C57]/[0.06] p-3.5 space-y-2.5">
+            <p className="text-xs font-semibold text-[#B83E39] flex items-center gap-1.5">
               <ShieldAlert className="h-3.5 w-3.5" />
               Record Dismissal Reason
             </p>

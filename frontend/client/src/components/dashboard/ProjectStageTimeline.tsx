@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, CircleDot, ArrowRight } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { Project } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +46,7 @@ export function ProjectStageTimeline({ project }: { project: Project }) {
     },
     {
       key: "review",
-      label: "Review",
+      label: "Visual Review",
       href: `/projects/${project.id}/review`,
       state: stageIndex > 3 ? "done" : stageIndex === 3 ? "current" : "upcoming",
     },
@@ -66,9 +66,9 @@ export function ProjectStageTimeline({ project }: { project: Project }) {
         </span>
         <Link
           href={`/projects/${project.id}`}
-          className="text-[var(--br-accent)] hover:underline shrink-0 inline-flex items-center gap-1"
+          className="text-[var(--br-accent)] font-medium hover:underline shrink-0 inline-flex items-center gap-1"
         >
-          <span>Open</span>
+          <span>Open Workspace</span>
           <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
@@ -78,36 +78,28 @@ export function ProjectStageTimeline({ project }: { project: Project }) {
           <Link
             key={s.key}
             href={s.href}
-            style={
-              s.state === "current"
-                ? {
-                    borderColor: "var(--br-accent)",
-                    backgroundColor: "var(--br-accent-soft)",
-                  }
-                : { borderColor: "var(--br-border)" }
-            }
             className={cn(
-              "group flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs transition-all hover:brightness-110",
+              "group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-xs transition-colors",
               s.state === "done"
-                ? "border-[#34D399]/35 bg-[#34D399]/10 text-[#10B981]"
+                ? "border-[#5DAA79]/35 bg-[#5DAA79]/10 text-[#2E6B45] dark:text-[#7FD19C]"
                 : s.state === "current"
-                  ? "text-[var(--br-text)] font-semibold shadow-sm"
-                  : "bg-white/[0.02] text-[var(--br-muted)]"
+                  ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-accent)] font-semibold"
+                  : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-text-secondary)] hover:border-[var(--br-accent-2)]"
             )}
           >
-            {s.state === "done" ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
-            ) : (
-              <CircleDot
-                className="h-3.5 w-3.5 shrink-0"
-                style={{
-                  color: s.state === "current" ? "var(--br-accent)" : "var(--br-muted)",
-                }}
-              />
-            )}
-            <span className="truncate">
-              {idx + 1}. {s.label}
+            <span
+              className={cn(
+                "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                s.state === "done"
+                  ? "bg-[#5DAA79] text-white"
+                  : s.state === "current"
+                    ? "bg-[var(--br-accent)] text-white"
+                    : "bg-[var(--br-border)] text-[var(--br-text-secondary)]"
+              )}
+            >
+              {s.state === "done" ? <Check className="h-3 w-3 stroke-[2.5]" /> : idx + 1}
             </span>
+            <span className="truncate">{s.label}</span>
           </Link>
         ))}
       </div>

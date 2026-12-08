@@ -99,13 +99,12 @@ export function AnnotationCanvas({
 
   return (
     <div className="space-y-3">
-      {/* Canvas Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.10] bg-[#0D1425]/85 px-4 py-2.5 backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-4 py-2.5 shadow-exec">
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             size="sm"
-            variant={tool === "pin" ? "default" : "glass"}
+            variant={tool === "pin" ? "default" : "outline"}
             onClick={() => {
               setTool("pin");
               setPendingDraft(null);
@@ -117,7 +116,7 @@ export function AnnotationCanvas({
           <Button
             type="button"
             size="sm"
-            variant={tool === "region" ? "default" : "glass"}
+            variant={tool === "region" ? "default" : "outline"}
             onClick={() => {
               setTool("region");
               setPendingDraft(null);
@@ -128,21 +127,20 @@ export function AnnotationCanvas({
           </Button>
         </div>
 
-        <p className="text-xs text-[#929DB3]">
+        <p className="text-xs text-[var(--br-text-secondary)]">
           {tool === "pin"
             ? "Click anywhere on the deliverable preview to drop a feedback pin."
             : "Click and drag across the preview to highlight a region or circle."}
         </p>
       </div>
 
-      {/* Interactive Image Canvas */}
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-white/[0.12] bg-[#060A14] select-none shadow-glass-lg",
+          "relative w-full overflow-hidden rounded-xl border border-[var(--br-border)] bg-[#1E293B] select-none shadow-exec",
           tool === "pin" ? "cursor-crosshair" : "cursor-cell"
         )}
       >
@@ -153,7 +151,6 @@ export function AnnotationCanvas({
           className="block w-full h-auto"
         />
 
-        {/* Existing Annotations */}
         {annotations.map((ann) => (
           <AnnotationPin
             key={ann.id}
@@ -163,7 +160,6 @@ export function AnnotationCanvas({
           />
         ))}
 
-        {/* Live Region Drag Preview */}
         {activeRect && (
           <div
             style={{
@@ -172,11 +168,10 @@ export function AnnotationCanvas({
               width: `${activeRect.width}%`,
               height: `${activeRect.height}%`,
             }}
-            className="pointer-events-none absolute rounded-full border-2 border-dashed border-[#8B9CFF] bg-[#8B9CFF]/15"
+            className="pointer-events-none absolute rounded-full border-2 border-dashed border-[#3478C8] bg-[#3478C8]/15"
           />
         )}
 
-        {/* Pending Draft Indicator */}
         {pendingDraft && (
           <div
             style={
@@ -193,7 +188,7 @@ export function AnnotationCanvas({
                   }
             }
             className={cn(
-              "pointer-events-none absolute border-2 border-[#34D399] bg-[#34D399]/20",
+              "pointer-events-none absolute border-2 border-[#5DAA79] bg-[#5DAA79]/20",
               pendingDraft.shape === "pin"
                 ? "-translate-x-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
                 : "rounded-full"
@@ -202,21 +197,20 @@ export function AnnotationCanvas({
         )}
       </div>
 
-      {/* Inline Comment Composer when Pin/Region placed */}
       {pendingDraft && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-[#8B9CFF]/40 bg-[#0D1425]/95 p-4 space-y-3 backdrop-blur-xl shadow-glass"
+          className="rounded-xl border border-[var(--br-accent)]/40 bg-[var(--br-surface)] p-4 space-y-3 shadow-exec-md"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#B4C0FF]">
+            <p className="text-xs font-semibold text-[var(--br-accent)] tabular-nums">
               New {pendingDraft.shape === "pin" ? "Point Pin" : "Circle Region"} Annotation at (
               {pendingDraft.x.toFixed(0)}%, {pendingDraft.y.toFixed(0)}%)
             </p>
             <button
               type="button"
               onClick={() => setPendingDraft(null)}
-              className="rounded-md p-1 text-[#929DB3] hover:bg-white/10 hover:text-[#F4F6FC]"
+              className="rounded-md p-1 text-[var(--br-muted)] hover:bg-[var(--br-surface-alt)] hover:text-[var(--br-text)]"
             >
               <X className="h-4 w-4" />
             </button>

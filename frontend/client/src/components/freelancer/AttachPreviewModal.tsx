@@ -180,14 +180,16 @@ export function AttachPreviewModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {errorMessage && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#FB7185]/35 bg-[#FB7185]/10 p-3 text-xs text-[#FB7185]">
+            <div className="flex items-start gap-2 rounded-lg border border-[#D85C57]/35 bg-[#D85C57]/10 p-3 text-xs text-[#B83E39]">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#929DB3]">Target Milestone</label>
+            <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+              Target Milestone
+            </label>
             <Select value={milestoneId} onValueChange={setMilestoneId}>
               <SelectTrigger>
                 <SelectValue placeholder="Choose a milestone..." />
@@ -204,7 +206,9 @@ export function AttachPreviewModal({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Preview Title</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Preview Title
+              </label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -213,7 +217,9 @@ export function AttachPreviewModal({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Version</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Version
+              </label>
               <Input
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
@@ -223,10 +229,10 @@ export function AttachPreviewModal({
             </div>
           </div>
 
-          <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5">
+          <div className="space-y-2 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-medium text-[#F4F6FC] flex items-center gap-1.5">
-                <ImageIcon className="h-3.5 w-3.5 text-[#8B9CFF]" />
+              <label className="text-xs font-medium text-[var(--br-text)] flex items-center gap-1.5">
+                <ImageIcon className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 <span>Visual Artifact (Upload File or Built-in Mockup)</span>
               </label>
             </div>
@@ -246,9 +252,13 @@ export function AttachPreviewModal({
               </Select>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-xs text-[#F4F6FC] hover:bg-white/[0.08]">
-                  <UploadCloud className="h-3.5 w-3.5 text-[#A78BFA]" />
-                  <span>{uploadedFileName ? `Selected: ${uploadedFileName}` : "Or upload PNG / JPG / SVG"}</span>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--br-border)] bg-[var(--br-surface)] px-3 py-1.5 text-xs text-[var(--br-text)] hover:border-[var(--br-accent)]/40">
+                  <UploadCloud className="h-3.5 w-3.5 text-[var(--br-accent)]" />
+                  <span>
+                    {uploadedFileName
+                      ? `Selected: ${uploadedFileName}`
+                      : "Or upload PNG / JPG / SVG"}
+                  </span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -263,7 +273,7 @@ export function AttachPreviewModal({
                       setUploadedDataUrl(null);
                       setUploadedFileName(null);
                     }}
-                    className="text-xs text-[#929DB3] hover:text-[#F4F6FC]"
+                    className="text-xs text-[var(--br-text-secondary)] hover:text-[var(--br-text)]"
                   >
                     Use preset instead
                   </button>
@@ -274,8 +284,8 @@ export function AttachPreviewModal({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3] flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5 text-[#8B9CFF]" />
+              <label className="text-xs font-medium text-[var(--br-text-secondary)] flex items-center gap-1.5">
+                <Globe className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 <span>Live Staging URL (Optional)</span>
               </label>
               <Input
@@ -287,7 +297,9 @@ export function AttachPreviewModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Viewport</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Viewport
+              </label>
               <Input
                 value={viewport}
                 onChange={(e) => setViewport(e.target.value)}

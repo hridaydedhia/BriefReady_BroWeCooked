@@ -20,7 +20,7 @@ const PROJECT_STATUS_MAP: Record<
   }
 > = {
   brief_analysis: {
-    label: "AI Brief Analysis",
+    label: "Brief Analysis",
     variant: "violet",
     icon: Sparkles,
   },
@@ -118,7 +118,7 @@ export function AnnotationStatusBadge({
   }
   if (status === "Interpreted") {
     return (
-      <Badge variant="violet">
+      <Badge variant="secondary">
         <Sparkles className="h-3 w-3" strokeWidth={2} />
         <span>Interpreted</span>
       </Badge>

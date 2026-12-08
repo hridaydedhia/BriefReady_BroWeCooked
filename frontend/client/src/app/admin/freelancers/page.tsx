@@ -208,17 +208,14 @@ function AdminFreelancersPortalContent() {
   };
 
   return (
-    <div className="min-h-screen midnight-ambient text-[var(--br-text)]">
-      <header
-        style={{ borderColor: "var(--br-border)" }}
-        className="border-b px-4 sm:px-8 py-4 backdrop-blur-xl"
-      >
+    <div className="min-h-screen bg-[var(--br-bg)] text-[var(--br-text)]">
+      <header className="border-b border-[var(--br-border)] bg-[var(--br-surface)] px-4 sm:px-8 py-3.5">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center">
-              <BriefReadyLogo className="h-7" priority />
+              <BriefReadyLogo tone="dark" className="h-7" priority />
             </Link>
-            <Badge variant="violet" className="uppercase tracking-wider text-[10px]">
+            <Badge variant="default" className="uppercase tracking-wider text-[10px]">
               <ShieldCheck className="mr-1 h-3 w-3" />
               Admin Portal
             </Badge>
@@ -227,7 +224,7 @@ function AdminFreelancersPortalContent() {
             <ThemeSelector />
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={async () => {
                 await signOutSession();
@@ -251,7 +248,7 @@ function AdminFreelancersPortalContent() {
               Review submitted freelancer profiles, verify resumes and project portfolios, and manage approval status.
             </p>
           </div>
-          <Button type="button" variant="glass" size="sm" onClick={() => void loadFreelancers()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadFreelancers()}>
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
           </Button>
@@ -261,10 +258,10 @@ function AdminFreelancersPortalContent() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
             { label: "Total Profiles", val: counts.total, color: "text-[var(--br-text)]" },
-            { label: "Pending Review", val: counts.pending_review, color: "text-[#FBBF24]" },
-            { label: "Approved", val: counts.approved, color: "text-[#34D399]" },
-            { label: "Rejected", val: counts.rejected, color: "text-[#FB7185]" },
-            { label: "Suspended", val: counts.suspended, color: "text-[#FB7185]" },
+            { label: "Pending Review", val: counts.pending_review, color: "text-[#A47218]" },
+            { label: "Approved", val: counts.approved, color: "text-[#3A7D53]" },
+            { label: "Rejected", val: counts.rejected, color: "text-[#B83E39]" },
+            { label: "Suspended", val: counts.suspended, color: "text-[#B83E39]" },
           ].map((k) => (
             <Card key={k.label}>
               <CardContent className="p-4">
@@ -328,7 +325,7 @@ function AdminFreelancersPortalContent() {
         </Card>
 
         {errorMsg && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 p-4 text-xs text-[#FB7185]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 p-4 text-xs text-[#D85C57]">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -354,10 +351,10 @@ function AdminFreelancersPortalContent() {
                       key={item.userId}
                       type="button"
                       onClick={() => setSelectedUserId(item.userId)}
-                      className={`w-full text-left rounded-2xl border p-4 transition ${
+                      className={`w-full text-left rounded-xl border p-4 transition ${
                         isSelected
                           ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)]"
-                          : "border-[var(--br-border)] bg-white/[0.03] hover:border-white/20"
+                          : "border-[var(--br-border)] bg-[var(--br-surface)] hover:border-[var(--br-accent)]/40"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -445,7 +442,7 @@ function AdminFreelancersPortalContent() {
 
                       <Button
                         type="button"
-                        variant="glass"
+                        variant="outline"
                         size="sm"
                         onClick={() => openEditModal(selected)}
                       >
@@ -462,7 +459,7 @@ function AdminFreelancersPortalContent() {
                           size="sm"
                           disabled={actionBusy}
                           onClick={() => void handleAction({ action: "approve" })}
-                          className="bg-emerald-500 text-[#080D1A] hover:bg-emerald-400"
+                          className="bg-[#5DAA79] text-white hover:bg-[#4e9768]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           <span>Approve Profile</span>
@@ -478,7 +475,7 @@ function AdminFreelancersPortalContent() {
                           onClick={() =>
                             setReasonDialog({ open: true, mode: "reject", reason: "" })
                           }
-                          className="border-[#FB7185]/45 text-[#FB7185] hover:bg-[#FB7185]/15"
+                          className="border-[#D85C57]/45 text-[#D85C57] hover:bg-[#D85C57]/15"
                         >
                           <XCircle className="h-4 w-4" />
                           <span>Reject with Reason</span>
@@ -504,7 +501,7 @@ function AdminFreelancersPortalContent() {
                           onClick={() =>
                             setReasonDialog({ open: true, mode: "suspend", reason: "" })
                           }
-                          className="text-[#FB7185] hover:bg-[#FB7185]/10"
+                          className="text-[#D85C57] hover:bg-[#D85C57]/10"
                         >
                           <Ban className="h-4 w-4" />
                           <span>Suspend</span>
@@ -515,13 +512,13 @@ function AdminFreelancersPortalContent() {
 
                   <CardContent className="space-y-6">
                     {selected.rejectionReason && (
-                      <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 p-3.5 text-xs text-[#FB7185]">
+                      <div className="rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 p-3.5 text-xs text-[#D85C57]">
                         <strong>Rejection Reason:</strong> {selected.rejectionReason}
                       </div>
                     )}
 
                     {selected.suspensionReason && (
-                      <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 p-3.5 text-xs text-[#FB7185]">
+                      <div className="rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 p-3.5 text-xs text-[#D85C57]">
                         <strong>Suspension Reason:</strong> {selected.suspensionReason}
                       </div>
                     )}
@@ -543,7 +540,7 @@ function AdminFreelancersPortalContent() {
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {selected.skillCategories.map((c) => (
-                          <Badge key={c} variant="violet">
+                          <Badge key={c} variant="secondary">
                             {c}
                           </Badge>
                         ))}
@@ -557,7 +554,7 @@ function AdminFreelancersPortalContent() {
 
                     {/* Resume & Rate */}
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4 space-y-2">
+                      <div className="rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
                         <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--br-muted)]">
                           <FileText className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                           <span>Resume (PDF)</span>
@@ -567,7 +564,7 @@ function AdminFreelancersPortalContent() {
                             <p className="truncate text-xs font-medium text-[var(--br-text)]">
                               {selected.resumeFilename}
                             </p>
-                            <Button asChild size="sm" variant="glass">
+                            <Button asChild size="sm" variant="outline">
                               <a
                                 href={selected.resumeUrl}
                                 target="_blank"
@@ -583,9 +580,9 @@ function AdminFreelancersPortalContent() {
                         )}
                       </div>
 
-                      <div className="rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4 space-y-2">
+                      <div className="rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
                         <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--br-muted)]">
-                          <DollarSign className="h-3.5 w-3.5 text-[#34D399]" />
+                          <DollarSign className="h-3.5 w-3.5 text-[#5DAA79]" />
                           <span>Rate Information (Profile Only)</span>
                         </p>
                         <p className="text-base font-bold text-[var(--br-text)]">
@@ -609,7 +606,7 @@ function AdminFreelancersPortalContent() {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {selected.githubUrl && (
-                          <Button asChild size="sm" variant="glass">
+                          <Button asChild size="sm" variant="outline">
                             <a
                               href={selected.githubUrl}
                               target="_blank"
@@ -621,7 +618,7 @@ function AdminFreelancersPortalContent() {
                           </Button>
                         )}
                         {selected.portfolioUrl && (
-                          <Button asChild size="sm" variant="glass">
+                          <Button asChild size="sm" variant="outline">
                             <a
                               href={selected.portfolioUrl}
                               target="_blank"
@@ -633,7 +630,7 @@ function AdminFreelancersPortalContent() {
                           </Button>
                         )}
                         {selected.linkedinUrl && (
-                          <Button asChild size="sm" variant="glass">
+                          <Button asChild size="sm" variant="outline">
                             <a
                               href={selected.linkedinUrl}
                               target="_blank"
@@ -645,7 +642,7 @@ function AdminFreelancersPortalContent() {
                           </Button>
                         )}
                         {selected.otherLinks.map((lnk) => (
-                          <Button key={lnk.id} asChild size="sm" variant="glass">
+                          <Button key={lnk.id} asChild size="sm" variant="outline">
                             <a
                               href={lnk.url}
                               target="_blank"
@@ -675,7 +672,7 @@ function AdminFreelancersPortalContent() {
                           {selected.projects.map((proj) => (
                             <div
                               key={proj.id}
-                              className="rounded-2xl border border-[var(--br-border)] bg-white/[0.02] p-4 space-y-2.5"
+                              className="rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2.5"
                             >
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
@@ -794,7 +791,7 @@ function AdminFreelancersPortalContent() {
           <DialogFooter>
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               onClick={() => setReasonDialog({ open: false, mode: "reject", reason: "" })}
             >
               Cancel
@@ -808,7 +805,7 @@ function AdminFreelancersPortalContent() {
                   reason: reasonDialog.reason.trim(),
                 })
               }
-              className="bg-[#FB7185] text-[#080D1A] hover:bg-[#FB7185]/90"
+              className="bg-[#D85C57] text-white hover:bg-[#D85C57]/90"
             >
               {actionBusy && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
@@ -955,7 +952,7 @@ function AdminFreelancersPortalContent() {
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="glass" onClick={() => setEditDraft(null)}>
+            <Button type="button" variant="outline" onClick={() => setEditDraft(null)}>
               Cancel
             </Button>
             <Button type="button" disabled={actionBusy} onClick={handleSaveAdminEdit}>

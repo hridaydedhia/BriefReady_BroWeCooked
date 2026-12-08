@@ -72,14 +72,13 @@ export default function FreelancerProjectWorkspacePage({
       subtitle={`Shared Delivery Workspace · Client: ${project.clientName || "Assigned Client"}`}
     >
       <div className="space-y-6">
-        {/* Header Card */}
-        <Card className="border-[#8B9CFF]/25 bg-gradient-to-br from-[#8B9CFF]/[0.09] via-white/[0.04] to-transparent">
-          <CardContent className="p-5 sm:p-6 space-y-4">
+        <Card>
+          <CardContent className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ProjectStatusBadge status={project.status} />
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="tabular-nums">
                     <CalendarDays className="h-3 w-3" />
                     <span>
                       {formatShortDate(project.targetStartDate)} →{" "}
@@ -87,7 +86,7 @@ export default function FreelancerProjectWorkspacePage({
                     </span>
                   </Badge>
                 </div>
-                <p className="text-sm text-[#929DB3] max-w-3xl leading-relaxed">
+                <p className="text-sm text-[var(--br-text-secondary)] max-w-3xl leading-relaxed">
                   {project.summary}
                 </p>
               </div>
@@ -95,14 +94,14 @@ export default function FreelancerProjectWorkspacePage({
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <Button
                   type="button"
-                  variant="glass"
+                  variant="outline"
                   size="sm"
                   onClick={() => {
                     setSelectedMilestoneForPreview(null);
                     setAttachModalOpen(true);
                   }}
                 >
-                  <UploadCloud className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <UploadCloud className="h-3.5 w-3.5 text-[#49A8CF]" />
                   <span>Submit Preview</span>
                 </Button>
                 <Button asChild size="sm">
@@ -118,7 +117,6 @@ export default function FreelancerProjectWorkspacePage({
           </CardContent>
         </Card>
 
-        {/* Tabs */}
         <Tabs defaultValue="milestones">
           <TabsList>
             <TabsTrigger value="milestones">
@@ -178,22 +176,22 @@ export default function FreelancerProjectWorkspacePage({
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#8B9CFF]" />
+                  <FileText className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Confirmed Scope &amp; Deliverables</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-4 text-sm text-[#F4F6FC] leading-relaxed">
+                <p className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 text-sm text-[var(--br-text)] leading-relaxed">
                   {project.originalBriefText}
                 </p>
-                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+                <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)]">
                     Expected Deliverables
                   </p>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-[#F4F6FC]">
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--br-text)]">
                     {project.expectedDeliverables.map((d, i) => (
                       <li key={i} className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#5DAA79]" />
                         <span>{d}</span>
                       </li>
                     ))}

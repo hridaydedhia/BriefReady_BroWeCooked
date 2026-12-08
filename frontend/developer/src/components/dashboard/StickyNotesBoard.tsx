@@ -1,62 +1,87 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { Calendar, GripVertical, Pin, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export type NoteColor = "amber" | "lavender" | "mint" | "rose" | "sky";
+export type NoteColor = "amber" | "rose" | "sky" | "mint" | "lavender";
 export type NoteStyle = "pastel" | "glass" | "paper";
 
 export interface StickyNoteItem {
   id: string;
+  title?: string;
   text: string;
   color: NoteColor;
   style: NoteStyle;
   pinned: boolean;
   reminderDate?: string;
+  createdAt?: string;
   rotation: number;
 }
 
-const NOTE_PALETTES: Record<
+const POSTIT_PALETTE: Record<
   NoteColor,
-  { pastel: string; glass: string; paper: string; dot: string }
+  {
+    label: string;
+    bg: string;
+    border: string;
+    text: string;
+    muted: string;
+    dot: string;
+  }
 > = {
   amber: {
-    pastel: "bg-[#FEF3C7] text-[#1E1B18] border-[#F59E0B]/40",
-    glass: "bg-[#FBBF24]/15 text-[var(--br-text)] border-[#FBBF24]/40 backdrop-blur-xl",
-    paper: "bg-[#FFFBEB] text-[#292524] border-[#D97706]/30",
-    dot: "#FBBF24",
-  },
-  lavender: {
-    pastel: "bg-[#EDE9FE] text-[#1E1B4B] border-[#8B5CF6]/40",
-    glass: "bg-[#A78BFA]/18 text-[var(--br-text)] border-[#A78BFA]/45 backdrop-blur-xl",
-    paper: "bg-[#F5F3FF] text-[#1E1B4B] border-[#7C3AED]/30",
-    dot: "#A78BFA",
-  },
-  mint: {
-    pastel: "bg-[#D1FAE5] text-[#064E3B] border-[#10B981]/40",
-    glass: "bg-[#34D399]/16 text-[var(--br-text)] border-[#34D399]/40 backdrop-blur-xl",
-    paper: "bg-[#ECFDF5] text-[#064E3B] border-[#059669]/30",
-    dot: "#34D399",
+    label: "Yellow",
+    bg: "#FFF1A8",
+    border: "#EAD575",
+    text: "#352C0F",
+    muted: "#6B5D2B",
+    dot: "#F2D45B",
   },
   rose: {
-    pastel: "bg-[#FFE4E6] text-[#4C0519] border-[#F43F5E]/40",
-    glass: "bg-[#FB7185]/16 text-[var(--br-text)] border-[#FB7185]/40 backdrop-blur-xl",
-    paper: "bg-[#FFF1F2] text-[#4C0519] border-[#E11D48]/30",
-    dot: "#FB7185",
+    label: "Pink",
+    bg: "#F8DDE3",
+    border: "#E6BAC4",
+    text: "#451A26",
+    muted: "#7A4554",
+    dot: "#EBACBA",
   },
   sky: {
-    pastel: "bg-[#E0F2FE] text-[#0C4A6E] border-[#0EA5E9]/40",
-    glass: "bg-[#38BDF8]/16 text-[var(--br-text)] border-[#38BDF8]/40 backdrop-blur-xl",
-    paper: "bg-[#F0F9FF] text-[#0C4A6E] border-[#0284C7]/30",
-    dot: "#38BDF8",
+    label: "Blue",
+    bg: "#DCEBFF",
+    border: "#BBD3F5",
+    text: "#183052",
+    muted: "#44628A",
+    dot: "#9EC2F7",
+  },
+  mint: {
+    label: "Green",
+    bg: "#DDF0DD",
+    border: "#B7DAB7",
+    text: "#183B22",
+    muted: "#426B4D",
+    dot: "#A1D4A1",
+  },
+  lavender: {
+    label: "Lavender",
+    bg: "#E9E1F8",
+    border: "#D0C0EE",
+    text: "#2C1E47",
+    muted: "#5C4B7D",
+    dot: "#C6B2EC",
   },
 };
 
+const COLOR_KEYS: NoteColor[] = ["amber", "rose", "sky", "mint", "lavender"];
 const EMPTY_NOTES: StickyNoteItem[] = [];
+
+function normalizeNoteColor(raw: unknown): NoteColor {
+  const val = String(raw || "");
+  if (val in POSTIT_PALETTE) return val as NoteColor;
+  return "amber";
+}
 
 export function StickyNotesBoard({
   storageKey,
@@ -67,9 +92,9 @@ export function StickyNotesBoard({
 }) {
   const [notes, setNotes] = useState<StickyNoteItem[]>(initialNotes);
   const [loadedKey, setLoadedKey] = useState("");
+  const [newTitle, setNewTitle] = useState("");
   const [newText, setNewText] = useState("");
-  const [newColor, setNewColor] = useState<NoteColor>("lavender");
-  const [newStyle, setNewStyle] = useState<NoteStyle>("pastel");
+  const [newColor, setNewColor] = useState<NoteColor>("amber");
   const [newReminder, setNewReminder] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
@@ -77,7 +102,14 @@ export function StickyNotesBoard({
     try {
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
-        setNotes(JSON.parse(saved));
+        const parsedList = JSON.parse(saved) as StickyNoteItem[];
+        setNotes(
+          parsedList.map((n) => ({
+            ...n,
+            color: normalizeNoteColor(n.color),
+            style: "pastel",
+          }))
+        );
       } else {
         setNotes(initialNotes);
       }
@@ -101,18 +133,25 @@ export function StickyNotesBoard({
 
   const addNote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newText.trim()) return;
-    const rotations = [-1.4, 1.1, -0.9, 1.3, 0.5];
+    if (!newText.trim() && !newTitle.trim()) return;
+    const rotations = [-1.4, 1.1, -0.7, 1.3, 0.5];
+    const today = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
     const item: StickyNoteItem = {
       id: `note-${Date.now()}`,
+      title: newTitle.trim() || undefined,
       text: newText.trim(),
       color: newColor,
-      style: newStyle,
+      style: "pastel",
       pinned: false,
       reminderDate: newReminder || undefined,
+      createdAt: today,
       rotation: rotations[notes.length % rotations.length],
     };
     setNotes((prev) => [item, ...prev]);
+    setNewTitle("");
     setNewText("");
     setNewReminder("");
   };
@@ -133,153 +172,202 @@ export function StickyNotesBoard({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={addNote} className="flex flex-wrap items-center gap-2">
+      <form
+        onSubmit={addNote}
+        className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-2.5"
+      >
+        <Input
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="Note title..."
+          className="h-8 w-full sm:w-36 text-xs"
+        />
         <Input
           value={newText}
           onChange={(e) => setNewText(e.target.value)}
-          placeholder="Add workspace note..."
-          className="h-9 flex-1 min-w-[180px] text-xs"
+          placeholder="Write a quick reminder..."
+          className="h-8 flex-1 min-w-[160px] text-xs"
         />
-        <div className="flex items-center gap-1 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-2 py-1">
-          {(Object.keys(NOTE_PALETTES) as NoteColor[]).map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Select ${c} note color`}
-              onClick={() => setNewColor(c)}
-              className={cn(
-                "h-4 w-4 rounded-full transition-transform",
-                newColor === c ? "scale-125 ring-2 ring-white" : "opacity-75"
-              )}
-              style={{ backgroundColor: NOTE_PALETTES[c].dot }}
-            />
-          ))}
-        </div>
-        <select
-          aria-label="Sticky note style"
-          value={newStyle}
-          onChange={(e) => setNewStyle(e.target.value as NoteStyle)}
-          className="h-9 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-2.5 text-xs text-[var(--br-text)]"
+        <div
+          className="flex items-center gap-1.5 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface)] px-2.5 h-8"
+          aria-label="Post-it color selector"
         >
-          <option value="pastel">Pastel</option>
-          <option value="glass">Glass</option>
-          <option value="paper">Paper</option>
-        </select>
+          {COLOR_KEYS.map((c) => {
+            const swatch = POSTIT_PALETTE[c];
+            return (
+              <button
+                key={c}
+                type="button"
+                title={swatch.label}
+                aria-label={`Select ${swatch.label} Post-it color`}
+                onClick={() => setNewColor(c)}
+                className={cn(
+                  "h-4 w-4 rounded-full border transition-transform",
+                  newColor === c
+                    ? "scale-120 border-[#202B3C] ring-1 ring-[#202B3C]/20"
+                    : "border-black/15 opacity-80 hover:opacity-100"
+                )}
+                style={{ backgroundColor: swatch.bg }}
+              />
+            );
+          })}
+        </div>
         <Input
           type="date"
           aria-label="Optional reminder date"
           value={newReminder}
           onChange={(e) => setNewReminder(e.target.value)}
-          className="h-9 w-36 text-xs"
+          className="h-8 w-34 text-xs"
         />
-        <Button type="submit" size="sm" className="h-9" disabled={!newText.trim()}>
+        <Button
+          type="submit"
+          size="sm"
+          className="h-8"
+          disabled={!newText.trim() && !newTitle.trim()}
+        >
           <Plus className="h-3.5 w-3.5" />
-          <span>Pin Note</span>
+          <span>Add Note</span>
         </Button>
       </form>
 
       {sortedNotes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] px-4 py-6 text-center text-xs text-[var(--br-muted)]">
-          No notes yet. Add a quick note above to pin it to your workspace.
+        <div className="rounded-xl border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-7 text-center text-xs text-[var(--br-text-secondary)]">
+          No notes yet. Jot a quick reminder above to pin a Post-it note to your workspace.
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-        {sortedNotes.map((note) => {
-          const themeClass = NOTE_PALETTES[note.color][note.style];
-          return (
-            <motion.div
-              key={note.id}
-              layout
-              draggable
-              onDragStart={() => setDraggedId(note.id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => handleDropOn(note.id)}
-              whileHover={{ scale: 1.02, rotate: 0 }}
-              style={{ transform: `rotate(${note.rotation}deg)` }}
-              className={cn(
-                "group relative rounded-2xl border p-3.5 shadow-[0_12px_26px_rgba(2,6,23,0.22)] transition-shadow cursor-grab active:cursor-grabbing",
-                themeClass
-              )}
-            >
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 opacity-65">
-                  <GripVertical className="h-3.5 w-3.5" />
-                  {note.pinned && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider">
-                      Pinned
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label="Cycle note color"
-                    onClick={() => {
-                      const colors = Object.keys(NOTE_PALETTES) as NoteColor[];
-                      const nextColor =
-                        colors[(colors.indexOf(note.color) + 1) % colors.length];
-                      setNotes((prev) =>
-                        prev.map((n) =>
-                          n.id === note.id ? { ...n, color: nextColor } : n
-                        )
-                      );
-                    }}
-                    className="h-4 w-4 rounded-full border border-black/20"
-                    style={{ backgroundColor: NOTE_PALETTES[note.color].dot }}
-                  />
-                  <button
-                    type="button"
-                    aria-label={note.pinned ? "Unpin note" : "Pin note"}
-                    onClick={() =>
-                      setNotes((prev) =>
-                        prev.map((n) =>
-                          n.id === note.id ? { ...n, pinned: !n.pinned } : n
-                        )
-                      )
-                    }
-                    className={cn(
-                      "rounded-md p-1 transition-colors hover:bg-black/10",
-                      note.pinned ? "opacity-100" : "opacity-55"
+        <div className="grid gap-4 sm:grid-cols-2 pt-1 pb-2 px-0.5">
+          {sortedNotes.map((note) => {
+            const palette = POSTIT_PALETTE[normalizeNoteColor(note.color)];
+            return (
+              <div
+                key={note.id}
+                draggable
+                onDragStart={() => setDraggedId(note.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDropOn(note.id)}
+                style={{
+                  backgroundColor: palette.bg,
+                  borderColor: palette.border,
+                  color: palette.text,
+                  transform: `rotate(${note.rotation}deg)`,
+                }}
+                className={cn(
+                  "postit-paper group relative rounded-sm border px-4 pt-5 pb-3.5 transition-all duration-200 cursor-grab active:cursor-grabbing",
+                  "shadow-[0_6px_14px_rgba(32,43,60,0.09),0_2px_4px_rgba(32,43,60,0.05)] hover:rotate-0 hover:shadow-[0_10px_22px_rgba(32,43,60,0.13)]"
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 h-3.5 w-11 rounded-[2px] bg-white/55 border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                />
+
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5" style={{ color: palette.muted }}>
+                    <GripVertical className="h-3.5 w-3.5 opacity-60" />
+                    {note.pinned && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider">
+                        <Pin className="h-2.5 w-2.5 fill-current" />
+                        Pinned
+                      </span>
                     )}
-                  >
-                    <Pin className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Delete note"
-                    onClick={() =>
-                      setNotes((prev) => prev.filter((n) => n.id !== note.id))
-                    }
-                    className="rounded-md p-1 opacity-55 transition-colors hover:bg-black/10 hover:opacity-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+                  </div>
 
-              <textarea
-                value={note.text}
-                onChange={(e) =>
-                  setNotes((prev) =>
-                    prev.map((n) =>
-                      n.id === note.id ? { ...n, text: e.target.value } : n
+                  <div className="flex items-center gap-1 opacity-75 group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      title="Change Post-it color"
+                      aria-label="Cycle Post-it color"
+                      onClick={() => {
+                        const cur = normalizeNoteColor(note.color);
+                        const nextColor =
+                          COLOR_KEYS[(COLOR_KEYS.indexOf(cur) + 1) % COLOR_KEYS.length];
+                        setNotes((prev) =>
+                          prev.map((n) =>
+                            n.id === note.id ? { ...n, color: nextColor } : n
+                          )
+                        );
+                      }}
+                      className="h-3.5 w-3.5 rounded-full border border-black/20 transition-transform hover:scale-110"
+                      style={{ backgroundColor: palette.dot }}
+                    />
+                    <button
+                      type="button"
+                      title={note.pinned ? "Unpin note" : "Pin note"}
+                      aria-label={note.pinned ? "Unpin note" : "Pin note"}
+                      onClick={() =>
+                        setNotes((prev) =>
+                          prev.map((n) =>
+                            n.id === note.id ? { ...n, pinned: !n.pinned } : n
+                          )
+                        )
+                      }
+                      className={cn(
+                        "rounded p-1 transition-colors hover:bg-black/10",
+                        note.pinned ? "opacity-100" : "opacity-65"
+                      )}
+                    >
+                      <Pin className={cn("h-3.5 w-3.5", note.pinned && "fill-current")} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Delete note"
+                      aria-label="Delete note"
+                      onClick={() =>
+                        setNotes((prev) => prev.filter((n) => n.id !== note.id))
+                      }
+                      className="rounded p-1 opacity-65 transition-colors hover:bg-black/10 hover:opacity-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  value={note.title || ""}
+                  onChange={(e) =>
+                    setNotes((prev) =>
+                      prev.map((n) =>
+                        n.id === note.id ? { ...n, title: e.target.value } : n
+                      )
                     )
-                  )
-                }
-                rows={2}
-                aria-label="Sticky note text"
-                className="w-full resize-none bg-transparent text-xs sm:text-sm font-medium leading-snug focus:outline-none"
-              />
+                  }
+                  placeholder="Quick note"
+                  aria-label="Note title"
+                  className="w-full bg-transparent font-handwriting text-lg font-semibold leading-tight placeholder:opacity-45 focus:outline-none mb-1"
+                />
 
-              {note.reminderDate && (
-                <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold opacity-75">
-                  <Calendar className="h-3 w-3" />
-                  <span>{note.reminderDate}</span>
-                </div>
-              )}
-            </motion.div>
-          );
-        })}
+                <textarea
+                  value={note.text}
+                  onChange={(e) =>
+                    setNotes((prev) =>
+                      prev.map((n) =>
+                        n.id === note.id ? { ...n, text: e.target.value } : n
+                      )
+                    )
+                  }
+                  rows={2}
+                  placeholder="Add details..."
+                  aria-label="Sticky note content"
+                  className="w-full resize-none bg-transparent text-xs sm:text-[13px] leading-relaxed placeholder:opacity-45 focus:outline-none"
+                />
+
+                {(note.reminderDate || note.createdAt) && (
+                  <div
+                    className="mt-2 pt-1.5 border-t border-black/[0.08] flex items-center justify-between text-[10px] font-medium tabular-nums"
+                    style={{ color: palette.muted }}
+                  >
+                    <span>{note.createdAt || "Note"}</span>
+                    {note.reminderDate && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        <span>{note.reminderDate}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -122,18 +122,17 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
   return (
     <ClientAppShell
       title="Curated Specialist Shortlist"
-      subtitle={`5 vetted matches tailored for ${project.title} (Private shortlist · No public bidding)`}
+      subtitle={`Vetted matches tailored for ${project.title} (Private shortlist · No public bidding)`}
     >
       <div className="space-y-6">
-        {/* Privacy / No-Marketplace Banner */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl border border-[#8B9CFF]/25 bg-[#8B9CFF]/[0.07] p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-xl border border-[var(--br-accent)]/25 bg-[var(--br-accent-soft)] p-4">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#8B9CFF]" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--br-accent)]" />
             <div className="text-xs sm:text-sm">
-              <p className="font-semibold text-[#F4F6FC]">
+              <p className="font-semibold text-[var(--br-text)]">
                 Curated Private Shortlist — Not an Open Marketplace
               </p>
-              <p className="text-[#929DB3] mt-0.5">
+              <p className="text-[var(--br-text-secondary)] mt-0.5">
                 Only these {shortlist.length} matched specialists can view your brief summary.
                 Compare proposals side-by-side and select one to launch your Project Workspace.
               </p>
@@ -158,10 +157,9 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           )}
         </div>
 
-        {/* Search & Skill Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#929DB3]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--br-muted)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -186,7 +184,6 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           </div>
         </div>
 
-        {/* Side-by-Side Comparison */}
         {comparedCandidates.length > 0 && (
           <FreelancerComparison
             candidates={comparedCandidates}
@@ -195,15 +192,14 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           />
         )}
 
-        {/* Shortlist Cards */}
         {filtered.length === 0 ? (
           <EmptyState
             icon={Search}
             title="No matching shortlisted specialists"
-            description="Clear your skill filter or search term to view all 5 curated matches."
+            description="Clear your skill filter or search term to view all curated matches."
             action={
               <Button
-                variant="glass"
+                variant="outline"
                 onClick={() => {
                   setSearch("");
                   setSkillFilter("all");
@@ -230,7 +226,6 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
         )}
       </div>
 
-      {/* Profile & Tailored Proposal Preview Dialog */}
       <Dialog
         open={Boolean(previewFreelancer)}
         onOpenChange={(open) => {
@@ -242,7 +237,7 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <DialogTitle>{previewFreelancer.name}</DialogTitle>
-                <Badge variant="violet">
+                <Badge variant="default" className="tabular-nums">
                   <Sparkles className="h-3 w-3" />
                   <span>{previewFreelancer.matchScore}% Fit</span>
                 </Badge>
@@ -253,41 +248,41 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
             </DialogHeader>
 
             <div className="space-y-4 text-sm">
-              <div className="flex flex-wrap items-center gap-4 text-xs text-[#929DB3]">
-                <span className="inline-flex items-center gap-1 text-[#F4F6FC] font-medium">
-                  <Star className="h-3.5 w-3.5 text-[#FBBF24] fill-[#FBBF24]" />
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--br-text-secondary)] tabular-nums">
+                <span className="inline-flex items-center gap-1 text-[var(--br-text)] font-medium">
+                  <Star className="h-3.5 w-3.5 text-[#E7AD42] fill-[#E7AD42]" />
                   {previewFreelancer.rating.toFixed(2)} ({previewFreelancer.ratingCount} ratings)
                 </span>
                 <span>{previewFreelancer.completionRatio}% completion ratio</span>
                 <span>{previewFreelancer.projectsCompleted} projects completed</span>
               </div>
 
-              <div className="rounded-xl border border-white/[0.10] bg-white/[0.04] p-4 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#8B9CFF]">
+              <div className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-accent)]">
                   Tailored Proposal Summary
                 </p>
-                <p className="text-sm text-[#F4F6FC] leading-relaxed">
+                <p className="text-sm text-[var(--br-text)] leading-relaxed">
                   {previewFreelancer.tailoredProposal.summary}
                 </p>
-                <p className="text-xs text-[#929DB3] pt-1">
+                <p className="text-xs text-[var(--br-text-secondary)] pt-1">
                   Estimated Timeline:{" "}
-                  <span className="text-[#F4F6FC] font-medium">
+                  <span className="text-[var(--br-text)] font-medium">
                     {previewFreelancer.tailoredProposal.estimatedTimeline}
                   </span>
                 </p>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-muted)]">
                   Proposed Phase Approach
                 </p>
                 <ul className="space-y-1.5">
                   {previewFreelancer.tailoredProposal.proposedApproach.map((stepText, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2 text-xs sm:text-sm text-[#F4F6FC]"
+                      className="flex items-start gap-2 text-xs sm:text-sm text-[var(--br-text)]"
                     >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5DAA79]" />
                       <span>{stepText}</span>
                     </li>
                   ))}
@@ -313,7 +308,6 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
         )}
       </Dialog>
 
-      {/* Confirm Specialist Selection */}
       <ConfirmationDialog
         open={Boolean(confirmCandidate)}
         onOpenChange={(open) => {

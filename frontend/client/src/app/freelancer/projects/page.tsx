@@ -53,51 +53,51 @@ export default function FreelancerProjectsPage() {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1 min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-wider text-[#A78BFA]">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--br-accent)]">
                             {project.category}
                           </p>
-                          <h2 className="truncate text-base font-semibold text-[#F4F6FC] group-hover:text-[#B4C0FF] transition-colors">
+                          <h2 className="truncate text-base font-semibold text-[var(--br-text)] group-hover:text-[var(--br-accent)] transition-colors">
                             {project.title}
                           </h2>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#929DB3] group-hover:text-[#8B9CFF]" />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--br-muted)] group-hover:text-[var(--br-accent)]" />
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         <ProjectStatusBadge status={project.status} />
-                        <Badge variant="secondary">
+                        <Badge variant="secondary" className="tabular-nums">
                           {projectScreens.length} preview{" "}
                           {projectScreens.length === 1 ? "version" : "versions"}
                         </Badge>
                         {openAnns > 0 && (
-                          <Badge variant="warning">
+                          <Badge variant="warning" className="tabular-nums">
                             <Eye className="h-3 w-3" />
                             <span>{openAnns} open feedback</span>
                           </Badge>
                         )}
                       </div>
 
-                      <p className="line-clamp-2 text-xs text-[#929DB3] leading-relaxed">
+                      <p className="line-clamp-2 text-xs text-[var(--br-text-secondary)] leading-relaxed">
                         {project.summary}
                       </p>
                     </div>
 
-                    <div className="space-y-3 pt-3 border-t border-white/[0.07]">
+                    <div className="space-y-3 pt-3 border-t border-[var(--br-border)]">
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[#929DB3]">
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <span className="text-[var(--br-text-secondary)]">
                             Milestones ({approved}/{project.milestones.length} approved)
                           </span>
-                          <span className="font-semibold text-[#F4F6FC]">{pct}%</span>
+                          <span className="font-semibold text-[var(--br-text)]">{pct}%</span>
                         </div>
                         <Progress value={pct} />
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-[#929DB3]">
+                      <div className="flex items-center justify-between text-[11px] text-[var(--br-text-secondary)] tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
-                          <CalendarDays className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                          <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                           Target {formatShortDate(project.targetEndDate)}
                         </span>
-                        <span className="text-[#F4F6FC]">
+                        <span className="font-medium text-[var(--br-text)]">
                           Client: {project.clientName || "Assigned Client"}
                         </span>
                       </div>

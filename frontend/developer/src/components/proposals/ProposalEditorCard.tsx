@@ -5,10 +5,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   Edit3,
+  Info,
   RefreshCw,
   Send,
   ShieldCheck,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,8 +71,8 @@ export function ProposalEditorCard({
   };
 
   return (
-    <Card className={proposal.status === "Selected" ? "border-[#34D399]/40" : ""}>
-      <CardHeader className="pb-3">
+    <Card className={proposal.status === "Selected" ? "border-[#5DAA79]/50" : ""}>
+      <CardHeader className="pb-3 border-b border-[var(--br-border)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@ export function ProposalEditorCard({
               </Badge>
             </div>
             <CardTitle>{proposal.projectTitle}</CardTitle>
-            <p className="text-xs text-[#929DB3]">
+            <p className="text-xs text-[var(--br-text-secondary)] tabular-nums">
               Client: {proposal.clientName}
               {proposal.submittedAt && ` · Submitted ${formatRelativeDate(proposal.submittedAt)}`}
             </p>
@@ -96,7 +96,7 @@ export function ProposalEditorCard({
           <div className="flex flex-wrap items-center gap-2">
             {proposal.status === "Draft" && (
               <>
-                <Button variant="glass" size="sm" onClick={onRegenerateDraft}>
+                <Button variant="outline" size="sm" onClick={onRegenerateDraft}>
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>Regenerate Grounded Draft</span>
                 </Button>
@@ -112,21 +112,19 @@ export function ProposalEditorCard({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        {/* AI Grounding Disclosure */}
-        <div className="rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/[0.07] px-3.5 py-2.5 text-xs text-[#E2E8F0] flex items-start gap-2">
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A78BFA]" />
+      <CardContent className="space-y-4 pt-4">
+        <div className="rounded-lg border border-[#49A8CF]/25 bg-[#49A8CF]/[0.07] px-3.5 py-2.5 text-xs text-[var(--br-text)] flex items-start gap-2">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#49A8CF]" />
           <span>{proposal.aiDraftNotice}</span>
         </div>
 
-        {/* Fidelity Warnings if any */}
         {!proposal.fidelity.passed && (
-          <div className="rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 p-3.5 text-xs space-y-1">
-            <p className="font-semibold text-[#FBBF24] flex items-center gap-1.5">
-              <AlertTriangle className="h-4 w-4" />
+          <div className="rounded-lg border border-[#E7AD42]/40 bg-[#E7AD42]/10 p-3.5 text-xs space-y-1">
+            <p className="font-semibold text-[#A47218] flex items-center gap-1.5">
+              <AlertTriangle className="h-4 w-4 text-[#E7AD42]" />
               Fidelity Verification Warning — Review Before Submitting
             </p>
-            <ul className="list-disc pl-5 text-[#F4F6FC] space-y-0.5">
+            <ul className="list-disc pl-5 text-[var(--br-text)] space-y-0.5">
               {proposal.fidelity.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
@@ -134,31 +132,30 @@ export function ProposalEditorCard({
           </div>
         )}
 
-        {/* Preserved Master Brief Anchors */}
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.05] p-3.5 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399]">
+          <div className="rounded-lg border border-[#5DAA79]/25 bg-[#5DAA79]/[0.06] p-3.5 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53] tabular-nums">
               Preserved Confirmed Facts ({proposal.fidelity.confirmedFactsPreserved}/
               {proposal.fidelity.totalConfirmedFacts})
             </p>
-            <ul className="space-y-1 text-xs text-[#F4F6FC]">
+            <ul className="space-y-1 text-xs text-[var(--br-text)]">
               {proposal.preservedConfirmedFacts.map((fact, idx) => (
                 <li key={idx} className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5DAA79]" />
                   <span>{fact}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[#FBBF24]/25 bg-[#FBBF24]/[0.05] p-3.5 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FBBF24]">
+          <div className="rounded-lg border border-[#E7AD42]/30 bg-[#E7AD42]/[0.07] p-3.5 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A47218] tabular-nums">
               Acknowledged Open Questions ({proposal.acknowledgedOpenQuestions.length})
             </p>
             {proposal.acknowledgedOpenQuestions.length === 0 ? (
-              <p className="text-xs text-[#929DB3]">No open questions pending.</p>
+              <p className="text-xs text-[var(--br-text-secondary)]">No open questions pending.</p>
             ) : (
-              <ul className="space-y-1 text-xs text-[#F4F6FC]">
+              <ul className="space-y-1 text-xs text-[var(--br-text)]">
                 {proposal.acknowledgedOpenQuestions.map((q, idx) => (
                   <li key={idx}>• {q}</li>
                 ))}
@@ -168,7 +165,7 @@ export function ProposalEditorCard({
         </div>
 
         {editing ? (
-          <div className="space-y-4 rounded-xl border border-white/[0.10] bg-[#0D1425]/70 p-4">
+          <div className="space-y-4 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4">
             <div className="space-y-1.5">
               <Label>Proposal Summary</Label>
               <Textarea
@@ -225,14 +222,14 @@ export function ProposalEditorCard({
           </div>
         ) : (
           <div className="space-y-3 text-sm">
-            <p className="text-[#F4F6FC] leading-relaxed">{proposal.summary}</p>
-            <p className="text-xs text-[#929DB3]">
-              <span className="font-semibold text-[#B4C0FF]">Relevant Experience: </span>
+            <p className="text-[var(--br-text)] leading-relaxed">{proposal.summary}</p>
+            <p className="text-xs text-[var(--br-text-secondary)]">
+              <span className="font-semibold text-[var(--br-accent)]">Relevant Experience: </span>
               {proposal.relevantExperience}
             </p>
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#929DB3]">Proposed Phases:</p>
-              <ul className="space-y-1 text-xs text-[#F4F6FC]">
+              <p className="text-xs font-semibold text-[var(--br-text-secondary)]">Proposed Phases:</p>
+              <ul className="space-y-1 text-xs text-[var(--br-text)]">
                 {proposal.approachSteps.map((s, idx) => (
                   <li key={idx}>• {s}</li>
                 ))}
@@ -241,10 +238,9 @@ export function ProposalEditorCard({
           </div>
         )}
 
-        {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-          <span className="text-xs text-[#929DB3]">
-            Timeline: <span className="text-[#F4F6FC]">{proposal.estimatedTimeline}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--br-border)] pt-4">
+          <span className="text-xs text-[var(--br-text-secondary)] tabular-nums">
+            Timeline: <span className="font-medium text-[var(--br-text)]">{proposal.estimatedTimeline}</span>
           </span>
 
           <div className="flex flex-wrap items-center gap-2">

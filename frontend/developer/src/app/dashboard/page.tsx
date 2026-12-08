@@ -213,7 +213,7 @@ export default function DeveloperDashboardPage() {
   };
 
   const renderEmptyStateBox = (title: string, subtitle: string) => (
-    <div className="flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] px-4 text-center">
+    <div className="flex h-44 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface-alt)] px-4 text-center">
       <p className="text-xs font-medium text-[var(--br-text)]">{title}</p>
       <p className="mt-1 text-[11px] text-[var(--br-muted)]">{subtitle}</p>
     </div>
@@ -223,12 +223,12 @@ export default function DeveloperDashboardPage() {
     switch (id) {
       case "work-overview":
         return (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 items-center">
-            <div className="flex items-center justify-center rounded-2xl border border-[var(--br-border)] bg-[var(--br-surface)] p-4">
+          <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-5 items-center">
+            <div className="flex items-center justify-center rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4">
               <ProgressRing
                 value={completionRatio}
                 size={84}
-                color="#34D399"
+                color="#5DAA79"
                 label="Completion Ratio"
                 sublabel={`${profile.projectsFinishedAllApproved}/${profile.projectsAccepted} finished`}
               />
@@ -252,14 +252,14 @@ export default function DeveloperDashboardPage() {
               {
                 label: "Submitted Proposals",
                 value: submittedProposals,
-                dot: "#34D399",
+                dot: "#5DAA79",
                 icon: FileText,
                 href: "/proposals",
               },
               {
                 label: "Upcoming Milestones",
                 value: upcomingMilestones.length,
-                dot: "#FBBF24",
+                dot: "#E7AD42",
                 icon: Clock,
                 href: "/milestones",
               },
@@ -273,23 +273,23 @@ export default function DeveloperDashboardPage() {
                     borderColor: "var(--br-border)",
                     backgroundColor: "var(--br-surface)",
                   }}
-                  className="group rounded-2xl border p-4 transition-all hover:border-[var(--br-accent)] flex items-center justify-between gap-3"
+                  className="group rounded-xl border p-4 transition-all hover:border-[var(--br-accent)] flex items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--br-muted)]">
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--br-text-secondary)]">
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: stat.dot }}
                       />
                       <span>{stat.label}</span>
                     </div>
-                    <p className="mt-1.5 text-2xl font-bold text-[var(--br-text)]">
+                    <p className="mt-1.5 text-2xl font-bold text-[var(--br-text)] tabular-nums">
                       {stat.value}
                     </p>
                   </div>
                   <div
                     style={{ backgroundColor: "var(--br-accent-soft)" }}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--br-accent)] group-hover:scale-105 transition-transform"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--br-accent)] transition-transform group-hover:scale-105"
                   >
                     <Icon className="h-4.5 w-4.5" />
                   </div>
@@ -321,15 +321,15 @@ export default function DeveloperDashboardPage() {
             <div
               style={{
                 borderColor: "var(--br-border)",
-                backgroundColor: "var(--br-surface)",
+                backgroundColor: "var(--br-surface-alt)",
               }}
               className="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs"
             >
-              <span className="inline-flex items-center gap-1.5 text-[var(--br-text)] font-semibold">
-                <Star className="h-4 w-4 text-[#FBBF24] fill-[#FBBF24]" />
+              <span className="inline-flex items-center gap-1.5 text-[var(--br-text)] font-semibold tabular-nums">
+                <Star className="h-4 w-4 text-[#E7AD42] fill-[#E7AD42]" />
                 {profile.rating ? `${profile.rating.toFixed(2)} / 5.0` : "New"}
               </span>
-              <span className="text-[var(--br-muted)]">
+              <span className="text-[var(--br-muted)] tabular-nums">
                 {profile.ratingCount} verified client ratings
               </span>
             </div>
@@ -362,7 +362,7 @@ export default function DeveloperDashboardPage() {
                   key={ms.id}
                   href="/milestones"
                   style={{
-                    borderColor: urgent ? "#FBBF24" : "var(--br-border)",
+                    borderColor: urgent ? "#E7AD42" : "var(--br-border)",
                     backgroundColor: "var(--br-surface)",
                   }}
                   className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:border-[var(--br-accent)]"
@@ -372,7 +372,7 @@ export default function DeveloperDashboardPage() {
                       <span
                         className="h-2 w-2 rounded-full shrink-0"
                         style={{
-                          backgroundColor: urgent ? "#FBBF24" : "var(--br-accent)",
+                          backgroundColor: urgent ? "#E7AD42" : "var(--br-accent)",
                         }}
                       />
                       <p className="truncate text-xs font-semibold text-[var(--br-text)]">
@@ -383,7 +383,7 @@ export default function DeveloperDashboardPage() {
                       {ms.projectTitle} · {ms.status}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--br-muted)]">
+                  <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--br-muted)] tabular-nums">
                     <span>{formatShortDate(ms.dueDate)}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                   </div>
@@ -409,7 +409,7 @@ export default function DeveloperDashboardPage() {
                 key={act.id}
                 style={{
                   borderColor: "var(--br-border)",
-                  backgroundColor: "var(--br-surface)",
+                  backgroundColor: "var(--br-surface-alt)",
                 }}
                 className="flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-xs"
               >
@@ -452,12 +452,10 @@ export default function DeveloperDashboardPage() {
             backgroundColor: "var(--br-card-bg)",
             boxShadow: "var(--br-shadow)",
           }}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 backdrop-blur-xl"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4"
         >
           <div className="flex items-center gap-3.5">
-            <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${profile.avatarColor} text-sm font-bold text-[#080D1A] shadow-md`}
-            >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--br-accent)] text-sm font-bold text-white">
               {getInitials(displayName)}
             </div>
             <div>
@@ -465,7 +463,7 @@ export default function DeveloperDashboardPage() {
                 <h2 className="text-lg sm:text-xl font-bold text-[var(--br-text)]">
                   {getGreeting()}, {displayName}
                 </h2>
-                <Badge variant="violet" className="text-[10px]">
+                <Badge variant="secondary" className="text-[10px]">
                   {displayName}
                 </Badge>
                 <Badge variant="success" className="text-[10px]">
@@ -473,7 +471,7 @@ export default function DeveloperDashboardPage() {
                   {profile.availability}
                 </Badge>
               </div>
-              <p className="text-xs text-[var(--br-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-[var(--br-muted)] flex flex-wrap items-center gap-1.5 mt-0.5 tabular-nums">
                 <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 <span>{todayFormatted}</span>
                 {profile.title && (

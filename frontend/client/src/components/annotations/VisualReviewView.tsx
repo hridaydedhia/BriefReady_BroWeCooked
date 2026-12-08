@@ -108,7 +108,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
     notify({
       title: `Annotation #${created.indexNumber} added`,
       description:
-        "Mocked AI drafted an interpretation suggestion. Specialist must review before implementation.",
+        "AI drafted an interpretation suggestion. Specialist must review before implementation.",
       variant: "success",
     });
   };
@@ -119,7 +119,6 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
       subtitle={`${activeScreen.title} · ${activeScreen.viewport}`}
     >
       <div className="space-y-5">
-        {/* Top Controls Bar */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="w-72 sm:w-80">
@@ -145,7 +144,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
                   href={activeScreen.livePreviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--br-accent)]/35 bg-[var(--br-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--br-accent)] hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--br-accent)] hover:opacity-90"
                 >
                   <ExternalLink className="h-3 w-3" />
                   <span>Live Preview URL</span>
@@ -167,7 +166,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
                   size="sm"
                   onClick={() => setChangeDialogOpen(true)}
                 >
-                  <MessageSquareWarning className="h-4 w-4 text-[#FBBF24]" />
+                  <MessageSquareWarning className="h-4 w-4 text-[#E7AD42]" />
                   <span>Request Changes</span>
                 </Button>
                 <Button
@@ -196,19 +195,19 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
         <PrototypeNoticeBanner
           title="Uploaded Screenshot Visual Review (Tunnel-Ready Architecture)"
-          message="This prototype annotates uploaded milestone screenshots. AI interpretations are marked as suggestions — specialists must review, edit, accept, or reject them before any code changes occur."
+          message="This workspace annotates uploaded milestone screenshots. AI interpretations are marked as suggestions — specialists must review, edit, accept, or reject them before any code changes occur."
         />
 
         {scopeWarningDetected && (
-          <Card className="border-[#FBBF24]/45 bg-[#FBBF24]/[0.07]">
+          <Card className="border-[#E7AD42]/45 bg-[#E7AD42]/[0.08]">
             <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
               <div className="flex items-start gap-2.5 text-xs">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" />
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#E7AD42]" />
                 <div>
-                  <p className="font-semibold text-[#F4F6FC]">
+                  <p className="font-semibold text-[var(--br-text)]">
                     Potential Scope Expansion Detected in Annotation
                   </p>
-                  <p className="text-[#929DB3]">
+                  <p className="text-[var(--br-text-secondary)]">
                     Your comment mentions capabilities outside the confirmed brief. BriefReady
                     will log this as a separate scope-change request instead of silently mutating
                     original requirements.
@@ -216,7 +215,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
                 </div>
               </div>
               {activeProject && (
-                <Button asChild size="sm" variant="glass">
+                <Button asChild size="sm" variant="outline">
                   <Link href={`/client/projects/${activeProject.id}`}>View Scope Tab</Link>
                 </Button>
               )}
@@ -224,7 +223,6 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
           </Card>
         )}
 
-        {/* Split Canvas + Annotations Thread */}
         <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr] items-start">
           <AnnotationCanvas
             screenshot={activeScreen}
@@ -236,11 +234,11 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-sm font-semibold text-[#F4F6FC] flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#A78BFA]" />
+              <h3 className="text-sm font-semibold text-[var(--br-text)] flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#49A8CF]" />
                 <span>Annotations &amp; AI Interpretations ({screenAnnotations.length})</span>
               </h3>
-              <span className="text-xs text-[#929DB3]">Click a pin to highlight</span>
+              <span className="text-xs text-[var(--br-muted)]">Click a pin to highlight</span>
             </div>
 
             {screenAnnotations.length === 0 ? (
@@ -280,7 +278,6 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
         </div>
       </div>
 
-      {/* Request Changes Dialog */}
       <Dialog open={changeDialogOpen} onOpenChange={setChangeDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>

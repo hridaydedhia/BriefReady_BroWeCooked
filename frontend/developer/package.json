@@ -5,7 +5,7 @@
   "description": "BriefReady Developer / Freelancer Interface (Midnight Glass UI)",
   "scripts": {
     "dev": "next dev --port 3001",
-    "build": "next build",
+    "build": "NODE_ENV=production next build",
     "start": "next start --port 3001",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
