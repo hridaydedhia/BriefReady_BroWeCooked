@@ -1,0 +1,16 @@
+{
+  "name": "briefready-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend/*"
+  ],
+  "scripts": {
+    "dev": "npm --prefix frontend/client run dev",
+    "dev:developer": "npm --prefix frontend/developer run dev",
+    "build": "npm --prefix frontend/client run build",
+    "start": "npm --prefix frontend/client run start",
+    "lint": "npm --prefix frontend/client run lint",
+    "typecheck": "npm --prefix frontend/client run typecheck"
+  }
+}

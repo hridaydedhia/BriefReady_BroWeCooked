@@ -1,0 +1,37 @@
+"use client";
+
+import React from "react";
+import { Info } from "lucide-react";
+import { useUnifiedWorkspace } from "@/hooks/useClientStore";
+
+/**
+ * Persistence notice shown inside authenticated shells only when Supabase
+ * environment variables are not configured.
+ */
+export function PersistenceStatusBanner() {
+  const { persistenceBackend } = useUnifiedWorkspace();
+
+  if (persistenceBackend === "supabase") {
+    return null;
+  }
+
+  return (
+    <div
+      style={{
+        borderColor: "rgba(231, 173, 66, 0.38)",
+        backgroundColor: "rgba(231, 173, 66, 0.08)",
+      }}
+      className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs text-[var(--br-text)]"
+    >
+      <div className="flex items-start sm:items-center gap-2">
+        <Info className="mt-0.5 sm:mt-0 h-3.5 w-3.5 shrink-0 text-[#E7AD42]" />
+        <span>
+          <strong>Local Persistence Active:</strong>{" "}
+          <span className="text-[var(--br-muted)]">
+            Configure Supabase environment variables for cross-device persistence.
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
