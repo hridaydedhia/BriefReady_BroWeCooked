@@ -9,7 +9,9 @@ import React, {
   useState,
 } from "react";
 import {
+  analyzeBriefWithAI,
   applyClarificationAnswerToProject,
+  BriefAnalysisResponse,
   generateMockAnnotationInterpretation,
   reanalyzeEditedProjectBrief,
   runMockBriefAnalysis,
@@ -129,6 +131,11 @@ interface ClientStoreContextValue {
 
   createProjectFromWizard: (input: NewProjectDraftInput) => Project;
   updateProjectBriefText: (projectId: string, newBriefText: string) => void;
+  reanalyzeProjectWithAI: (
+    projectId: string,
+    overrideBriefText?: string
+  ) => Promise<BriefAnalysisResponse | null>;
+  analyzingProjectIds: Record<string, boolean>;
   answerClarification: (projectId: string, clarificationId: string, answer: string) => void;
 
   selectFreelancerForProject: (projectId: string, freelancerId: string) => void;
@@ -220,6 +227,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [activityFeed, setActivityFeed] = useState<ActivityEvent[]>([]);
+  const [analyzingProjectIds, setAnalyzingProjectIds] = useState<Record<string, boolean>>({});
 
   const isApplyingExternalSyncRef = useRef(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -673,6 +681,9 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       void syncProjectToSupabase(newProject, authSession?.userId);
     }
 
+    // Upgrade the initial deterministic parse with live server-side AI analysis
+    void runAiAnalysisForProject(newProject);
+
     pushActivity({
       projectId,
       projectTitle: input.title,
@@ -694,7 +705,90 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     return newProject;
   };
 
+  const runAiAnalysisForProject = useCallback(
+    async (targetProject: Project): Promise<BriefAnalysisResponse | null> => {
+      setAnalyzingProjectIds((prev) => ({ ...prev, [targetProject.id]: true }));
+      try {
+        const answeredClarifications = targetProject.clarifications
+          .filter((c) => Boolean(c.answer?.trim()))
+          .map((c) => ({
+            question: c.question,
+            answer: c.answer!.trim(),
+          }));
+
+        const result = await analyzeBriefWithAI({
+          projectId: targetProject.id,
+          title: targetProject.title,
+          category: targetProject.category,
+          originalBriefText: targetProject.originalBriefText,
+          expectedDeliverables: targetProject.expectedDeliverables,
+          technicalConstraints: targetProject.technicalConstraints,
+          answeredClarifications,
+        });
+
+        setProjects((prev) =>
+          prev.map((proj) => {
+            if (proj.id !== targetProject.id) return proj;
+            // Preserve any clarification answers recorded while AI was running
+            const existingAnswersByQuestion = new Map(
+              proj.clarifications
+                .filter((c) => Boolean(c.answer?.trim()))
+                .map((c) => [c.question.trim().toLowerCase(), c])
+            );
+            const mergedClarifications = result.clarifications.map((c) => {
+              const prevMatch = existingAnswersByQuestion.get(c.question.trim().toLowerCase());
+              return prevMatch
+                ? { ...c, answer: prevMatch.answer, answeredAt: prevMatch.answeredAt }
+                : c;
+            });
+
+            const updated: Project = {
+              ...proj,
+              requirements: result.requirements,
+              clarifications: mergedClarifications,
+              deliverablesChecklist: result.deliverablesChecklist,
+              clarityScore: result.clarityScore,
+              isMockedAiAnalysis: result.isMockedAi,
+              updatedAt: new Date().toISOString(),
+            };
+            if (canSyncToSupabase) {
+              void syncProjectToSupabase(updated, authSessionRef.current?.userId);
+            }
+            return updated;
+          })
+        );
+
+        return result;
+      } finally {
+        setAnalyzingProjectIds((prev) => {
+          const next = { ...prev };
+          delete next[targetProject.id];
+          return next;
+        });
+      }
+    },
+    [canSyncToSupabase]
+  );
+
+  const reanalyzeProjectWithAI = useCallback(
+    async (projectId: string, overrideBriefText?: string): Promise<BriefAnalysisResponse | null> => {
+      const current = projects.find((p) => p.id === projectId);
+      if (!current) return null;
+      const briefText = (overrideBriefText ?? current.originalBriefText).trim();
+      if (!briefText) return null;
+
+      const snapshot: Project = {
+        ...current,
+        originalBriefText: briefText,
+        summary: briefText.length > 150 ? `${briefText.slice(0, 147)}...` : briefText,
+      };
+      return runAiAnalysisForProject(snapshot);
+    },
+    [projects, runAiAnalysisForProject]
+  );
+
   const updateProjectBriefText = (projectId: string, newBriefText: string) => {
+    let updatedSnapshot: Project | null = null;
     setProjects((prev) =>
       prev.map((proj) => {
         if (proj.id !== projectId) return proj;
@@ -703,12 +797,16 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
           ...proj,
           ...patch,
         };
+        updatedSnapshot = updated;
         if (canSyncToSupabase) {
           void syncProjectToSupabase(updated, authSession?.userId);
         }
         return updated;
       })
     );
+    if (updatedSnapshot) {
+      void runAiAnalysisForProject(updatedSnapshot);
+    }
   };
 
   const answerClarification = (
@@ -1532,6 +1630,8 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         updateFreelancerProfile,
         createProjectFromWizard,
         updateProjectBriefText,
+        reanalyzeProjectWithAI,
+        analyzingProjectIds,
         answerClarification,
         selectFreelancerForProject,
         createMilestone,

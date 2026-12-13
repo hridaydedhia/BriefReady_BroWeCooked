@@ -986,3 +986,59 @@ export function generateMockAnnotationInterpretation(
     specialistReviewState: "pending_specialist",
   };
 }
+
+export interface BriefAnalysisResponse {
+  requirements: BriefRequirement[];
+  clarifications: ClarificationQuestion[];
+  deliverablesChecklist: DeliverableChecklistItem[];
+  clarityScore: number;
+  isMockedAi: boolean;
+  analysisSource: "ai" | "heuristic_fallback";
+  provider: "gemini" | "heuristic";
+  fallbackReason?: string;
+}
+
+/**
+ * Calls the server-side `/api/brief/analyze` endpoint to run real AI brief
+ * analysis using Gemini, with automatic deterministic fallback if offline
+ * or if no server `GEMINI_API_KEY` is configured.
+ */
+export async function analyzeBriefWithAI(input: {
+  projectId: string;
+  title?: string;
+  category?: string;
+  originalBriefText: string;
+  expectedDeliverables?: string[];
+  technicalConstraints?: string[];
+  answeredClarifications?: Array<{ question: string; answer: string }>;
+}): Promise<BriefAnalysisResponse> {
+  try {
+    const res = await fetch("/api/brief/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Brief analysis request failed (${res.status})`);
+    }
+
+    const data = (await res.json()) as BriefAnalysisResponse;
+    return data;
+  } catch (err) {
+    const fallback = runMockBriefAnalysis(
+      input.projectId,
+      input.originalBriefText,
+      input.expectedDeliverables || [],
+      input.technicalConstraints || []
+    );
+    return {
+      ...fallback,
+      isMockedAi: true,
+      analysisSource: "heuristic_fallback",
+      provider: "heuristic",
+      fallbackReason:
+        err instanceof Error ? err.message : "Network error; used local heuristic fallback.",
+    };
+  }
+}

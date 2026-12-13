@@ -32,7 +32,12 @@ import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 
 export function BriefAnalysisView({ projectId }: { projectId?: string }) {
-  const { projects, updateProjectBriefText } = useClientStore();
+  const {
+    projects,
+    updateProjectBriefText,
+    reanalyzeProjectWithAI,
+    analyzingProjectIds,
+  } = useClientStore();
   const { notify } = useMidnightToast();
 
   const [selectedId, setSelectedId] = useState<string>(
@@ -97,6 +102,24 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
     });
   };
 
+  const isAnalyzing = Boolean(analyzingProjectIds[project.id]);
+
+  const handleAiReanalyze = async () => {
+    const res = await reanalyzeProjectWithAI(project.id);
+    if (!res) return;
+    notify({
+      title:
+        res.analysisSource === "ai"
+          ? `Brief analyzed with AI (${res.provider})`
+          : "Brief analyzed (heuristic fallback)",
+      description:
+        res.analysisSource === "ai"
+          ? `Extracted ${res.requirements.length} requirements and ${res.clarifications.length} clarification questions.`
+          : "Add GEMINI_API_KEY in .env.local for live Gemini analysis.",
+      variant: res.analysisSource === "ai" ? "success" : "default",
+    });
+  };
+
   return (
     <ClientAppShell
       title="Project Brief Summary"
@@ -133,6 +156,16 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           )}
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isAnalyzing}
+              onClick={handleAiReanalyze}
+            >
+              <Sparkles className="h-4 w-4 text-[var(--br-accent)]" />
+              <span>{isAnalyzing ? "Analyzing with AI..." : "Re-analyze with AI"}</span>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <Link href={`/projects/${project.id}/clarifications`}>
                 <CircleHelp className="h-4 w-4 text-[#E7AD42]" />
@@ -152,6 +185,15 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
             </Button>
           </div>
         </div>
+
+        {isAnalyzing && (
+          <div className="flex items-center gap-3 rounded-xl border border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)] px-4 py-3 text-xs text-[var(--br-text)]">
+            <Sparkles className="h-4 w-4 animate-pulse text-[var(--br-accent)] shrink-0" />
+            <span>
+              Running AI brief analysis — identifying missing requirements, context-aware clarifications, and traceable deliverables...
+            </span>
+          </div>
+        )}
 
         <BriefClarityIndicator
           clarityScore={project.clarityScore}
