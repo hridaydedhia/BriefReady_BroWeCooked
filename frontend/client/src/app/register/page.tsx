@@ -77,38 +77,51 @@ function UnifiedRegisterContent() {
 
   const onSubmit = async (values: RegisterValues) => {
     setAuthError(null);
-    const result = await supabaseSignUp({
-      email: values.email,
-      password: values.password,
-      fullName: values.fullName,
-      role: selectedRole === "freelancer" ? "freelancer" : "client",
-      companyOrTitle: values.companyOrTitle,
-    });
-
-    if (result.error) {
-      setAuthError(result.error);
-      return;
-    }
-
-    if (result.needsEmailConfirmation) {
-      setNeedsConfirmation(true);
-      return;
-    }
-
-    if (result.session) {
-      setAuthenticatedSession(result.session);
-      notify({
-        title: `${isClient ? "Client" : "Freelancer"} account created`,
-        description:
-          result.session.role === "freelancer"
-            ? "Complete your freelancer profile to submit for review."
-            : "Redirecting to your workspace.",
-        variant: "success",
+    try {
+      const result = await supabaseSignUp({
+        email: values.email,
+        password: values.password,
+        fullName: values.fullName,
+        role: selectedRole === "freelancer" ? "freelancer" : "client",
+        companyOrTitle: values.companyOrTitle,
       });
-      router.push(
-        result.session.role === "freelancer"
-          ? "/freelancer/onboarding"
-          : "/client/dashboard"
+
+      if (result.error) {
+        setAuthError(result.error);
+        return;
+      }
+
+      if (result.needsEmailConfirmation) {
+        setNeedsConfirmation(true);
+        return;
+      }
+
+      if (result.session) {
+        const dest =
+          result.session.role === "freelancer"
+            ? "/freelancer/onboarding"
+            : "/client/dashboard";
+        void setAuthenticatedSession(result.session);
+        notify({
+          title: `${isClient ? "Client" : "Freelancer"} account created`,
+          description:
+            result.session.role === "freelancer"
+              ? "Complete your freelancer profile to submit for review."
+              : "Redirecting to your workspace.",
+          variant: "success",
+        });
+        router.replace(dest);
+        if (typeof window !== "undefined") {
+          window.setTimeout(() => {
+            if (window.location.pathname === "/register") {
+              window.location.assign(dest);
+            }
+          }, 1200);
+        }
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Registration failed. Please try again."
       );
     }
   };

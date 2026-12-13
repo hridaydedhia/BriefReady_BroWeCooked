@@ -9,7 +9,7 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .tmp-test src/services/briefAnalysisService.test.ts && node --test .tmp-test/services/briefAnalysisService.test.js && node -e \"require('fs').rmSync('.tmp-test',{recursive:true,force:true})\""
+    "test": "tsc --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .tmp-test src/services/briefAnalysisService.test.ts src/services/matchingEngine.test.ts && node --test .tmp-test/services/briefAnalysisService.test.js .tmp-test/services/matchingEngine.test.js && node -e \"require('fs').rmSync('.tmp-test',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

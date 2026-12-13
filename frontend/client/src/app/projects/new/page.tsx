@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
+import { runMockBriefAnalysis } from "@/services/briefAnalysisService";
 import { ProjectAttachment, ProjectReference } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +48,7 @@ const WIZARD_STEPS = [
 
 export default function CreateProjectWizardPage() {
   const router = useRouter();
-  const { createProjectFromWizard } = useClientStore();
+  const { createProjectFromWizard, runAiBriefAnalysisForProject } = useClientStore();
   const { notify } = useMidnightToast();
 
   const [step, setStep] = useState(1);
@@ -131,6 +132,16 @@ export default function CreateProjectWizardPage() {
     setNewConstraint("");
   };
 
+  const livePreview = useMemo(() => {
+    if (originalBriefText.trim().length < 15) return null;
+    return runMockBriefAnalysis(
+      "preview",
+      originalBriefText,
+      deliverables,
+      constraints
+    );
+  }, [originalBriefText, deliverables, constraints]);
+
   const handleSubmitProject = () => {
     const created = createProjectFromWizard({
       title: title.trim(),
@@ -145,9 +156,11 @@ export default function CreateProjectWizardPage() {
       attachments,
     });
 
+    void runAiBriefAnalysisForProject(created.id, originalBriefText.trim());
+
     notify({
       title: "Brief submitted for AI analysis",
-      description: `Extracted confirmed quotes & gaps for "${created.title}".`,
+      description: `Extracted confirmed quotes, open gaps & traceable deliverables for "${created.title}".`,
       variant: "success",
     });
 
@@ -277,32 +290,88 @@ export default function CreateProjectWizardPage() {
 
                 {step === 2 && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label htmlFor="proj-brief">Project Description &amp; Goals</Label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOriginalBriefText(
-                            "We need a dark-mode customer analytics workspace built with Next.js and TypeScript for enterprise account managers. Users should filter accounts by renewal risk and export PDF executive summaries. Support for team-level permissions is important, though exact role tiers can be confirmed during clarification."
-                          )
-                        }
-                        className="text-xs font-medium text-[#8B9CFF] hover:underline"
-                      >
-                        Insert sample brief
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-[#929DB3]">Sample briefs:</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOriginalBriefText(
+                              "We need a dark-mode customer analytics workspace built with Next.js and TypeScript for enterprise account managers. Users should filter accounts by renewal risk and export PDF executive summaries. Support for team-level permissions is important, though exact role tiers can be confirmed during clarification."
+                            )
+                          }
+                          className="font-medium text-[#8B9CFF] hover:underline"
+                        >
+                          SaaS Analytics
+                        </button>
+                        <span className="text-white/20">·</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOriginalBriefText(
+                              "I want a mobile app for dog walkers with live GPS tracking, in-app tipping, vet emergency info, and background check badges."
+                            )
+                          }
+                          className="font-medium text-[#A78BFA] hover:underline"
+                        >
+                          On-Demand App
+                        </button>
+                        <span className="text-white/20">·</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOriginalBriefText(
+                              "We're launching an AI-powered HR onboarding assistant integrated with Slack and Notion for growing teams, with automated summaries and custom FAQ workflows."
+                            )
+                          }
+                          className="font-medium text-[#34D399] hover:underline"
+                        >
+                          AI Copilot
+                        </button>
+                      </div>
                     </div>
                     <Textarea
                       id="proj-brief"
                       rows={7}
                       value={originalBriefText}
                       onChange={(e) => setOriginalBriefText(e.target.value)}
-                      placeholder="Describe your product, target users, core workflows, and constraints..."
+                      placeholder="Describe your product in plain language—who uses it, key features, integrations, and goals..."
                     />
+                    {livePreview && (
+                      <div className="rounded-xl border border-[#8B9CFF]/25 bg-[#8B9CFF]/[0.06] p-3.5 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#B4C0FF] flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                            Live AI Scope Preview
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="violet">{livePreview.clarityScore}% Clarity</Badge>
+                            <Badge variant="success">
+                              {livePreview.requirements.filter((r) => r.category === "confirmed").length}{" "}
+                              Confirmed
+                            </Badge>
+                            <Badge variant="warning">
+                              {livePreview.clarifications.length} Questions Detected
+                            </Badge>
+                          </div>
+                        </div>
+                        {livePreview.deliverablesChecklist.length > 0 && (
+                          <p className="text-[#929DB3] truncate">
+                            Detected deliverables:{" "}
+                            {livePreview.deliverablesChecklist
+                              .slice(0, 4)
+                              .map((d) => d.title)
+                              .join(" · ")}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <p className="text-xs text-[#929DB3]">
-                      Tip: Write specific sentences. Any unambiguous statement will be quoted
-                      verbatim under <span className="text-[#34D399]">Confirmed</span>; open
-                      questions will be surfaced under{" "}
-                      <span className="text-[#FBBF24]">Unclear / Missing</span>.
+                      Tip: Write naturally. Every concrete feature will be quoted verbatim under{" "}
+                      <span className="text-[#34D399]">Confirmed</span>, while missing or unclear
+                      details become targeted{" "}
+                      <span className="text-[#FBBF24]">Clarification Questions</span>.
                     </p>
                   </div>
                 )}

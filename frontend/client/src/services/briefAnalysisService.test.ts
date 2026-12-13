@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   applyClarificationAnswerToProject,
   deriveDeliverablesChecklist,
+  groundExternalBriefAnalysis,
   reanalyzeEditedProjectBrief,
   runMockBriefAnalysis,
 } from "./briefAnalysisService";
@@ -267,4 +268,77 @@ test("13 & 14. Clean workspace initialization isolates real accounts from demo f
       status: i.status,
     }))
   );
+});
+
+test("15. Natural-language mobile & AI briefs extract rich domain features and context-aware clarifications", () => {
+  const dogWalkerBrief =
+    "I want a mobile app for dog walkers with live GPS tracking, in-app tipping, vet emergency info, and background check badges.";
+  const mobileRes = runMockBriefAnalysis("proj-dog", dogWalkerBrief, [], []);
+
+  const mobileTitles = mobileRes.requirements.map((r) => r.title.toLowerCase());
+  assert.ok(mobileTitles.some((t) => t.includes("location") || t.includes("gps")));
+  assert.ok(mobileTitles.some((t) => t.includes("payment") || t.includes("tipping")));
+  assert.ok(mobileTitles.some((t) => t.includes("verification") || t.includes("badge")));
+  assert.ok(mobileTitles.some((t) => t.includes("emergency") || t.includes("safety")));
+  assert.ok(mobileRes.clarifications.length >= 2);
+  assert.ok(
+    mobileRes.deliverablesChecklist.every((d) =>
+      d.status === "confirmed" ? Boolean(d.supportingQuote) : true
+    )
+  );
+
+  const aiBrief =
+    "We're launching an AI-powered HR onboarding assistant integrated with Slack and Notion for growing teams, with automated summaries.";
+  const aiRes = runMockBriefAnalysis("proj-ai", aiBrief, [], []);
+  assert.ok(aiRes.requirements.some((r) => r.title.toLowerCase().includes("slack & notion")));
+  assert.ok(aiRes.requirements.some((r) => r.title.toLowerCase().includes("ai assistant")));
+  assert.ok(aiRes.clarifications.some((c) => /slack|notion|ai/i.test(c.question)));
+});
+
+test("16. groundExternalBriefAnalysis prevents ungrounded AI claims from becoming confirmed", () => {
+  const brief =
+    "Build a patient intake portal where patients upload insurance cards and receive SMS reminders.";
+  const grounded = groundExternalBriefAnalysis("proj-ground", brief, {
+    requirements: [
+      {
+        title: "Insurance card upload",
+        description: "Patients upload their insurance card",
+        category: "confirmed",
+        supportingQuote: "upload insurance cards",
+        domainTag: "Intake",
+      },
+      {
+        title: "Blockchain medical records",
+        description: "Store records on-chain",
+        category: "confirmed",
+        supportingQuote: "store records on Ethereum blockchain", // fabricated quote!
+        domainTag: "Architecture",
+      },
+    ],
+    clarifications: [
+      {
+        question: "Should SMS reminders be sent 24 hours before the visit?",
+        rationale: "Confirms notification timing.",
+        priority: "medium",
+        sourceCategory: "unclear",
+        suggestedOptions: ["24 hours before", "Both 48h and 2h before", "Email only"],
+      },
+    ],
+  });
+
+  const insuranceReq = grounded.requirements.find((r) =>
+    r.title.toLowerCase().includes("insurance")
+  );
+  assert.equal(insuranceReq?.category, "confirmed");
+  assert.equal(insuranceReq?.supportingQuote, "upload insurance cards");
+
+  const fabricatedReq = grounded.requirements.find((r) =>
+    r.title.toLowerCase().includes("blockchain")
+  );
+  assert.equal(
+    fabricatedReq?.category,
+    "unclear",
+    "Ungrounded LLM quote must be downgraded from confirmed to unclear"
+  );
+  assert.equal(fabricatedReq?.supportingQuote, undefined);
 });

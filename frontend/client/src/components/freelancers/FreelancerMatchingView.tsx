@@ -20,8 +20,10 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Target,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import { ClientAppShell } from "@/components/layout/ClientAppShell";
@@ -32,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -51,6 +53,7 @@ import {
 } from "@/components/ui/select";
 import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
+import { evaluateAndRankFreelancersForProject } from "@/services/matchingEngine";
 import { formatRelativeDate, formatShortDate, getInitials } from "@/lib/utils";
 import { FreelancerCandidate } from "@/types";
 
@@ -91,6 +94,14 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
   const [search, setSearch] = useState("");
   const [skillFilter, setSkillFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "approved" | "other">("all");
+  const [suitabilityFilter, setSuitabilityFilter] = useState<
+    "all" | "strong" | "tailored" | "available"
+  >("all");
+  const [sortBy, setSortBy] = useState<
+    "fit" | "skills" | "experience" | "tailored" | "rate_asc"
+  >("fit");
+  const [customPrioritySkills, setCustomPrioritySkills] = useState<string[]>([]);
+  const [priorityInput, setPriorityInput] = useState("");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [previewFreelancer, setPreviewFreelancer] =
     useState<FreelancerCandidate | null>(null);
@@ -108,26 +119,38 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
     setAppointmentNote("");
   };
 
+  // Deep project-requirement analysis + dynamic scoring across all freelancers
+  const { analysis: projectAnalysis, candidates: evaluatedFreelancers } = useMemo(
+    () =>
+      evaluateAndRankFreelancersForProject(
+        freelancers,
+        project,
+        customPrioritySkills
+      ),
+    [freelancers, project, customPrioritySkills]
+  );
+
   const shortlistedForProject = useMemo(() => {
     if (!project) return [];
     const ids = new Set(project.shortlistedFreelancerIds || []);
     if (project.selectedFreelancerId) {
       ids.add(project.selectedFreelancerId);
     }
-    return freelancers.filter((f) => ids.has(f.id));
-  }, [project, freelancers]);
+    return evaluatedFreelancers.filter((f) => ids.has(f.id));
+  }, [project, evaluatedFreelancers]);
 
   const allSkills = useMemo(() => {
     const set = new Set<string>();
-    freelancers.forEach((f) => f.skills.forEach((s) => set.add(s)));
+    evaluatedFreelancers.forEach((f) => f.skills.forEach((s) => set.add(s)));
     return Array.from(set).sort();
-  }, [freelancers]);
+  }, [evaluatedFreelancers]);
 
-  const sourceList = activeTab === "shortlisted" ? shortlistedForProject : freelancers;
+  const sourceList =
+    activeTab === "shortlisted" ? shortlistedForProject : evaluatedFreelancers;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return sourceList.filter((f) => {
+    const list = sourceList.filter((f) => {
       const matchesSkill = skillFilter === "all" || f.skills.includes(skillFilter);
       const matchesStatus =
         statusFilter === "all"
@@ -135,18 +158,57 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           : statusFilter === "approved"
             ? f.profileStatus === "approved"
             : f.profileStatus !== "approved";
+      const matchesSuitability =
+        suitabilityFilter === "all"
+          ? true
+          : suitabilityFilter === "strong"
+            ? f.matchScore >= 80
+            : suitabilityFilter === "tailored"
+              ? Boolean(f.matchEvaluation?.isFreelancerTailored)
+              : f.availabilityStatus === "Available Now" ||
+                /available now|immediately/i.test(f.availability);
       const matchesQuery =
         !q ||
         f.name.toLowerCase().includes(q) ||
         f.title.toLowerCase().includes(q) ||
         (f.email || "").toLowerCase().includes(q) ||
         f.shortIntro.toLowerCase().includes(q) ||
+        f.matchExplanation.toLowerCase().includes(q) ||
         f.skills.some((s) => s.toLowerCase().includes(q));
-      return matchesSkill && matchesStatus && matchesQuery;
+      return matchesSkill && matchesStatus && matchesSuitability && matchesQuery;
     });
-  }, [sourceList, search, skillFilter, statusFilter]);
 
-  const comparedCandidates = freelancers.filter((f) => compareIds.includes(f.id));
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortBy === "skills") {
+        return (
+          (b.matchEvaluation?.dimensions.skillFit ?? b.matchScore) -
+          (a.matchEvaluation?.dimensions.skillFit ?? a.matchScore)
+        );
+      }
+      if (sortBy === "experience") {
+        return (b.yearsOfExperience ?? 0) - (a.yearsOfExperience ?? 0);
+      }
+      if (sortBy === "tailored") {
+        const diff =
+          Number(Boolean(b.matchEvaluation?.isFreelancerTailored)) -
+          Number(Boolean(a.matchEvaluation?.isFreelancerTailored));
+        return diff !== 0 ? diff : b.matchScore - a.matchScore;
+      }
+      if (sortBy === "rate_asc") {
+        const ra = a.startingRate ?? Number.MAX_SAFE_INTEGER;
+        const rb = b.startingRate ?? Number.MAX_SAFE_INTEGER;
+        return ra - rb;
+      }
+      return b.matchScore - a.matchScore;
+    });
+
+    return sorted;
+  }, [sourceList, search, skillFilter, statusFilter, suitabilityFilter, sortBy]);
+
+  const comparedCandidates = evaluatedFreelancers.filter((f) =>
+    compareIds.includes(f.id)
+  );
 
   const appointedFreelancer = project?.selectedFreelancerId
     ? freelancers.find((f) => f.id === project.selectedFreelancerId)
@@ -254,6 +316,134 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           </div>
         </div>
 
+        {/* Deep Project-Requirement Skill Analysis & Client Tailoring */}
+        {project && projectAnalysis && (
+          <Card className="border-[#A78BFA]/25 bg-gradient-to-br from-[#243F9E]/15 via-[#111B30]/75 to-transparent">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-sm sm:text-base flex items-center gap-2">
+                  <Target className="h-4 w-4 text-[#A78BFA]" />
+                  <span>
+                    Project Requirement Intelligence · {project.title}
+                  </span>
+                </CardTitle>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="violet">{projectAnalysis.complexityTier}</Badge>
+                  <Badge variant="secondary">{projectAnalysis.targetIndustry}</Badge>
+                  <Badge variant="success">
+                    {projectAnalysis.recommendedMinYears}+ yrs recommended
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-xs text-[#929DB3] pt-1">
+                {projectAnalysis.suitabilitySummary}
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+                    Core &amp; Priority Skills Extracted
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {projectAnalysis.mustHaveSkills.map((s) => (
+                      <Badge
+                        key={s.skill}
+                        variant="default"
+                        title={s.evidence}
+                        className="text-[11px]"
+                      >
+                        ★ {s.skill}
+                      </Badge>
+                    ))}
+                    {projectAnalysis.preferredSkills.map((s) => (
+                      <Badge
+                        key={s.skill}
+                        variant="secondary"
+                        title={s.evidence}
+                        className="text-[11px]"
+                      >
+                        {s.skill}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
+                    Tailor Matching Criteria (Add Must-Have Skill)
+                  </p>
+                  <div className="flex gap-2">
+                    <Input
+                      value={priorityInput}
+                      onChange={(e) => setPriorityInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && priorityInput.trim()) {
+                          e.preventDefault();
+                          const clean = priorityInput.trim();
+                          if (!customPrioritySkills.includes(clean)) {
+                            setCustomPrioritySkills((prev) => [...prev, clean]);
+                          }
+                          setPriorityInput("");
+                        }
+                      }}
+                      placeholder="e.g., Stripe, Three.js, FastAPI..."
+                      className="h-8 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="glass"
+                      disabled={!priorityInput.trim()}
+                      onClick={() => {
+                        const clean = priorityInput.trim();
+                        if (clean && !customPrioritySkills.includes(clean)) {
+                          setCustomPrioritySkills((prev) => [...prev, clean]);
+                        }
+                        setPriorityInput("");
+                      }}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </Button>
+                  </div>
+                  {customPrioritySkills.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {customPrioritySkills.map((sk) => (
+                        <Badge key={sk} variant="violet" className="gap-1 text-[10px]">
+                          <span>Priority: {sk}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove priority skill ${sk}`}
+                            onClick={() =>
+                              setCustomPrioritySkills((prev) =>
+                                prev.filter((item) => item !== sk)
+                              )
+                            }
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {projectAnalysis.complexityDrivers.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-2.5 text-[11px] text-[#929DB3]">
+                  <span className="font-medium text-[#B4C0FF]">Complexity drivers:</span>
+                  {projectAnalysis.complexityDrivers.map((drv) => (
+                    <Badge key={drv} variant="secondary" className="text-[10px]">
+                      {drv}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Appointed Specialist Live Status Banner for Selected Project */}
         {project && appointedFreelancer && (
           <Card
@@ -342,18 +532,18 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           </TabsList>
         </Tabs>
 
-        {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+        {/* Search, Filters & Ranking */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative sm:col-span-2">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#929DB3]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search freelancers by name, email, headline, or skill..."
+              placeholder="Search by name, skill, match explanation, or headline..."
               className="pl-10"
             />
           </div>
-          <div className="w-full sm:w-52">
+          <div>
             <Select value={skillFilter} onValueChange={setSkillFilter}>
               <SelectTrigger>
                 <SelectValue placeholder="Filter by skill" />
@@ -368,21 +558,66 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="w-full sm:w-48">
+          <div>
             <Select
-              value={statusFilter}
-              onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
+              value={suitabilityFilter}
+              onValueChange={(v) =>
+                setSuitabilityFilter(v as typeof suitabilityFilter)
+              }
             >
               <SelectTrigger>
-                <SelectValue placeholder="Verification status" />
+                <SelectValue placeholder="Suitability filter" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Registration Statuses</SelectItem>
-                <SelectItem value="approved">Verified / Approved Only</SelectItem>
-                <SelectItem value="other">Newly Registered / Pending</SelectItem>
+                <SelectItem value="all">All Suitability Levels</SelectItem>
+                <SelectItem value="strong">Strong Match (80%+ Fit)</SelectItem>
+                <SelectItem value="tailored">Tailored Pitches Only</SelectItem>
+                <SelectItem value="available">Available Now</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          <div>
+            <Select
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as typeof sortBy)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Sort candidates" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fit">Sort: Best Overall Fit</SelectItem>
+                <SelectItem value="skills">Sort: Highest Skill Fit</SelectItem>
+                <SelectItem value="tailored">Sort: Tailored Pitches First</SelectItem>
+                <SelectItem value="experience">Sort: Most Experience</SelectItem>
+                <SelectItem value="rate_asc">Sort: Lowest Rate</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Status Quick Chips */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[#929DB3]">Verification:</span>
+          {(
+            [
+              { id: "all", label: "All Statuses" },
+              { id: "approved", label: "Verified Only" },
+              { id: "other", label: "Newly Registered / Pending" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setStatusFilter(opt.id)}
+              className={`rounded-full border px-3 py-1 transition ${
+                statusFilter === opt.id
+                  ? "border-[#8B9CFF] bg-[#8B9CFF]/15 text-[#F4F6FC]"
+                  : "border-white/10 bg-white/[0.02] text-[#929DB3] hover:text-white"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
 
         {/* Side-by-Side Comparison */}
@@ -390,6 +625,7 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           <FreelancerComparison
             candidates={comparedCandidates}
             onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+            onPreviewProfile={setPreviewFreelancer}
             onSelectSpecialist={openAppointModal}
           />
         )}
@@ -424,6 +660,7 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
                     setSearch("");
                     setSkillFilter("all");
                     setStatusFilter("all");
+                    setSuitabilityFilter("all");
                   }}
                 >
                   Reset Filters
@@ -561,20 +798,80 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
                 </div>
               </div>
 
-              {/* Bio */}
-              <div className="space-y-1.5">
+              {/* Project Suitability & Match Analysis */}
+              {previewFreelancer.matchEvaluation && (
+                <div className="rounded-xl border border-[#8B9CFF]/30 bg-[#8B9CFF]/[0.07] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#B4C0FF]">
+                      Project Suitability Analysis ({previewFreelancer.matchEvaluation.suitabilityVerdict})
+                    </p>
+                    <Badge variant="violet">
+                      {previewFreelancer.matchScore}% Overall Match
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-[#F4F6FC] leading-relaxed">
+                    {previewFreelancer.matchEvaluation.matchExplanation}
+                  </p>
+                  {previewFreelancer.matchEvaluation.matchHighlights.length > 0 && (
+                    <ul className="space-y-1 text-xs text-[#929DB3]">
+                      {previewFreelancer.matchEvaluation.matchHighlights.map((hl) => (
+                        <li key={hl} className="flex items-start gap-1.5">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                          <span>{hl}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Bio & Delivery Approach */}
+              <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
-                  Professional Bio &amp; Overview
+                  Professional Bio &amp; Delivery Approach
                 </p>
-                <p className="text-sm text-[#F4F6FC] leading-relaxed rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-                  {previewFreelancer.shortIntro}
-                </p>
+                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 space-y-2">
+                  <p className="text-sm text-[#F4F6FC] leading-relaxed">
+                    {previewFreelancer.shortIntro}
+                  </p>
+                  {previewFreelancer.deliveryApproach && (
+                    <p className="text-xs text-[#B4C0FF] border-t border-white/[0.06] pt-2">
+                      <strong>Brief Approach:</strong> {previewFreelancer.deliveryApproach}
+                    </p>
+                  )}
+                </div>
               </div>
+
+              {/* Tailored Pitch for Selected Project */}
+              {previewFreelancer.matchEvaluation?.tailoredPitch && (
+                <div className="rounded-xl border border-[#34D399]/35 bg-[#34D399]/[0.06] p-4 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#34D399]">
+                    Freelancer&apos;s Skill-Tailored Pitch for This Project
+                  </p>
+                  <p className="text-xs text-[#F4F6FC] leading-relaxed">
+                    {previewFreelancer.matchEvaluation.tailoredPitch.pitchSummary}
+                  </p>
+                  {previewFreelancer.matchEvaluation.tailoredPitch.proposedApproach.length > 0 && (
+                    <ul className="space-y-1 text-xs text-[#929DB3] pt-1">
+                      {previewFreelancer.matchEvaluation.tailoredPitch.proposedApproach.map(
+                        (step, idx) => (
+                          <li key={idx}>• {step}</li>
+                        )
+                      )}
+                    </ul>
+                  )}
+                  <p className="text-[11px] text-[#B4C0FF]">
+                    Phase 1 Focus:{" "}
+                    {previewFreelancer.matchEvaluation.tailoredPitch.firstMilestoneFocus} ·{" "}
+                    {previewFreelancer.matchEvaluation.tailoredPitch.estimatedTimeline}
+                  </p>
+                </div>
+              )}
 
               {/* Skills & Categories */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
-                  Skills &amp; Specializations
+                  Skills, Proficiencies &amp; Verticals
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {previewFreelancer.skillCategories?.map((c) => (
@@ -582,11 +879,23 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
                       {c}
                     </Badge>
                   ))}
-                  {previewFreelancer.skills.map((s) => (
-                    <Badge key={s} variant="secondary">
-                      {s}
+                  {previewFreelancer.domainIndustries?.map((ind) => (
+                    <Badge key={`ind-${ind}`} variant="success">
+                      {ind}
                     </Badge>
                   ))}
+                  {previewFreelancer.skills.map((s) => {
+                    const det = previewFreelancer.skillDetails?.find(
+                      (d) => d.name.toLowerCase() === s.toLowerCase()
+                    );
+                    return (
+                      <Badge key={s} variant="secondary">
+                        {s}
+                        {det?.level ? ` · ${det.level}` : ""}
+                        {det?.years ? ` (${det.years}y)` : ""}
+                      </Badge>
+                    );
+                  })}
                   {previewFreelancer.skills.length === 0 &&
                     (previewFreelancer.skillCategories?.length || 0) === 0 && (
                       <span className="text-xs text-[#929DB3]">
@@ -718,6 +1027,11 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
                         <p className="text-xs text-[#929DB3] leading-relaxed">
                           {proj.description}
                         </p>
+                        {proj.outcomeImpact && (
+                          <p className="text-xs font-medium text-[#34D399]">
+                            Outcome: {proj.outcomeImpact}
+                          </p>
+                        )}
                         {proj.technologies.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {proj.technologies.map((t) => (

@@ -71,22 +71,27 @@ function CommonLoginContent() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
-  const { supabaseConfigured, setAuthenticatedSession } = useUnifiedWorkspace();
+  const { authSession, supabaseConfigured, setAuthenticatedSession } = useUnifiedWorkspace();
   const { notify } = useMidnightToast();
 
   useEffect(() => {
     return warmRoutes(
       router,
-      [
-        "/client/dashboard",
-        "/freelancer/dashboard",
-        "/freelancer/onboarding",
-        "/admin/freelancers",
-        "/demo",
-      ],
-      { staggerMs: 60, maxConcurrent: 1 }
+      ["/client/dashboard", "/freelancer/dashboard"],
+      { staggerMs: 250, maxConcurrent: 1 }
     );
   }, [router]);
+
+  const navigateToDestination = (dest: string) => {
+    router.replace(dest);
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        if (window.location.pathname === "/login") {
+          window.location.assign(dest);
+        }
+      }, 1200);
+    }
+  };
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -100,63 +105,75 @@ function CommonLoginContent() {
 
   const onLoginSubmit = async (values: LoginFormValues) => {
     setAuthError(null);
-    const result = await supabaseSignIn(values.email, values.password);
-    if (result.error || !result.session) {
-      setAuthError(result.error || "Sign-in failed.");
-      return;
+    try {
+      const result = await supabaseSignIn(values.email, values.password);
+      if (result.error || !result.session) {
+        setAuthError(result.error || "Sign-in failed.");
+        return;
+      }
+
+      const dest = resolveDestinationForSession(result.session);
+      void setAuthenticatedSession(result.session);
+
+      notify({
+        title: `Signed in as ${
+          result.session.role === "admin"
+            ? "Administrator"
+            : result.session.role === "freelancer"
+              ? "Developer / Freelancer"
+              : "Client"
+        }`,
+        description: `Welcome back, ${result.session.displayName}. Redirecting to your workspace.`,
+        variant: "success",
+      });
+      navigateToDestination(dest);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Unable to sign in. Please try again."
+      );
     }
-
-    await setAuthenticatedSession(result.session);
-    const dest = resolveDestinationForSession(result.session);
-
-    notify({
-      title: `Signed in as ${
-        result.session.role === "admin"
-          ? "Administrator"
-          : result.session.role === "freelancer"
-            ? "Developer / Freelancer"
-            : "Client"
-      }`,
-      description: `Welcome back, ${result.session.displayName}. Redirecting to your workspace.`,
-      variant: "success",
-    });
-    router.push(dest);
   };
 
   const onRegisterSubmit = async (values: RegisterValues) => {
     setAuthError(null);
-    const result = await supabaseSignUp({
-      email: values.email,
-      password: values.password,
-      fullName: values.fullName,
-      role: selectedRole === "freelancer" ? "freelancer" : "client",
-      companyOrTitle: values.companyOrTitle,
-    });
-
-    if (result.error) {
-      setAuthError(result.error);
-      return;
-    }
-
-    if (result.needsEmailConfirmation) {
-      setNeedsConfirmation(true);
-      return;
-    }
-
-    if (result.session) {
-      setAuthenticatedSession(result.session);
-      notify({
-        title: `${isClient ? "Client" : "Developer / Freelancer"} account created`,
-        description:
-          result.session.role === "freelancer"
-            ? "Complete your freelancer onboarding profile to unlock the workspace."
-            : "Redirecting to your workspace.",
-        variant: "success",
+    try {
+      const result = await supabaseSignUp({
+        email: values.email,
+        password: values.password,
+        fullName: values.fullName,
+        role: selectedRole === "freelancer" ? "freelancer" : "client",
+        companyOrTitle: values.companyOrTitle,
       });
-      router.push(
-        result.session.role === "freelancer"
-          ? "/freelancer/onboarding"
-          : "/client/dashboard"
+
+      if (result.error) {
+        setAuthError(result.error);
+        return;
+      }
+
+      if (result.needsEmailConfirmation) {
+        setNeedsConfirmation(true);
+        return;
+      }
+
+      if (result.session) {
+        const dest =
+          result.session.role === "freelancer"
+            ? "/freelancer/onboarding"
+            : "/client/dashboard";
+        void setAuthenticatedSession(result.session);
+        notify({
+          title: `${isClient ? "Client" : "Developer / Freelancer"} account created`,
+          description:
+            result.session.role === "freelancer"
+              ? "Complete your freelancer onboarding profile to unlock the workspace."
+              : "Redirecting to your workspace.",
+          variant: "success",
+        });
+        navigateToDestination(dest);
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Registration failed. Please try again."
       );
     }
   };
@@ -185,6 +202,25 @@ function CommonLoginContent() {
               Sign in or create an account for Clients &amp; Developers
             </p>
           </div>
+
+          {authSession && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#34D399]/35 bg-[#34D399]/[0.08] px-4 py-3 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-[#F4F6FC] truncate">
+                  Signed in as {authSession.displayName}
+                </p>
+                <p className="text-[var(--br-muted)] truncate">{authSession.email}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => navigateToDestination(resolveDestinationForSession(authSession))}
+              >
+                <span>Open Dashboard</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
 
           {/* Login / Registration / Demo Mode Switcher */}
           <div

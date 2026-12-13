@@ -42,7 +42,41 @@ export const PROJECT_CATEGORIES = [
   "API & Infrastructure",
 ] as const;
 
+export const SKILL_PROFICIENCY_LEVELS = ["Expert", "Advanced", "Intermediate"] as const;
+
+export const AVAILABILITY_OPTIONS = [
+  "Available Now",
+  "Available in 1-2 Weeks",
+  "Limited Capacity",
+] as const;
+
+export const DOMAIN_INDUSTRIES = [
+  "B2B SaaS & Operations",
+  "FinTech & Financial Systems",
+  "Travel & Hospitality",
+  "E-Commerce & Retail",
+  "Healthcare & Life Sciences",
+  "AI & Workflow Automation",
+  "Media & Creative Tech",
+] as const;
+
+export const PREFERRED_PROJECT_TYPES = [
+  "Full-Stack End-to-End",
+  "MVP & Rapid Launch",
+  "Design System & UI Overhaul",
+  "Enterprise & Regulated",
+  "Interactive 3D & Motion",
+  "API & Data Architecture",
+] as const;
+
 export const SUPPORTED_CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"] as const;
+
+export const skillDetailSchema = z.object({
+  name: z.string().trim().min(1),
+  level: z.enum(SKILL_PROFICIENCY_LEVELS).default("Advanced"),
+  years: z.coerce.number().min(0).max(40).optional(),
+  isPrimary: z.boolean().optional().default(false),
+});
 
 const optionalUrlSchema = z
   .string()
@@ -84,6 +118,7 @@ export const projectExperienceSchema = z.object({
   role: z.string().trim().min(2, "Specify your role on this project").max(100),
   category: z.string().trim().min(2, "Select a project category").max(80),
   clientOrOrganization: z.string().trim().max(120).optional().default(""),
+  outcomeImpact: z.string().trim().max(240).optional().default(""),
   liveUrl: optionalUrlSchema.optional().default(""),
   repositoryUrl: optionalUrlSchema.optional().default(""),
   screenshots: z.array(projectScreenshotSchema).optional().default([]),
@@ -100,6 +135,12 @@ export const freelancerDraftSchema = z.object({
   currentRoleTitle: z.string().trim().max(120).optional().default(""),
   skills: z.array(z.string().trim().min(1)).default([]),
   skillCategories: z.array(z.string().trim().min(1)).default([]),
+  skillDetails: z.array(skillDetailSchema).optional().default([]),
+  availabilityStatus: z.enum(AVAILABILITY_OPTIONS).optional().default("Available Now"),
+  weeklyHours: z.coerce.number().int().min(5).max(70).optional().default(30),
+  preferredProjectTypes: z.array(z.string().trim().min(1)).optional().default([]),
+  domainIndustries: z.array(z.string().trim().min(1)).optional().default([]),
+  deliveryApproach: z.string().trim().max(600).optional().default(""),
   resumeUrl: z.string().optional(),
   resumePath: z.string().optional(),
   resumeFilename: z.string().optional(),
@@ -239,6 +280,13 @@ export function createEmptyOnboardingProfile(
     currentRoleTitle,
     skills: [],
     skillCategories: [],
+    skillDetails: [],
+    availabilityStatus: "Available Now",
+    weeklyHours: 30,
+    preferredProjectTypes: [],
+    domainIndustries: [],
+    deliveryApproach: "",
+    tailoredProjectPitches: {},
     otherLinks: [],
     projects: [],
     pricingType: "Hourly",

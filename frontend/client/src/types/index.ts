@@ -157,6 +157,84 @@ export interface ClarificationQuestion {
   suggestedOptions?: string[];
 }
 
+export type SkillProficiency = "Expert" | "Advanced" | "Intermediate";
+
+export interface FreelancerSkillDetail {
+  name: string;
+  level: SkillProficiency;
+  years?: number;
+  isPrimary?: boolean;
+}
+
+export interface FreelancerProjectPitch {
+  projectId: string;
+  pitchSummary: string;
+  highlightedSkills: string[];
+  relevantPortfolioIds: string[];
+  proposedApproach: string[];
+  estimatedTimeline: string;
+  firstMilestoneFocus: string;
+  submittedAt: string;
+}
+
+export interface ExtractedSkillDemand {
+  skill: string;
+  priority: "must_have" | "preferred";
+  category: string;
+  evidence: string;
+}
+
+export interface ProjectSkillAnalysis {
+  projectId: string;
+  mustHaveSkills: ExtractedSkillDemand[];
+  preferredSkills: ExtractedSkillDemand[];
+  targetDomains: string[];
+  targetIndustry: string;
+  complexityTier: "Focused" | "Multi-Module" | "Enterprise / Regulated";
+  recommendedMinYears: number;
+  complexityDrivers: string[];
+  suitabilitySummary: string;
+}
+
+export interface MatchDimensionScores {
+  skillFit: number;
+  domainAndPortfolioFit: number;
+  experienceFit: number;
+  readinessAndAvailability: number;
+}
+
+export interface MatchedSkillItem {
+  skill: string;
+  priority: "must_have" | "preferred";
+  source: "profile" | "portfolio" | "headline" | "pitch";
+  proficiency?: SkillProficiency;
+  years?: number;
+}
+
+export interface ProjectMatchEvaluation {
+  overallScore: number;
+  suitabilityVerdict:
+    | "Strong Specialist Match"
+    | "Good Skill Fit"
+    | "Partial Fit — Verify Gaps"
+    | "Generalist Candidate";
+  dimensions: MatchDimensionScores;
+  matchedSkills: MatchedSkillItem[];
+  missingSkills: { skill: string; priority: "must_have" | "preferred" }[];
+  bonusSkills: string[];
+  relevantPortfolioProjects: {
+    id: string;
+    title: string;
+    category: string;
+    matchedTechnologies: string[];
+    outcomeImpact?: string;
+  }[];
+  matchExplanation: string;
+  matchHighlights: string[];
+  isFreelancerTailored: boolean;
+  tailoredPitch?: FreelancerProjectPitch;
+}
+
 export interface FreelancerCandidate {
   id: string;
   name: string;
@@ -168,15 +246,23 @@ export interface FreelancerCandidate {
   timezone: string;
   skills: string[];
   skillCategories?: string[];
+  skillDetails?: FreelancerSkillDetail[];
   rating: number;
   ratingCount: number;
   completionRatio: number;
   projectsCompleted: number;
   shortIntro: string;
   availability: string;
+  availabilityStatus?: "Available Now" | "Available in 1-2 Weeks" | "Limited Capacity";
+  weeklyHours?: number;
+  preferredProjectTypes?: string[];
+  domainIndustries?: string[];
+  deliveryApproach?: string;
+  tailoredProjectPitches?: Record<string, FreelancerProjectPitch>;
   responseTime: string;
   matchScore: number;
   matchExplanation: string;
+  matchEvaluation?: ProjectMatchEvaluation;
   profileStatus?: FreelancerProfileStatus | "registered";
   yearsOfExperience?: number;
   currentRoleTitle?: string;
@@ -195,6 +281,8 @@ export interface FreelancerCandidate {
     proposedApproach: string[];
     estimatedTimeline: string;
     firstMilestoneFocus: string;
+    isFreelancerTailored?: boolean;
+    highlightedSkills?: string[];
   };
   invitationStatus:
     | "pending"
@@ -251,6 +339,29 @@ export interface AnnotationAIInterpretation {
   specialistEditedNote?: string;
 }
 
+export type ReviewMediaKind =
+  | "screenshot"
+  | "image"
+  | "preview-file"
+  | "pdf"
+  | "video"
+  | "website";
+
+export interface ReviewPdfPage {
+  pageNumber: number;
+  title: string;
+  subtitle?: string;
+  imageUrl?: string;
+  sections?: { heading: string; body: string }[];
+}
+
+export interface ReviewVideoChapter {
+  timestampSec: number;
+  label: string;
+  imageUrl: string;
+  caption?: string;
+}
+
 export interface VisualAnnotation {
   id: string;
   screenshotId: string;
@@ -258,15 +369,23 @@ export interface VisualAnnotation {
   milestoneId: string;
   indexNumber: number;
   shape: AnnotationShape;
-  /** Percentages 0-100 relative to image canvas */
+  /** Percentages 0-100 relative to media canvas */
   x: number;
   y: number;
   width?: number;
   height?: number;
+  /** Optional media-specific anchors for video, PDF, and website annotations */
+  timestampSec?: number;
+  pageNumber?: number;
+  websiteUrl?: string;
+  websiteViewport?: "desktop" | "tablet" | "mobile";
+  scrollX?: number;
+  scrollY?: number;
   authorName: string;
   authorRole: "Client" | "Specialist";
   comment: string;
   createdAt: string;
+  updatedAt?: string;
   status: AnnotationStatus;
   aiInterpretation?: AnnotationAIInterpretation;
 }
@@ -278,8 +397,14 @@ export interface ReviewScreenshot {
   title: string;
   version: string;
   imageUrl: string;
+  /** Optional video/PDF media source URL or data URL */
+  mediaUrl?: string;
   livePreviewUrl?: string;
-  kind?: "screenshot" | "image" | "preview-file";
+  kind?: ReviewMediaKind;
+  durationSec?: number;
+  pageCount?: number;
+  pdfPages?: ReviewPdfPage[];
+  videoChapters?: ReviewVideoChapter[];
   uploadedBy: string;
   uploadedAt: string;
   viewport: string;
@@ -459,6 +584,7 @@ export interface FreelancerProjectExperience {
   role: string;
   category: string;
   clientOrOrganization?: string;
+  outcomeImpact?: string;
   liveUrl?: string;
   repositoryUrl?: string;
   screenshots: FreelancerProjectScreenshot[];
@@ -476,6 +602,13 @@ export interface FreelancerOnboardingProfile {
   currentRoleTitle?: string;
   skills: string[];
   skillCategories: string[];
+  skillDetails?: FreelancerSkillDetail[];
+  availabilityStatus?: "Available Now" | "Available in 1-2 Weeks" | "Limited Capacity";
+  weeklyHours?: number;
+  preferredProjectTypes?: string[];
+  domainIndustries?: string[];
+  deliveryApproach?: string;
+  tailoredProjectPitches?: Record<string, FreelancerProjectPitch>;
   resumeUrl?: string;
   resumePath?: string;
   resumeFilename?: string;

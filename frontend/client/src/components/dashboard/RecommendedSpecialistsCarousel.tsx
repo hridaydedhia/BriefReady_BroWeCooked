@@ -1,19 +1,27 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
-import { FreelancerCandidate } from "@/types";
+import { ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from "lucide-react";
+import { FreelancerCandidate, Project } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { evaluateAndRankFreelancersForProject } from "@/services/matchingEngine";
 import { cn, getInitials } from "@/lib/utils";
 
 export function RecommendedSpecialistsCarousel({
   freelancers,
+  activeProject,
 }: {
   freelancers: FreelancerCandidate[];
+  activeProject?: Project;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const rankedFreelancers = useMemo(
+    () => evaluateAndRankFreelancersForProject(freelancers, activeProject).candidates,
+    [freelancers, activeProject]
+  );
 
   const scrollBy = (dir: number) => {
     scrollRef.current?.scrollBy({ left: dir * 270, behavior: "smooth" });
@@ -23,7 +31,9 @@ export function RecommendedSpecialistsCarousel({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-xs text-[var(--br-muted)]">
-          All registered freelancers ({freelancers.length})
+          {activeProject
+            ? `Ranked for "${activeProject.title}" (${rankedFreelancers.length} specialists)`
+            : `All registered freelancers (${rankedFreelancers.length})`}
         </span>
         <div className="flex items-center gap-1.5">
           <Button
@@ -65,15 +75,18 @@ export function RecommendedSpecialistsCarousel({
           ref={scrollRef}
           className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory"
         >
-        {freelancers.map((f) => (
+        {rankedFreelancers.map((f) => {
+          const matchedTop =
+            f.matchEvaluation?.matchedSkills.slice(0, 2).map((m) => m.skill) || [];
+          return (
           <Link
             key={f.id}
-            href="/freelancers"
+            href={activeProject ? `/projects/${activeProject.id}/matching` : "/freelancers"}
             style={{
               borderColor: "var(--br-border)",
               backgroundColor: "var(--br-surface)",
             }}
-            className="snap-start shrink-0 w-[245px] rounded-2xl border p-3.5 transition-all hover:border-[var(--br-accent)] space-y-2.5"
+            className="snap-start shrink-0 w-[260px] rounded-2xl border p-3.5 transition-all hover:border-[var(--br-accent)] space-y-2.5"
           >
             <div className="flex items-center gap-2.5">
               <div
@@ -89,22 +102,39 @@ export function RecommendedSpecialistsCarousel({
                   {f.name}
                 </p>
                 <p className="truncate text-[11px] text-[var(--br-muted)]">
-                  {f.skills.length > 0 ? f.skills.slice(0, 2).join(" · ") : f.title}
+                  {matchedTop.length > 0
+                    ? `Matches: ${matchedTop.join(" · ")}`
+                    : f.skills.length > 0
+                      ? f.skills.slice(0, 2).join(" · ")
+                      : f.title}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between gap-1 text-[11px]">
               <Badge variant="violet" className="px-2 py-0 text-[10px]">
+                <Sparkles className="h-2.5 w-2.5 mr-1" />
                 {f.matchScore}% Fit
               </Badge>
-              <Badge
-                variant={f.profileStatus === "approved" ? "success" : "secondary"}
-                className="px-2 py-0 text-[10px]"
-              >
-                {f.profileStatus === "approved" ? "Verified" : "Registered"}
-              </Badge>
+              {f.matchEvaluation?.isFreelancerTailored ? (
+                <Badge variant="success" className="px-2 py-0 text-[10px]">
+                  Tailored Pitch
+                </Badge>
+              ) : (
+                <Badge
+                  variant={f.profileStatus === "approved" ? "success" : "secondary"}
+                  className="px-2 py-0 text-[10px]"
+                >
+                  {f.profileStatus === "approved" ? "Verified" : "Registered"}
+                </Badge>
+              )}
             </div>
+
+            {f.matchEvaluation && (
+              <p className="line-clamp-2 text-[10px] text-[var(--br-muted)] leading-snug">
+                {f.matchExplanation}
+              </p>
+            )}
 
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-[var(--br-muted)] truncate">
@@ -113,11 +143,12 @@ export function RecommendedSpecialistsCarousel({
                   : `${f.yearsOfExperience ?? 0} yrs exp`}
               </span>
               <span className="inline-flex items-center gap-0.5 text-[var(--br-accent)] shrink-0">
-                Inspect &amp; Appoint <ArrowUpRight className="h-3 w-3" />
+                Compare &amp; Appoint <ArrowUpRight className="h-3 w-3" />
               </span>
             </div>
           </Link>
-        ))}
+        );
+        })}
         </div>
       )}
     </div>

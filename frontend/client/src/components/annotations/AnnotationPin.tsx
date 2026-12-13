@@ -47,7 +47,7 @@ export function AnnotationPin({
             : "hover:ring-2 hover:ring-white/40 z-10"
         )}
       >
-        <span className="absolute -left-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#080D1A] border border-current text-[11px] font-bold shadow-lg">
+        <span className="absolute -left-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#080D1A] border border-current text-[11px] font-bold shadow-lg tabular-nums">
           {annotation.indexNumber}
         </span>
       </button>
@@ -67,7 +67,7 @@ export function AnnotationPin({
         top: `${annotation.y}%`,
       }}
       className={cn(
-        "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold shadow-[0_6px_18px_rgba(2,6,23,0.7)] backdrop-blur-md transition-transform focus:outline-none",
+        "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold shadow-[0_6px_18px_rgba(2,6,23,0.7)] backdrop-blur-md transition-transform focus:outline-none tabular-nums",
         colorRing,
         selected ? "scale-125 ring-4 ring-[#8B9CFF]/45 z-20" : "hover:scale-110 z-10"
       )}

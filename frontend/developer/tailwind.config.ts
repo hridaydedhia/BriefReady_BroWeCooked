@@ -77,6 +77,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "-apple-system", "sans-serif"],
+        handwriting: ["var(--font-caveat)", "Caveat", "cursive"],
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {

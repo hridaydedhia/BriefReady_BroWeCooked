@@ -19,6 +19,7 @@ interface DeliverablesChecklistSectionProps {
   projectId: string;
   items: DeliverableChecklistItem[];
   clarificationsHref?: string;
+  onConfirmSuggested?: (checklistItemId: string) => void;
 }
 
 const STATUS_META: Record<
@@ -58,6 +59,7 @@ export function DeliverablesChecklistSection({
   projectId,
   items,
   clarificationsHref,
+  onConfirmSuggested,
 }: DeliverablesChecklistSectionProps) {
   const confirmed = items.filter((i) => i.status === "confirmed");
   const needsConfirmation = items.filter((i) => i.status === "needs_confirmation");
@@ -123,6 +125,11 @@ export function DeliverablesChecklistSection({
                           <span>{meta.label}</span>
                         </Badge>
                         <Badge variant="secondary">{item.category}</Badge>
+                        {item.relatedRequirementTitle && (
+                          <Badge variant="secondary" className="text-[10px] opacity-80">
+                            Traced to: {item.relatedRequirementTitle}
+                          </Badge>
+                        )}
                         {item.requiresClarification && item.status === "confirmed" && (
                           <Badge variant="warning">Details to clarify</Badge>
                         )}
@@ -135,14 +142,28 @@ export function DeliverablesChecklistSection({
                       </p>
                     </div>
 
-                    {(item.status === "needs_confirmation" || item.requiresClarification) && (
-                      <Button asChild variant="glass" size="sm" className="shrink-0">
-                        <Link href={qaLink}>
-                          <CircleHelp className="h-3.5 w-3.5 text-[#FBBF24]" />
-                          <span>Clarify</span>
-                        </Link>
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {item.status === "suggested" && onConfirmSuggested && (
+                        <Button
+                          type="button"
+                          variant="glass"
+                          size="sm"
+                          onClick={() => onConfirmSuggested(item.id)}
+                          className="border-[#34D399]/35 text-[#34D399] hover:bg-[#34D399]/10"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Confirm into Scope</span>
+                        </Button>
+                      )}
+                      {(item.status === "needs_confirmation" || item.requiresClarification) && (
+                        <Button asChild variant="glass" size="sm">
+                          <Link href={qaLink}>
+                            <CircleHelp className="h-3.5 w-3.5 text-[#FBBF24]" />
+                            <span>Clarify</span>
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   {item.supportingQuote && (

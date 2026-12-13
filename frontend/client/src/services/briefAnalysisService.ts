@@ -11,7 +11,8 @@ export interface BriefAnalysisOutput {
   clarifications: ClarificationQuestion[];
   deliverablesChecklist: DeliverableChecklistItem[];
   clarityScore: number;
-  isMockedAi: true;
+  isMockedAi: boolean;
+  engine?: "gemini" | "nlp-engine";
 }
 
 interface TextSpan {
@@ -21,7 +22,7 @@ interface TextSpan {
 }
 
 const SPECIFIC_FEATURE_REGEX =
-  /\b(website|web\s*app|app|portal|platform|store|shop|ecommerce|dashboard|landing\s*page|booking|bookings|reserve|reservation|waitlist|queue|meeting|meetings|consult|consultation|appointment|calendar|schedule|navigat|search|filter|checkout|payment|cart|chat|message|messaging|upload|portfolio|gallery|blog|map|3d|animation|form|enquiry|inquiry|crm|analytics|report|notification|profile|account|login|sign\s*in)\b/i;
+  /\b(website|web\s*app|app|portal|platform|store|shop|ecommerce|dashboard|landing\s*page|booking|bookings|reserve|reservation|waitlist|queue|meeting|meetings|consult|consultation|appointment|calendar|schedule|navigat|search|filter|checkout|payment|cart|chat|message|messaging|upload|portfolio|gallery|blog|map|maps|gps|track(?:ing)?|3d|animation|form|enquiry|inquiry|crm|analytics|report|reports|notification|notifications|reminder|reminders|sms|push|profile|account|login|sign\s*in|ai|copilot|assistant|chatbot|automation|slack|notion|stripe|tipping|badge|badges|background\s*check|telehealth|insurance|marketplace|csv|pdf)\b/i;
 
 const GENERIC_FILLER_BRIEF_REGEX =
   /^(make|build|create|design)\s+(me\s+)?(a|an)?\s*(nice|cool|good|great|awesome|modern|simple)?\s*(site|website|app|something|thing|page)\.?$/i;
@@ -107,6 +108,18 @@ function detectCoreSiteTitle(cleaned: string): string {
   if (/\btravel\b/.test(lower) && /\b(website|site|web)\b/.test(lower)) {
     return "Travel company website";
   }
+  if (/\b(clinic|patient|telehealth|medical|healthcare)\b/.test(lower)) {
+    return "Patient intake & telehealth portal";
+  }
+  if (/\b(treasury|fintech|cashflow|ledger|invoicing)\b/.test(lower)) {
+    return "Financial & treasury platform";
+  }
+  if (/\b(marketplace|two-sided|buyers and sellers|local chefs|dog walker)\b/.test(lower)) {
+    return /\bmobile\s*app\b/.test(lower) ? "On-demand service mobile app" : "Service marketplace platform";
+  }
+  if (/\b(ai|copilot|assistant|chatbot)\b/.test(lower) && /\b(hr|onboarding|workflow|support|team|slack|notion)\b/.test(lower)) {
+    return "AI workflow & assistant platform";
+  }
   if (/\b(shop|store|ecommerce|e-commerce)\b/.test(lower)) {
     return "Online store website";
   }
@@ -126,6 +139,38 @@ function detectCoreSiteTitle(cleaned: string): string {
     return "Web application";
   }
   return "Custom website";
+}
+
+function addUniqueRequirement(
+  requirements: BriefRequirement[],
+  req: BriefRequirement
+): boolean {
+  const titleKey = req.title.trim().toLowerCase();
+  if (
+    requirements.some(
+      (r) => r.id === req.id || r.title.trim().toLowerCase() === titleKey
+    )
+  ) {
+    return false;
+  }
+  requirements.push(req);
+  return true;
+}
+
+function addUniqueClarification(
+  clarifications: ClarificationQuestion[],
+  item: ClarificationQuestion
+): boolean {
+  const qKey = item.question.trim().toLowerCase();
+  if (
+    clarifications.some(
+      (c) => c.id === item.id || c.question.trim().toLowerCase() === qKey
+    )
+  ) {
+    return false;
+  }
+  clarifications.push(item);
+  return true;
 }
 
 function addDaysIso(days: number): string {
@@ -753,7 +798,304 @@ export function runMockBriefAnalysis(
       });
     }
 
-    // 12. Technical preferences only if the client explicitly provided technical constraints
+    // 12. Live Location / GPS / Maps
+    const gpsQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(gps|live\s+track(?:ing)?|map|maps|route\s+track|geofenc|location\s+shar)\b/i
+    );
+    if (gpsQuote) {
+      const reqId = `req-${projectId}-c-location`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: "Location tracking & map views",
+        description: "Location or live route tracking capability requested in your brief.",
+        category: "confirmed",
+        supportingQuote: gpsQuote,
+        domainTag: "Core Feature",
+      });
+      if (!/\b(check-?in|background\s+gps|real-?time\s+gps|mapbox|google\s+maps)\b/i.test(lower)) {
+        addUniqueClarification(clarifications, {
+          id: `clar-${projectId}-location`,
+          projectId,
+          requirementId: reqId,
+          question: "How should location tracking work for users?",
+          rationale:
+            "Continuous live GPS tracking vs. simple check-in pins require very different battery, privacy, and map work.",
+          priority: "high",
+          sourceCategory: "unclear",
+          suggestedOptions: [
+            "Live map tracking while a session or delivery is active",
+            "Simple start/end check-in locations only",
+            "Static map showing nearby services or coverage areas",
+          ],
+        });
+      }
+    }
+
+    // 13. Payments, Tipping, Subscriptions & Payouts (excluding vague quality-payment phrasing)
+    const payQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(stripe|paypal|checkout|billing|subscription|subscriptions|tip|tipping|invoic(?:e|ing)|payout|payouts|wallet|commission|accept\s+payments?|online\s+payments?|pay\s+online)\b/i
+    );
+    if (payQuote && !/\b(as per quality|based on quality|depends on quality)\b/i.test(payQuote)) {
+      const reqId = `req-${projectId}-c-payments`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: "Payments, tipping & billing flow",
+        description: "In-app payments, tipping, or subscription billing requested in your brief.",
+        category: "confirmed",
+        supportingQuote: payQuote,
+        domainTag: "Payments",
+      });
+      if (!/\b(stripe|paypal|apple\s*pay|payout\s+schedule|commission\s+rate)\b/i.test(lower)) {
+        addUniqueClarification(clarifications, {
+          id: `clar-${projectId}-payments`,
+          projectId,
+          requirementId: reqId,
+          question: "How should payments and payouts work?",
+          rationale:
+            "Clarifying payment methods, tipping, and whether providers receive automatic payouts prevents billing rework.",
+          priority: "high",
+          sourceCategory: "unclear",
+          suggestedOptions: [
+            "Card & Apple/Google Pay checkout with Stripe",
+            "One-time bookings plus optional tipping & provider payouts",
+            "Monthly or annual subscription plans",
+          ],
+        });
+      }
+    }
+
+    // 14. Trust Verification, Background Checks & Badges
+    const trustQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(background\s*check|verif(?:y|ied|ication)\s+badge|badges|kyc|identity\s+check|trust\s+badge|reviews?\s+and\s+ratings?)\b/i
+    );
+    if (trustQuote) {
+      const reqId = `req-${projectId}-c-trust`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: "Verification badges & trust checks",
+        description: "Provider or user verification and trust badges requested in your brief.",
+        category: "confirmed",
+        supportingQuote: trustQuote,
+        domainTag: "Trust & Safety",
+      });
+      if (!/\b(checkr|persona|stripe\s+identity|manual\s+review)\b/i.test(lower)) {
+        addUniqueClarification(clarifications, {
+          id: `clar-${projectId}-trust`,
+          projectId,
+          requirementId: reqId,
+          question: "How should verification and background badges be approved?",
+          rationale:
+            "Determines whether your team reviews uploaded documents manually or connects an automated screening service.",
+          priority: "medium",
+          sourceCategory: "unclear",
+          suggestedOptions: [
+            "Providers upload documents and our team approves badges manually",
+            "Integrate an automated background check or ID provider",
+            "Display verified status imported from an existing system",
+          ],
+        });
+      }
+    }
+
+    // 15. Notifications, SMS Reminders & Messaging
+    const notifQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(sms|text\s+reminder|push\s+notification|notifications?|reminders?|in-?app\s+chat|direct\s+messag(?:e|ing))\b/i
+    );
+    if (notifQuote) {
+      const reqId = `req-${projectId}-c-notifications`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: /\b(chat|messag)\b/i.test(notifQuote)
+          ? "In-app messaging & alerts"
+          : "Automated notifications & reminders",
+        description: "Timely reminders, alerts, or direct communication requested in your brief.",
+        category: "confirmed",
+        supportingQuote: notifQuote,
+        domainTag: "Communication",
+      });
+    }
+
+    // 16. File / Document / Insurance Uploads & Intake
+    const uploadQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(upload|uploads|insurance\s+card|intake\s+form|attach\s+files?|csv\s+import|document\s+upload)\b/i
+    );
+    if (uploadQuote) {
+      addUniqueRequirement(requirements, {
+        id: `req-${projectId}-c-uploads`,
+        title: "File uploads & structured intake",
+        description: "Users can upload documents, photos, or data files directly inside the flow.",
+        category: "confirmed",
+        supportingQuote: uploadQuote,
+        domainTag: "Data & Files",
+      });
+    }
+
+    // 17. AI Copilot / Assistant / Knowledge Workflows
+    const aiQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(ai[- ]powered|ai\s+assistant|copilot|chatbot|automated\s+summaries|summarize|knowledge\s+base|smart\s+assistant)\b/i
+    );
+    if (aiQuote) {
+      const reqId = `req-${projectId}-c-ai`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: "AI assistant & automated guidance",
+        description: "AI-driven answers, drafting, or workflow automation requested in your brief.",
+        category: "confirmed",
+        supportingQuote: aiQuote,
+        domainTag: "AI Features",
+      });
+      if (clarifications.length < 6) {
+        addUniqueClarification(clarifications, {
+          id: `clar-${projectId}-ai`,
+          projectId,
+          requirementId: reqId,
+          question: "What information should the AI use, and when should a human review?",
+          rationale:
+            "Defines data sources, privacy boundaries, and whether AI suggestions need approval before reaching users.",
+          priority: "high",
+          sourceCategory: "missing",
+          suggestedOptions: [
+            "Answer only from our approved company docs and FAQs",
+            "Draft recommendations that our team reviews before sending",
+            "Fully automated answers with clear source links",
+          ],
+        });
+      }
+    }
+
+    // 18. External Tool Integrations (Slack, Notion, Calendar, CRM, etc.)
+    const integrationQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(slack|notion|hubspot|salesforce|google\s+calendar|outlook|zapier|webhooks?|crm\s+integration)\b/i
+    );
+    if (integrationQuote) {
+      const namedTools = ["Slack", "Notion", "HubSpot", "Salesforce", "Google Calendar", "Outlook", "Zapier"]
+        .filter((t) => new RegExp(`\\b${t}\\b`, "i").test(cleaned));
+      const toolTitle =
+        namedTools.length > 0
+          ? `${namedTools.join(" & ")} integration`
+          : "Third-party tool integrations";
+      const reqId = `req-${projectId}-c-integrations`;
+      addUniqueRequirement(requirements, {
+        id: reqId,
+        title: toolTitle,
+        description: "Connect your product with external team tools mentioned in the brief.",
+        category: "confirmed",
+        supportingQuote: integrationQuote,
+        domainTag: "Integrations",
+      });
+      if (clarifications.length < 6) {
+        addUniqueClarification(clarifications, {
+          id: `clar-${projectId}-integrations`,
+          projectId,
+          requirementId: reqId,
+          question: `What should happen inside ${namedTools.join(" / ") || "your connected tools"}?`,
+          rationale:
+            "Clarifying one-way notifications vs. two-way syncing keeps integration scope clear and predictable.",
+          priority: "medium",
+          sourceCategory: "unclear",
+          suggestedOptions: [
+            "Send alerts or summaries into the tool automatically",
+            "Pull docs/records from the tool into our app",
+            "Full two-way sync between both tools",
+          ],
+        });
+      }
+    }
+
+    // 19. Analytics, Charts & CSV/PDF Exports
+    const analyticsQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(analytics|cashflow\s+projection|projection\s+chart|csv\s+(?:audit\s+)?export|pdf\s+(?:executive\s+)?summar|weekly\s+(?:automated\s+)?reports?|kpi\s+dashboard|metrics)\b/i
+    );
+    if (analyticsQuote) {
+      addUniqueRequirement(requirements, {
+        id: `req-${projectId}-c-analytics`,
+        title: "Analytics views & downloadable reports",
+        description: "Interactive charts, metrics, or exportable CSV/PDF reports requested in your brief.",
+        category: "confirmed",
+        supportingQuote: analyticsQuote,
+        domainTag: "Reporting",
+      });
+    }
+
+    // 20. Urgent Safety / Emergency Information
+    const safetyQuote = findExactQuote(
+      cleaned,
+      spans,
+      /\b(emergency|vet\s+emergency|sos|urgent\s+help|safety\s+info)\b/i
+    );
+    if (safetyQuote) {
+      addUniqueRequirement(requirements, {
+        id: `req-${projectId}-c-safety`,
+        title: "Emergency & safety quick-access info",
+        description: "Dedicated urgent contact or safety details accessible during active use.",
+        category: "confirmed",
+        supportingQuote: safetyQuote,
+        domainTag: "Trust & Safety",
+      });
+    }
+
+    // 21. Generic Uncovered Clause Extractor for bespoke natural-language requests
+    const alreadyQuoted = requirements
+      .map((r) => (r.supportingQuote || "").toLowerCase())
+      .filter(Boolean);
+    let genericCount = 0;
+    for (const span of spans) {
+      if (genericCount >= 3 || requirements.length >= 12) break;
+      const spanLower = span.text.toLowerCase();
+      if (
+        span.text.length < 18 ||
+        span.text.length > 160 ||
+        /\b(as per quality|based on quality|depends on quality)\b/i.test(spanLower)
+      ) {
+        continue;
+      }
+      const overlapsExisting = alreadyQuoted.some(
+        (q) => q.includes(spanLower) || spanLower.includes(q)
+      );
+      if (overlapsExisting) continue;
+      if (
+        /\b(need|want|must|should|allow|let|include|support|with|enable|feature|users|customers|patients|walkers|team|admin)\b/i.test(
+          spanLower
+        )
+      ) {
+        const cleanClause = span.text.replace(/^(and|also|plus)\s+/i, "").trim();
+        const shortTitle =
+          cleanClause.length > 56
+            ? `${cleanClause.slice(0, 53).trim()}...`
+            : cleanClause;
+        if (
+          addUniqueRequirement(requirements, {
+            id: `req-${projectId}-c-clause-${genericCount + 1}`,
+            title: shortTitle.charAt(0).toUpperCase() + shortTitle.slice(1),
+            description: "Explicit requirement captured from your project description.",
+            category: "confirmed",
+            supportingQuote: span.text,
+            domainTag: "Brief Requirement",
+          })
+        ) {
+          alreadyQuoted.push(spanLower);
+          genericCount += 1;
+        }
+      }
+    }
+
+    // 22. Technical preferences only if the client explicitly provided technical constraints
     technicalConstraints.forEach((constraint, idx) => {
       const trimmed = constraint.trim();
       if (!trimmed) return;
@@ -801,7 +1143,148 @@ export function runMockBriefAnalysis(
     clarifications,
     deliverablesChecklist,
     clarityScore,
-    isMockedAi: true,
+    isMockedAi: false,
+    engine: "nlp-engine",
+  };
+}
+
+export interface ExternalAiBriefPayload {
+  requirements?: {
+    title: string;
+    description: string;
+    category: "confirmed" | "unclear" | "missing";
+    supportingQuote?: string;
+    clarificationNote?: string;
+    aiSuggestion?: string;
+    domainTag?: string;
+  }[];
+  clarifications?: {
+    question: string;
+    rationale: string;
+    priority: "high" | "medium" | "low";
+    sourceCategory: "unclear" | "missing";
+    suggestedOptions?: string[];
+    relatedRequirementTitle?: string;
+  }[];
+}
+
+/**
+ * Grounds external AI brief-analysis output against the verbatim `originalBrief`
+ * so zero ungrounded quotes or fabricated commitments can slip into Confirmed scope.
+ */
+export function groundExternalBriefAnalysis(
+  projectId: string,
+  originalBrief: string,
+  aiPayload: ExternalAiBriefPayload,
+  deliverables: string[] = [],
+  technicalConstraints: string[] = []
+): BriefAnalysisOutput {
+  const baseline = runMockBriefAnalysis(
+    projectId,
+    originalBrief,
+    deliverables,
+    technicalConstraints
+  );
+
+  const cleaned = originalBrief.trim();
+  if (!cleaned) return baseline;
+  const lowerBrief = cleaned.toLowerCase();
+
+  const groundedRequirements: BriefRequirement[] = [];
+  const rawReqs = Array.isArray(aiPayload.requirements) ? aiPayload.requirements : [];
+
+  rawReqs.forEach((raw, idx) => {
+    const title = String(raw.title || "").trim();
+    const description = String(raw.description || "").trim();
+    if (!title || !description) return;
+
+    let category = raw.category;
+    let supportingQuote = raw.supportingQuote?.trim();
+
+    if (supportingQuote) {
+      const matchIdx = lowerBrief.indexOf(supportingQuote.toLowerCase());
+      if (matchIdx >= 0) {
+        // Restore exact verbatim slice from originalBrief
+        supportingQuote = cleaned.slice(matchIdx, matchIdx + supportingQuote.length);
+      } else {
+        supportingQuote = undefined;
+      }
+    }
+
+    // Enforce strict traceability: no verbatim quote -> cannot be "confirmed"
+    if (category === "confirmed" && !supportingQuote) {
+      category = "unclear";
+    }
+
+    addUniqueRequirement(groundedRequirements, {
+      id: `req-${projectId}-ai-${idx + 1}`,
+      title,
+      description,
+      category,
+      supportingQuote,
+      clarificationNote: raw.clarificationNote?.trim(),
+      aiSuggestion: raw.aiSuggestion?.trim(),
+      domainTag: raw.domainTag?.trim() || "Project Scope",
+    });
+  });
+
+  // Ensure baseline confirmed items aren't lost
+  for (const baseReq of baseline.requirements) {
+    addUniqueRequirement(groundedRequirements, baseReq);
+  }
+
+  const groundedClarifications: ClarificationQuestion[] = [];
+  const rawClars = Array.isArray(aiPayload.clarifications) ? aiPayload.clarifications : [];
+  rawClars.forEach((raw, idx) => {
+    const question = String(raw.question || "").trim();
+    const rationale = String(raw.rationale || "").trim();
+    if (!question || !rationale) return;
+
+    const linkedReq = groundedRequirements.find(
+      (r) =>
+        raw.relatedRequirementTitle &&
+        r.title.toLowerCase().includes(raw.relatedRequirementTitle.toLowerCase())
+    );
+
+    addUniqueClarification(groundedClarifications, {
+      id: `clar-${projectId}-ai-${idx + 1}`,
+      projectId,
+      requirementId: linkedReq?.id,
+      question,
+      rationale,
+      priority: raw.priority || "medium",
+      sourceCategory: raw.sourceCategory || "missing",
+      suggestedOptions: Array.isArray(raw.suggestedOptions)
+        ? raw.suggestedOptions.map(String).filter(Boolean).slice(0, 3)
+        : undefined,
+    });
+  });
+
+  for (const baseClar of baseline.clarifications) {
+    if (groundedClarifications.length >= 7) break;
+    addUniqueClarification(groundedClarifications, baseClar);
+  }
+
+  const priorityWeight = { high: 0, medium: 1, low: 2 };
+  groundedClarifications.sort(
+    (a, b) => priorityWeight[a.priority] - priorityWeight[b.priority]
+  );
+
+  const deliverablesChecklist = deriveDeliverablesChecklist({
+    projectId,
+    originalBrief: cleaned,
+    requirements: groundedRequirements,
+    clarifications: groundedClarifications,
+    expectedDeliverables: deliverables,
+  });
+
+  return {
+    requirements: groundedRequirements,
+    clarifications: groundedClarifications,
+    deliverablesChecklist,
+    clarityScore: calculateClarityScore(groundedRequirements, groundedClarifications),
+    isMockedAi: false,
+    engine: "gemini",
   };
 }
 

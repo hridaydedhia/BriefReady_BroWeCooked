@@ -13,11 +13,13 @@ interface AIInterpretationCardProps {
     action: "accepted" | "edited" | "rejected",
     editedSummary?: string
   ) => void;
+  readOnly?: boolean;
 }
 
 export function AIInterpretationCard({
   interpretation,
   onSpecialistAction,
+  readOnly = false,
 }: AIInterpretationCardProps) {
   const [editing, setEditing] = useState(false);
   const [draftSummary, setDraftSummary] = useState(interpretation.summary);
@@ -34,16 +36,16 @@ export function AIInterpretationCard({
     );
 
   return (
-    <div className="rounded-xl border border-[#A78BFA]/30 bg-[#A78BFA]/[0.07] p-3.5 space-y-2.5">
+    <div className="rounded-lg border border-[#49A8CF]/30 bg-[#49A8CF]/[0.06] p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C4B5FD]">
-          <Sparkles className="h-3 w-3" />
+          <Sparkles className="h-3 w-3 text-[#A78BFA]" />
           <span>AI Interpretation Suggestion</span>
         </span>
         {reviewBadge}
       </div>
 
-      {editing ? (
+      {editing && !readOnly ? (
         <div className="space-y-2">
           <Textarea
             value={draftSummary}
@@ -74,14 +76,14 @@ export function AIInterpretationCard({
         </div>
       ) : (
         <div className="space-y-1.5 text-xs">
-          <p className="text-[#F4F6FC] font-medium leading-relaxed">
+          <p className="text-[var(--br-text)] font-medium leading-relaxed">
             {interpretation.summary}
           </p>
-          <p className="text-[#929DB3] leading-relaxed">
-            <span className="text-[#B4C0FF] font-medium">Proposed Action: </span>
-            {interpretation.proposedAction}
+          <p className="text-[var(--br-text-secondary)] leading-relaxed">
+            <span className="text-[var(--br-accent)] font-medium">Proposed Action: </span>
+            {interpretation.specialistEditedNote || interpretation.proposedAction}
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-[#929DB3]">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-[var(--br-muted)]">
             <span>Target: {interpretation.affectedComponent}</span>
             <span>·</span>
             <span>Impact: {interpretation.impactLevel}</span>
@@ -89,44 +91,47 @@ export function AIInterpretationCard({
         </div>
       )}
 
-      {/* Specialist Human-in-the-loop Preview Controls */}
       {!editing && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5">
-          <span className="text-[10px] text-[#929DB3]">
-            Specialist Review Gate:
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--br-border)] pt-2.5">
+          <span className="text-[10px] text-[var(--br-muted)]">
+            {readOnly
+              ? "Specialist review gate — actioned in Developer Portal"
+              : "Specialist Review Gate:"}
           </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setEditing(true)}
-              className="h-7 px-2 text-[11px]"
-            >
-              <Edit3 className="h-3 w-3" />
-              <span>Edit</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => onSpecialistAction("rejected")}
-              className="h-7 px-2 text-[11px] text-[#FB7185] hover:text-[#FB7185]"
-            >
-              <XCircle className="h-3 w-3" />
-              <span>Reject</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="success"
-              onClick={() => onSpecialistAction("accepted")}
-              className="h-7 px-2.5 text-[11px]"
-            >
-              <CheckCircle2 className="h-3 w-3" />
-              <span>Accept</span>
-            </Button>
-          </div>
+          {!readOnly && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setEditing(true)}
+                className="h-7 px-2 text-[11px]"
+              >
+                <Edit3 className="h-3 w-3" />
+                <span>Edit</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => onSpecialistAction("rejected")}
+                className="h-7 px-2 text-[11px] text-[#FB7185] hover:text-[#FDA4AF]"
+              >
+                <XCircle className="h-3 w-3" />
+                <span>Reject</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="success"
+                onClick={() => onSpecialistAction("accepted")}
+                className="h-7 px-2.5 text-[11px]"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                <span>Accept</span>
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

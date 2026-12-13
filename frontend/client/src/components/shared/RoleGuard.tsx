@@ -68,10 +68,13 @@ export function RoleGuard({
         verifiedStatusCache.set(authSession.userId, profile.status);
         setLiveStatus(profile.status);
         if (authSession.freelancerStatus !== profile.status) {
-          setAuthenticatedSession({
-            ...authSession,
-            freelancerStatus: profile.status,
-          });
+          void setAuthenticatedSession(
+            {
+              ...authSession,
+              freelancerStatus: profile.status,
+            },
+            { skipHydrate: true }
+          );
         }
         if (isBlockedStatus(profile.status) && pathname !== "/freelancer/onboarding") {
           router.replace("/freelancer/onboarding");

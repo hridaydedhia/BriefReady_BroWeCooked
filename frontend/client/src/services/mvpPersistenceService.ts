@@ -20,7 +20,10 @@ import {
   MilestoneStatus,
   ProgressHealth,
   Project,
+  ReviewMediaKind,
+  ReviewPdfPage,
   ReviewScreenshot,
+  ReviewVideoChapter,
   UserRole,
   VisualAnnotation,
 } from "@/types";
@@ -492,39 +495,93 @@ export async function fetchDynamicWorkspaceFromSupabase(
       };
     });
 
-    const screenshots: ReviewScreenshot[] = prevRows.map((row) => ({
-      id: String(row.id),
-      projectId: String(row.project_id),
-      milestoneId: String(row.milestone_id),
-      title: String(row.title),
-      version: String(row.version),
-      imageUrl: String(row.image_url),
-      livePreviewUrl: (row.live_preview_url as string | null) || undefined,
-      viewport: String(row.viewport || "1440 × 900 Desktop"),
-      kind: (row.kind as ReviewScreenshot["kind"]) || "screenshot",
-      uploadedBy: String(row.uploaded_by || ""),
-      uploadedAt: String(row.uploaded_at || new Date().toISOString()),
-    }));
+    const screenshots: ReviewScreenshot[] = prevRows.map((row) => {
+      const rawViewport = String(row.viewport || "1440 × 900 Desktop");
+      const marker = "::BRMETA::";
+      const markerIdx = rawViewport.indexOf(marker);
+      let viewportLabel = rawViewport;
+      let meta: {
+        kind?: ReviewMediaKind;
+        mediaUrl?: string;
+        durationSec?: number;
+        pageCount?: number;
+        pdfPages?: ReviewPdfPage[];
+        videoChapters?: ReviewVideoChapter[];
+      } = {};
+      if (markerIdx >= 0) {
+        viewportLabel = rawViewport.slice(0, markerIdx).trim() || "1440 × 900 Desktop";
+        try {
+          meta = JSON.parse(rawViewport.slice(markerIdx + marker.length));
+        } catch {
+          meta = {};
+        }
+      }
+      return {
+        id: String(row.id),
+        projectId: String(row.project_id),
+        milestoneId: String(row.milestone_id),
+        title: String(row.title),
+        version: String(row.version),
+        imageUrl: String(row.image_url),
+        mediaUrl: meta.mediaUrl,
+        livePreviewUrl: (row.live_preview_url as string | null) || undefined,
+        viewport: viewportLabel,
+        kind: meta.kind || (row.kind as ReviewScreenshot["kind"]) || "screenshot",
+        durationSec: meta.durationSec,
+        pageCount: meta.pageCount,
+        pdfPages: meta.pdfPages,
+        videoChapters: meta.videoChapters,
+        uploadedBy: String(row.uploaded_by || ""),
+        uploadedAt: String(row.uploaded_at || new Date().toISOString()),
+      };
+    });
 
-    const annotations: VisualAnnotation[] = annRows.map((row) => ({
-      id: String(row.id),
-      screenshotId: String(row.screenshot_id),
-      projectId: String(row.project_id),
-      milestoneId: String(row.milestone_id),
-      indexNumber: Number(row.index_number || 1),
-      shape: (row.shape as VisualAnnotation["shape"]) || "pin",
-      x: Number(row.x || 0),
-      y: Number(row.y || 0),
-      width: row.width != null ? Number(row.width) : undefined,
-      height: row.height != null ? Number(row.height) : undefined,
-      authorName: String(row.author_name || ""),
-      authorRole: (row.author_role as VisualAnnotation["authorRole"]) || "Client",
-      comment: String(row.comment || ""),
-      createdAt: String(row.created_at || new Date().toISOString()),
-      status: (row.status as VisualAnnotation["status"]) || "Open",
-      aiInterpretation:
-        (row.ai_interpretation as AnnotationAIInterpretation | null) || undefined,
-    }));
+    const annotations: VisualAnnotation[] = annRows.map((row) => {
+      const rawAi = row.ai_interpretation as
+        | (AnnotationAIInterpretation & {
+            _mediaAnchor?: {
+              timestampSec?: number;
+              pageNumber?: number;
+              websiteUrl?: string;
+              websiteViewport?: "desktop" | "tablet" | "mobile";
+              scrollX?: number;
+              scrollY?: number;
+            };
+          })
+        | null;
+      const anchor = rawAi?._mediaAnchor;
+      let cleanAi: AnnotationAIInterpretation | undefined = undefined;
+      if (rawAi && rawAi.summary) {
+        const rest = { ...rawAi };
+        delete rest._mediaAnchor;
+        cleanAi = rest as AnnotationAIInterpretation;
+      }
+      return {
+        id: String(row.id),
+        screenshotId: String(row.screenshot_id),
+        projectId: String(row.project_id),
+        milestoneId: String(row.milestone_id),
+        indexNumber: Number(row.index_number || 1),
+        shape: (row.shape as VisualAnnotation["shape"]) || "pin",
+        x: Number(row.x || 0),
+        y: Number(row.y || 0),
+        width: row.width != null ? Number(row.width) : undefined,
+        height: row.height != null ? Number(row.height) : undefined,
+        timestampSec: anchor?.timestampSec,
+        pageNumber: anchor?.pageNumber,
+        websiteUrl: anchor?.websiteUrl,
+        websiteViewport: anchor?.websiteViewport,
+        scrollX: anchor?.scrollX,
+        scrollY: anchor?.scrollY,
+        authorName: String(row.author_name || ""),
+        authorRole: (row.author_role as VisualAnnotation["authorRole"]) || "Client",
+        comment: String(row.comment || ""),
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: (row.updated_at as string | null) || undefined,
+        status: (row.status as VisualAnnotation["status"]) || "Open",
+        aiInterpretation: cleanAi,
+      };
+    });
 
     // 4. Optional dynamic tables (notifications, activity, conversations)
     let notifications: AppNotification[] = [];
@@ -800,6 +857,28 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
   const client = getSupabaseClient();
   if (!client) return;
 
+  const dbKind: "screenshot" | "image" | "preview-file" =
+    preview.kind === "screenshot" || preview.kind === "image" || preview.kind === "preview-file"
+      ? preview.kind
+      : "preview-file";
+  const hasExtendedMeta =
+    Boolean(preview.mediaUrl) ||
+    Boolean(preview.durationSec) ||
+    Boolean(preview.pageCount) ||
+    Boolean(preview.pdfPages?.length) ||
+    Boolean(preview.videoChapters?.length) ||
+    (preview.kind !== undefined && preview.kind !== dbKind);
+  const packedViewport = hasExtendedMeta
+    ? `${preview.viewport} ::BRMETA::${JSON.stringify({
+        kind: preview.kind,
+        mediaUrl: preview.mediaUrl,
+        durationSec: preview.durationSec,
+        pageCount: preview.pageCount,
+        pdfPages: preview.pdfPages,
+        videoChapters: preview.videoChapters,
+      })}`
+    : preview.viewport;
+
   await client.from("review_previews").upsert({
     id: preview.id,
     project_id: preview.projectId,
@@ -808,8 +887,8 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
     version: preview.version,
     image_url: preview.imageUrl,
     live_preview_url: preview.livePreviewUrl || null,
-    viewport: preview.viewport,
-    kind: preview.kind || "screenshot",
+    viewport: packedViewport,
+    kind: dbKind,
     uploaded_by: preview.uploadedBy,
     uploaded_at: preview.uploadedAt,
   });
@@ -818,6 +897,33 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
 export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
+
+  const hasAnchor =
+    annotation.timestampSec !== undefined ||
+    annotation.pageNumber !== undefined ||
+    annotation.websiteUrl !== undefined ||
+    annotation.websiteViewport !== undefined ||
+    annotation.scrollX !== undefined ||
+    annotation.scrollY !== undefined;
+
+  const aiPayload =
+    annotation.aiInterpretation || hasAnchor
+      ? {
+          ...(annotation.aiInterpretation || {}),
+          ...(hasAnchor
+            ? {
+                _mediaAnchor: {
+                  timestampSec: annotation.timestampSec,
+                  pageNumber: annotation.pageNumber,
+                  websiteUrl: annotation.websiteUrl,
+                  websiteViewport: annotation.websiteViewport,
+                  scrollX: annotation.scrollX,
+                  scrollY: annotation.scrollY,
+                },
+              }
+            : {}),
+        }
+      : null;
 
   await client.from("visual_annotations").upsert({
     id: annotation.id,
@@ -834,9 +940,9 @@ export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Pr
     author_role: annotation.authorRole,
     comment: annotation.comment,
     status: annotation.status,
-    ai_interpretation: annotation.aiInterpretation || null,
+    ai_interpretation: aiPayload,
     created_at: annotation.createdAt,
-    updated_at: new Date().toISOString(),
+    updated_at: annotation.updatedAt || new Date().toISOString(),
   });
 }
 

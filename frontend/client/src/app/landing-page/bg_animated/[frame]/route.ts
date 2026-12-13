@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
 
-const FRAME_FILENAME_PATTERN = /^ezgif-frame-(00[1-9]|0[1-4][0-9]|050)\.jpg$/;
+const FRAME_FILENAME_PATTERN = /^ezgif-frame-(00[1-9]|0[1-9][0-9]|1[0-9]{2}|20[0-9]|210)\.jpg$/;
+
+let cachedFramesDir: string | null = null;
 
 async function resolveFramesDir(): Promise<string | null> {
+  if (cachedFramesDir) return cachedFramesDir;
   const candidates = [
     path.resolve(process.cwd(), "..", "Landingpage", "bg_animated"),
     path.resolve(process.cwd(), "frontend", "Landingpage", "bg_animated"),
@@ -15,7 +18,10 @@ async function resolveFramesDir(): Promise<string | null> {
   for (const dir of candidates) {
     try {
       const stat = await fs.stat(dir);
-      if (stat.isDirectory()) return dir;
+      if (stat.isDirectory()) {
+        cachedFramesDir = dir;
+        return dir;
+      }
     } catch {
       // Try next candidate
     }
@@ -46,7 +52,7 @@ export async function GET(
       headers: {
         "Content-Type": "image/jpeg",
         "Content-Length": String(buffer.byteLength),
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "public, max-age=3600, must-revalidate",
       },
     });
   } catch {

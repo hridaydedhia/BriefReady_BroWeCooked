@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { FreelancerAppShell } from "@/components/freelancer/FreelancerAppShell";
 import { ClientAppointmentProfileBox } from "@/components/freelancer/ClientAppointmentProfileBox";
+import { FreelancerOpportunitiesPanel } from "@/components/freelancer/FreelancerOpportunitiesPanel";
 import { ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnifiedWorkspace } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 import {
@@ -74,10 +76,20 @@ export default function FreelancerProjectsPage() {
 
   return (
     <FreelancerAppShell
-      title="Projects & Client Appointments"
-      subtitle="Review client project appointments to approve or decline, and manage active workspaces"
+      title="Projects, Appointments & Skill Tailoring"
+      subtitle="Approve client appointments, manage active workspaces, and tailor pitches to skill-matched open briefs"
     >
-      <div className="space-y-6">
+      <Tabs defaultValue="assigned" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="assigned">
+            My Projects &amp; Appointments ({pendingApprovals.length + sharedProjects.length})
+          </TabsTrigger>
+          <TabsTrigger value="opportunities">
+            Skill-Matched Open Briefs &amp; Tailoring
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="assigned" className="space-y-6">
         {/* Pending Appointments */}
         {pendingApprovals.length > 0 && (
           <div className="space-y-3">
@@ -268,7 +280,12 @@ export default function FreelancerProjectsPage() {
             </div>
           </div>
         ) : null}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="opportunities">
+          <FreelancerOpportunitiesPanel />
+        </TabsContent>
+      </Tabs>
     </FreelancerAppShell>
   );
 }

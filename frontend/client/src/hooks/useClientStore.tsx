@@ -10,6 +10,9 @@ import React, {
 } from "react";
 import {
   applyClarificationAnswerToProject,
+  BriefAnalysisOutput,
+  calculateClarityScore,
+  deriveDeliverablesChecklist,
   generateMockAnnotationInterpretation,
   reanalyzeEditedProjectBrief,
   runMockBriefAnalysis,
@@ -67,7 +70,10 @@ import {
   Project,
   ProjectAttachment,
   ProjectReference,
+  ReviewMediaKind,
+  ReviewPdfPage,
   ReviewScreenshot,
+  ReviewVideoChapter,
   UserRole,
   VisualAnnotation,
 } from "@/types";
@@ -91,9 +97,14 @@ export interface AttachPreviewInput {
   title: string;
   version: string;
   imageUrl: string;
+  mediaUrl?: string;
   livePreviewUrl?: string;
   viewport?: string;
-  kind?: "screenshot" | "image" | "preview-file";
+  kind?: ReviewMediaKind;
+  durationSec?: number;
+  pageCount?: number;
+  pdfPages?: ReviewPdfPage[];
+  videoChapters?: ReviewVideoChapter[];
 }
 
 export interface CreateMilestoneInput {
@@ -126,7 +137,10 @@ interface ClientStoreContextValue {
 
   enterDemoSession: (role: UserRole) => AuthSession;
   switchDemoPersona: (role: UserRole) => AuthSession | null;
-  setAuthenticatedSession: (session: AuthSession) => Promise<void>;
+  setAuthenticatedSession: (
+    session: AuthSession,
+    options?: { skipHydrate?: boolean }
+  ) => Promise<void>;
   signOutSession: () => Promise<void>;
 
   loginClient: (email: string, name?: string) => void;
@@ -137,6 +151,11 @@ interface ClientStoreContextValue {
 
   createProjectFromWizard: (input: NewProjectDraftInput) => Project;
   updateProjectBriefText: (projectId: string, newBriefText: string) => void;
+  runAiBriefAnalysisForProject: (
+    projectId: string,
+    overrideBriefText?: string
+  ) => Promise<"gemini" | "nlp-engine">;
+  confirmSuggestedDeliverable: (projectId: string, checklistItemId: string) => void;
   answerClarification: (projectId: string, clarificationId: string, answer: string) => void;
 
   toggleShortlistFreelancer: (projectId: string, freelancerId: string) => Promise<void>;
@@ -190,8 +209,15 @@ interface ClientStoreContextValue {
     y: number;
     width?: number;
     height?: number;
+    timestampSec?: number;
+    pageNumber?: number;
+    websiteUrl?: string;
+    websiteViewport?: "desktop" | "tablet" | "mobile";
+    scrollX?: number;
+    scrollY?: number;
     comment: string;
   }) => VisualAnnotation;
+  editAnnotation: (annotationId: string, comment: string) => void;
   updateAnnotationStatus: (annotationId: string, status: AnnotationStatus) => void;
   reviewAnnotationInterpretation: (
     annotationId: string,
@@ -632,11 +658,17 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
   const switchDemoPersona = (): AuthSession | null => null;
 
   const setAuthenticatedSession = useCallback(
-    async (session: AuthSession) => {
+    async (session: AuthSession, options?: { skipHydrate?: boolean }) => {
       setAuthSession(session);
-      await hydrateForSession(session);
+      applyLocalCacheForUser(session);
+      if (options?.skipHydrate) return;
+      try {
+        await hydrateForSession(session);
+      } catch {
+        // Keep session active even if background Supabase sync hits a transient error
+      }
     },
-    [hydrateForSession]
+    [applyLocalCacheForUser, hydrateForSession]
   );
 
   const signOutSession = async () => {
@@ -816,6 +848,163 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         const updated: Project = {
           ...proj,
           ...patch,
+        };
+        void syncProjectToSupabase(updated, authSession?.userId);
+        return updated;
+      })
+    );
+  };
+
+  const runAiBriefAnalysisForProject = async (
+    projectId: string,
+    overrideBriefText?: string
+  ): Promise<"gemini" | "nlp-engine"> => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return "nlp-engine";
+    const briefText = (overrideBriefText ?? target.originalBriefText).trim();
+    if (!briefText) return "nlp-engine";
+
+    let output: BriefAnalysisOutput | null = null;
+    try {
+      const resp = await fetch("/api/brief/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: target.id,
+          title: target.title,
+          category: target.category,
+          originalBriefText: briefText,
+          expectedDeliverables: target.expectedDeliverables,
+          technicalConstraints: target.technicalConstraints,
+        }),
+      });
+      if (resp.ok) {
+        output = (await resp.json()) as BriefAnalysisOutput;
+      }
+    } catch {
+      // fall back to local NLP engine
+    }
+
+    if (!output) {
+      output = runMockBriefAnalysis(
+        target.id,
+        briefText,
+        target.expectedDeliverables,
+        target.technicalConstraints
+      );
+    }
+
+    // Preserve any existing answered clarifications
+    const answeredByQuestion = new Map<string, { answer: string; answeredAt?: string }>();
+    for (const c of target.clarifications) {
+      if (c.answer?.trim()) {
+        answeredByQuestion.set(c.question.trim().toLowerCase(), {
+          answer: c.answer,
+          answeredAt: c.answeredAt,
+        });
+      }
+    }
+
+    const mergedClarifications = output.clarifications.map((c) => {
+      const prevAns = answeredByQuestion.get(c.question.trim().toLowerCase());
+      return prevAns
+        ? { ...c, answer: prevAns.answer, answeredAt: prevAns.answeredAt }
+        : c;
+    });
+
+    const mergedChecklist = deriveDeliverablesChecklist({
+      projectId: target.id,
+      originalBrief: briefText,
+      requirements: output.requirements,
+      clarifications: mergedClarifications,
+      expectedDeliverables: target.expectedDeliverables,
+    });
+
+    const nextScore = calculateClarityScore(output.requirements, mergedClarifications);
+    const engine: "gemini" | "nlp-engine" =
+      output.engine === "gemini" ? "gemini" : "nlp-engine";
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const updated: Project = {
+          ...proj,
+          originalBriefText: briefText,
+          requirements: output.requirements,
+          clarifications: mergedClarifications,
+          deliverablesChecklist: mergedChecklist,
+          clarityScore: nextScore,
+          isMockedAiAnalysis: false,
+          updatedAt: new Date().toISOString(),
+        };
+        void syncProjectToSupabase(updated, authSession?.userId);
+        return updated;
+      })
+    );
+
+    return engine;
+  };
+
+  const confirmSuggestedDeliverable = (
+    projectId: string,
+    checklistItemId: string
+  ) => {
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const currentChecklist =
+          proj.deliverablesChecklist ||
+          deriveDeliverablesChecklist({
+            projectId: proj.id,
+            originalBrief: proj.originalBriefText,
+            requirements: proj.requirements,
+            clarifications: proj.clarifications,
+            expectedDeliverables: proj.expectedDeliverables,
+          });
+
+        const targetItem = currentChecklist.find((i) => i.id === checklistItemId);
+        if (!targetItem) return proj;
+
+        const nextChecklist = currentChecklist.map((item) =>
+          item.id === checklistItemId
+            ? {
+                ...item,
+                status: "confirmed" as const,
+                supportingQuote:
+                  item.supportingQuote ||
+                  `Confirmed by client from AI recommendation: ${item.title}`,
+                requiresClarification: false,
+              }
+            : item
+        );
+
+        const nextExpected = proj.expectedDeliverables.includes(targetItem.title)
+          ? proj.expectedDeliverables
+          : [...proj.expectedDeliverables, targetItem.title];
+
+        const nextRequirements = proj.requirements.some(
+          (r) => r.title.toLowerCase() === targetItem.title.toLowerCase()
+        )
+          ? proj.requirements
+          : [
+              ...proj.requirements,
+              {
+                id: `req-${proj.id}-conf-${Date.now().toString(36)}`,
+                title: targetItem.title,
+                description: targetItem.description,
+                category: "confirmed" as const,
+                supportingQuote: `Confirmed by client from AI recommendation: ${targetItem.title}`,
+                domainTag: targetItem.category || "Confirmed Scope",
+              },
+            ];
+
+        const updated: Project = {
+          ...proj,
+          expectedDeliverables: nextExpected,
+          requirements: nextRequirements,
+          deliverablesChecklist: nextChecklist,
+          clarityScore: calculateClarityScore(nextRequirements, proj.clarifications),
+          updatedAt: new Date().toISOString(),
         };
         void syncProjectToSupabase(updated, authSession?.userId);
         return updated;
@@ -1407,8 +1596,13 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       title: input.title,
       version: input.version,
       imageUrl: input.imageUrl,
+      mediaUrl: input.mediaUrl,
       livePreviewUrl: input.livePreviewUrl,
       kind: input.kind || "screenshot",
+      durationSec: input.durationSec,
+      pageCount: input.pageCount,
+      pdfPages: input.pdfPages,
+      videoChapters: input.videoChapters,
       viewport: input.viewport || "1440 × 900 Desktop",
       uploadedBy: uploaderName,
       uploadedAt: new Date().toISOString(),
@@ -1520,6 +1714,12 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     y: number;
     width?: number;
     height?: number;
+    timestampSec?: number;
+    pageNumber?: number;
+    websiteUrl?: string;
+    websiteViewport?: "desktop" | "tablet" | "mobile";
+    scrollX?: number;
+    scrollY?: number;
     comment: string;
   }): VisualAnnotation => {
     const existingForScreen = annotations.filter(
@@ -1539,6 +1739,17 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       y: Number(input.y.toFixed(1)),
       width: input.width ? Number(input.width.toFixed(1)) : undefined,
       height: input.height ? Number(input.height.toFixed(1)) : undefined,
+      timestampSec:
+        typeof input.timestampSec === "number"
+          ? Math.max(0, Math.round(input.timestampSec))
+          : undefined,
+      pageNumber: input.pageNumber,
+      websiteUrl: input.websiteUrl,
+      websiteViewport: input.websiteViewport,
+      scrollX:
+        typeof input.scrollX === "number" ? Math.max(0, Math.round(input.scrollX)) : undefined,
+      scrollY:
+        typeof input.scrollY === "number" ? Math.max(0, Math.round(input.scrollY)) : undefined,
       authorName,
       authorRole: "Client",
       comment: input.comment,
@@ -1574,12 +1785,26 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     return newAnn;
   };
 
-  const updateAnnotationStatus = (annotationId: string, status: AnnotationStatus) => {
+  const editAnnotation = (annotationId: string, comment: string) => {
+    const trimmed = comment.trim();
+    if (!trimmed) return;
     let updatedAnn: VisualAnnotation | null = null;
+
     setAnnotations((prev) =>
       prev.map((a) => {
         if (a.id !== annotationId) return a;
-        updatedAnn = { ...a, status };
+        const nextInterpretation = generateMockAnnotationInterpretation(trimmed);
+        updatedAnn = {
+          ...a,
+          comment: trimmed,
+          updatedAt: new Date().toISOString(),
+          aiInterpretation: a.aiInterpretation
+            ? {
+                ...nextInterpretation,
+                specialistReviewState: "pending_specialist",
+              }
+            : nextInterpretation,
+        };
         return updatedAnn;
       })
     );
@@ -1588,7 +1813,35 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       const synced = updatedAnn as VisualAnnotation;
       void syncAnnotationToSupabase(synced);
       const proj = projects.find((p) => p.id === synced.projectId);
-      if (proj && status === "Resolved") {
+      if (proj) {
+        pushActivity({
+          projectId: proj.id,
+          projectTitle: proj.title,
+          actor: profile.name || authSession?.displayName || "Client",
+          actorRole: "Client",
+          action: `Edited annotation #${synced.indexNumber}`,
+          detail: trimmed,
+          category: "annotation",
+        });
+      }
+    }
+  };
+
+  const updateAnnotationStatus = (annotationId: string, status: AnnotationStatus) => {
+    let updatedAnn: VisualAnnotation | null = null;
+    setAnnotations((prev) =>
+      prev.map((a) => {
+        if (a.id !== annotationId) return a;
+        updatedAnn = { ...a, status, updatedAt: new Date().toISOString() };
+        return updatedAnn;
+      })
+    );
+
+    if (updatedAnn) {
+      const synced = updatedAnn as VisualAnnotation;
+      void syncAnnotationToSupabase(synced);
+      const proj = projects.find((p) => p.id === synced.projectId);
+      if (proj && (status === "Resolved" || status === "Open")) {
         pushActivity({
           projectId: proj.id,
           projectTitle: proj.title,
@@ -1597,7 +1850,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
               ? freelancerProfile.fullName || authSession.displayName
               : profile.name || authSession?.displayName || "Client",
           actorRole: authSession?.role === "freelancer" ? "Specialist" : "Client",
-          action: `Resolved annotation #${synced.indexNumber}`,
+          action:
+            status === "Resolved"
+              ? `Resolved annotation #${synced.indexNumber}`
+              : `Reopened annotation #${synced.indexNumber}`,
           detail: synced.comment,
           category: "annotation",
         });
@@ -1884,6 +2140,8 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         updateFreelancerProfile,
         createProjectFromWizard,
         updateProjectBriefText,
+        runAiBriefAnalysisForProject,
+        confirmSuggestedDeliverable,
         answerClarification,
         toggleShortlistFreelancer,
         appointFreelancerForProject,
@@ -1897,6 +2155,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         attachPreviewToMilestone,
         respondToScopeChange,
         addAnnotation,
+        editAnnotation,
         updateAnnotationStatus,
         reviewAnnotationInterpretation,
         sendMessage,

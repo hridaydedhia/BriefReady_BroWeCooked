@@ -8,6 +8,8 @@ import {
   CircleHelp,
   Edit3,
   FileText,
+  Loader2,
+  RefreshCw,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -32,7 +34,12 @@ import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 
 export function BriefAnalysisView({ projectId }: { projectId?: string }) {
-  const { projects, updateProjectBriefText } = useClientStore();
+  const {
+    projects,
+    updateProjectBriefText,
+    runAiBriefAnalysisForProject,
+    confirmSuggestedDeliverable,
+  } = useClientStore();
   const { notify } = useMidnightToast();
 
   const [selectedId, setSelectedId] = useState<string>(
@@ -42,6 +49,7 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
 
   const [editingBrief, setEditingBrief] = useState(false);
   const [briefDraft, setBriefDraft] = useState(project?.originalBriefText || "");
+  const [analyzingAi, setAnalyzingAi] = useState(false);
 
   if (!project) {
     return (
@@ -97,6 +105,24 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
     });
   };
 
+  const handleRunAiAnalysis = async () => {
+    setAnalyzingAi(true);
+    try {
+      const engine = await runAiBriefAnalysisForProject(project.id);
+      notify({
+        title:
+          engine === "gemini"
+            ? "AI Brief Analysis refreshed (Gemini)"
+            : "Brief Scope Analysis refreshed",
+        description:
+          "Requirements, missing gaps, clarification questions, and traceable deliverables are up to date.",
+        variant: "success",
+      });
+    } finally {
+      setAnalyzingAi(false);
+    }
+  };
+
   return (
     <ClientAppShell
       title="Project Brief Summary"
@@ -134,6 +160,20 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           )}
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              disabled={analyzingAi}
+              onClick={() => void handleRunAiAnalysis()}
+            >
+              {analyzingAi ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#8B9CFF]" />
+              ) : (
+                <RefreshCw className="h-4 w-4 text-[#8B9CFF]" />
+              )}
+              <span>{analyzingAi ? "Analyzing..." : "AI Re-Analyze Scope"}</span>
+            </Button>
             <Button asChild variant="glass" size="sm">
               <Link href={`/projects/${project.id}/clarifications`}>
                 <CircleHelp className="h-4 w-4 text-[#FBBF24]" />
@@ -218,6 +258,14 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           projectId={project.id}
           items={checklistItems}
           clarificationsHref={`/projects/${project.id}/clarifications`}
+          onConfirmSuggested={(itemId) => {
+            confirmSuggestedDeliverable(project.id, itemId);
+            notify({
+              title: "Deliverable confirmed into scope",
+              description: "Promoted recommended item into your confirmed project deliverables.",
+              variant: "success",
+            });
+          }}
         />
 
         {/* Categorized Requirements Tabs */}

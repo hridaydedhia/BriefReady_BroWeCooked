@@ -38,11 +38,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AVAILABILITY_OPTIONS,
   computeFreelancerCompletion,
+  DOMAIN_INDUSTRIES,
   freelancerDraftSchema,
   freelancerSubmitSchema,
+  PREFERRED_PROJECT_TYPES,
   PROJECT_CATEGORIES,
   SKILL_CATEGORIES,
+  SKILL_PROFICIENCY_LEVELS,
   SUGGESTED_SKILLS,
   SUPPORTED_CURRENCIES,
 } from "@/lib/freelancerOnboarding";
@@ -55,7 +59,9 @@ import { useMidnightToast } from "@/components/ui/toast";
 import {
   FreelancerOnboardingProfile,
   FreelancerProjectExperience,
+  FreelancerSkillDetail,
   PricingType,
+  SkillProficiency,
 } from "@/types";
 
 const STEPS = [
@@ -124,7 +130,33 @@ export function FreelancerOnboardingForm({
     setProfile((prev) => ({ ...prev, [key]: value }));
   };
 
-  // Skills management
+  // Skills & proficiency management
+  const getSkillDetail = (skill: string): FreelancerSkillDetail => {
+    const existing = (profile.skillDetails || []).find(
+      (d) => d.name.toLowerCase() === skill.toLowerCase()
+    );
+    return (
+      existing || {
+        name: skill,
+        level: "Advanced",
+        years: Math.max(1, Math.min(profile.yearsOfExperience || 2, 5)),
+        isPrimary: false,
+      }
+    );
+  };
+
+  const upsertSkillDetail = (skill: string, patch: Partial<FreelancerSkillDetail>) => {
+    const current = profile.skillDetails || [];
+    const idx = current.findIndex((d) => d.name.toLowerCase() === skill.toLowerCase());
+    const base = getSkillDetail(skill);
+    const updated = { ...base, ...patch, name: skill };
+    const nextList =
+      idx >= 0
+        ? current.map((d, i) => (i === idx ? updated : d))
+        : [...current, updated];
+    updateField("skillDetails", nextList);
+  };
+
   const addSkill = (raw: string) => {
     const clean = raw.trim();
     if (!clean) return;
@@ -132,25 +164,48 @@ export function FreelancerOnboardingForm({
       setSkillInput("");
       return;
     }
-    updateField("skills", [...profile.skills, clean]);
+    const nextSkills = [...profile.skills, clean];
+    const nextDetails = [
+      ...(profile.skillDetails || []),
+      {
+        name: clean,
+        level: "Advanced" as SkillProficiency,
+        years: Math.max(1, Math.min(profile.yearsOfExperience || 2, 5)),
+        isPrimary: (profile.skillDetails || []).length < 3,
+      },
+    ];
+    setProfile((prev) => ({
+      ...prev,
+      skills: nextSkills,
+      skillDetails: nextDetails,
+    }));
     setSkillInput("");
   };
 
   const removeSkill = (skill: string) => {
+    setProfile((prev) => ({
+      ...prev,
+      skills: prev.skills.filter((s) => s !== skill),
+      skillDetails: (prev.skillDetails || []).filter(
+        (d) => d.name.toLowerCase() !== skill.toLowerCase()
+      ),
+    }));
+  };
+
+  const toggleStringArrayField = (
+    field: "skillCategories" | "domainIndustries" | "preferredProjectTypes",
+    value: string
+  ) => {
+    const current = profile[field] || [];
+    const exists = current.includes(value);
     updateField(
-      "skills",
-      profile.skills.filter((s) => s !== skill)
+      field,
+      exists ? current.filter((c) => c !== value) : [...current, value]
     );
   };
 
   const toggleCategory = (cat: string) => {
-    const exists = profile.skillCategories.includes(cat);
-    updateField(
-      "skillCategories",
-      exists
-        ? profile.skillCategories.filter((c) => c !== cat)
-        : [...profile.skillCategories, cat]
-    );
+    toggleStringArrayField("skillCategories", cat);
   };
 
   // Avatar Upload
@@ -723,26 +778,87 @@ export function FreelancerOnboardingForm({
                 </div>
 
                 {profile.skills.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {profile.skills.map((skill) => (
-                      <Badge
-                        key={skill}
-                        variant="default"
-                        className="gap-1.5 px-3 py-1 text-xs"
-                      >
-                        <span>{skill}</span>
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            aria-label={`Remove ${skill}`}
-                            onClick={() => removeSkill(skill)}
-                            className="hover:text-white"
+                  <div className="space-y-2 pt-2">
+                    <p className="text-[11px] text-[var(--br-muted)]">
+                      Tailor proficiency &amp; primary focus so clients see your depth per skill:
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {profile.skills.map((skill) => {
+                        const detail = getSkillDetail(skill);
+                        return (
+                          <div
+                            key={skill}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-[var(--br-border)] bg-white/[0.03] px-3 py-2"
                           >
-                            <X className="h-3 w-3" />
-                          </button>
-                        )}
-                      </Badge>
-                    ))}
+                            <div className="min-w-0 flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={readOnly}
+                                onClick={() =>
+                                  upsertSkillDetail(skill, { isPrimary: !detail.isPrimary })
+                                }
+                                title="Mark as Primary Specialty"
+                                className={`text-xs transition ${
+                                  detail.isPrimary
+                                    ? "text-[#FBBF24]"
+                                    : "text-[var(--br-muted)] hover:text-[#FBBF24]"
+                                }`}
+                              >
+                                ★
+                              </button>
+                              <span className="truncate text-xs font-semibold text-[var(--br-text)]">
+                                {skill}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <select
+                                aria-label={`${skill} proficiency`}
+                                disabled={readOnly}
+                                value={detail.level}
+                                onChange={(e) =>
+                                  upsertSkillDetail(skill, {
+                                    level: e.target.value as SkillProficiency,
+                                  })
+                                }
+                                className="rounded-lg border border-[var(--br-border)] bg-[#0D1425] px-2 py-1 text-[11px] text-[var(--br-text)]"
+                              >
+                                {SKILL_PROFICIENCY_LEVELS.map((lvl) => (
+                                  <option key={lvl} value={lvl}>
+                                    {lvl}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="number"
+                                min={0}
+                                max={30}
+                                aria-label={`${skill} years`}
+                                disabled={readOnly}
+                                value={detail.years ?? 1}
+                                onChange={(e) =>
+                                  upsertSkillDetail(skill, {
+                                    years: Number(e.target.value || 0),
+                                  })
+                                }
+                                className="w-12 rounded-lg border border-[var(--br-border)] bg-[#0D1425] px-1.5 py-1 text-center text-[11px] text-[var(--br-text)]"
+                                title="Years of experience with this skill"
+                              />
+                              <span className="text-[10px] text-[var(--br-muted)]">yr</span>
+                              {!readOnly && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${skill}`}
+                                  onClick={() => removeSkill(skill)}
+                                  className="ml-1 text-[var(--br-muted)] hover:text-[#FB7185]"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -761,6 +877,121 @@ export function FreelancerOnboardingForm({
                       + {s}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Skill-Based Tailoring: Domain Industries, Project Fit & Availability */}
+              <div className="space-y-4 border-t border-[var(--br-border)] pt-5">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-accent)]">
+                    Skill-Based Tailoring &amp; Availability
+                  </p>
+                  <p className="text-[11px] text-[var(--br-muted)]">
+                    Help clients match you to briefs by vertical experience, engagement scope, and real capacity.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Industry Verticals You Specialize In</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DOMAIN_INDUSTRIES.map((ind) => {
+                      const selected = (profile.domainIndustries || []).includes(ind);
+                      return (
+                        <button
+                          key={ind}
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => toggleStringArrayField("domainIndustries", ind)}
+                          className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                            selected
+                              ? "border-[#34D399]/60 bg-[#34D399]/15 text-[#34D399]"
+                              : "border-[var(--br-border)] bg-white/[0.02] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                          }`}
+                        >
+                          {ind}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Preferred Engagement Scope</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PREFERRED_PROJECT_TYPES.map((ptype) => {
+                      const selected = (profile.preferredProjectTypes || []).includes(ptype);
+                      return (
+                        <button
+                          key={ptype}
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => toggleStringArrayField("preferredProjectTypes", ptype)}
+                          className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                            selected
+                              ? "border-[var(--br-accent-2)] bg-[var(--br-accent-2)]/15 text-[var(--br-text)]"
+                              : "border-[var(--br-border)] bg-white/[0.02] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                          }`}
+                        >
+                          {ptype}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Current Availability</Label>
+                    <Select
+                      disabled={readOnly}
+                      value={profile.availabilityStatus || "Available Now"}
+                      onValueChange={(val) =>
+                        updateField(
+                          "availabilityStatus",
+                          val as FreelancerOnboardingProfile["availabilityStatus"]
+                        )
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {AVAILABILITY_OPTIONS.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            {opt}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="fp-weekly-hours">Weekly Capacity (hrs/week)</Label>
+                    <Input
+                      id="fp-weekly-hours"
+                      type="number"
+                      min={5}
+                      max={70}
+                      disabled={readOnly}
+                      value={profile.weeklyHours ?? 30}
+                      onChange={(e) =>
+                        updateField("weeklyHours", Number(e.target.value || 30))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="fp-delivery-approach">
+                    How You Approach Client Briefs (Shown in Candidate Matching)
+                  </Label>
+                  <Textarea
+                    id="fp-delivery-approach"
+                    rows={2}
+                    disabled={readOnly}
+                    value={profile.deliveryApproach || ""}
+                    onChange={(e) => updateField("deliveryApproach", e.target.value)}
+                    placeholder="e.g., I start by mapping confirmed requirements into interactive wireframes in Week 1, then ship tested Next.js + TypeScript milestones every Friday..."
+                  />
                 </div>
               </div>
             </div>
@@ -1056,7 +1287,21 @@ export function FreelancerOnboardingForm({
                           description: e.target.value,
                         })
                       }
-                      placeholder="Describe the problem solved, architecture, and measurable outcomes..."
+                      placeholder="Describe the problem solved, architecture, and technical implementation..."
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Measurable Outcome / Impact (Optional)</Label>
+                    <Input
+                      value={editingProject.outcomeImpact || ""}
+                      onChange={(e) =>
+                        setEditingProject({
+                          ...editingProject,
+                          outcomeImpact: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., Cut onboarding time by 42% · Zero WCAG AA contrast defects"
                     />
                   </div>
 
@@ -1268,6 +1513,11 @@ export function FreelancerOnboardingForm({
                         <p className="text-xs text-[var(--br-muted)] line-clamp-3 leading-relaxed">
                           {proj.description}
                         </p>
+                        {proj.outcomeImpact && (
+                          <p className="text-[11px] font-medium text-[#34D399]">
+                            Outcome: {proj.outcomeImpact}
+                          </p>
+                        )}
                         <div className="flex flex-wrap gap-1">
                           {proj.technologies.map((tech) => (
                             <Badge key={tech} variant="secondary" className="text-[10px]">

@@ -25,15 +25,18 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { data: profileRow, error: profileErr } = await db
-    .from("freelancer_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: profileRow, error: profileErr }, { data: baseProfileRow }] =
+    await Promise.all([
+      db.from("freelancer_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      db.from("profiles").select("metadata").eq("id", user.id).maybeSingle(),
+    ]);
 
   if (profileErr) {
     return NextResponse.json({ error: profileErr.message }, { status: 500 });
   }
+
+  const profileMetadata =
+    (baseProfileRow?.metadata as Record<string, unknown> | undefined) || null;
 
   if (!profileRow) {
     const empty = createEmptyOnboardingProfile(
@@ -66,7 +69,8 @@ export async function GET(req: NextRequest) {
   const mappedProfile = mapDbRowsToOnboardingProfile(
     profileRow,
     projectRows || [],
-    signedResumeUrl
+    signedResumeUrl,
+    profileMetadata
   );
   const liveCompletion = computeFreelancerCompletion(mappedProfile);
   mappedProfile.profileCompletion = liveCompletion.percentage;
@@ -258,7 +262,38 @@ export async function PUT(req: NextRequest) {
     }
   }
 
-  // Keep top-level public.profiles metadata synced
+  // Keep top-level public.profiles metadata synced (including rich skill-tailoring details)
+  const { data: existingMetaRow } = await db
+    .from("profiles")
+    .select("metadata")
+    .eq("id", user.id)
+    .maybeSingle();
+  const prevMetadata =
+    (existingMetaRow?.metadata as Record<string, unknown> | undefined) || {};
+  const prevTailoring =
+    (prevMetadata.freelancerTailoring as Record<string, unknown> | undefined) || {};
+
+  const projectOutcomesById: Record<string, string> = {};
+  for (const p of data.projects) {
+    if (p.outcomeImpact?.trim()) {
+      projectOutcomesById[p.id] = p.outcomeImpact.trim();
+    }
+  }
+
+  const nextMetadata = {
+    ...prevMetadata,
+    freelancerTailoring: {
+      ...prevTailoring,
+      skillDetails: data.skillDetails || [],
+      availabilityStatus: data.availabilityStatus || "Available Now",
+      weeklyHours: data.weeklyHours ?? 30,
+      preferredProjectTypes: data.preferredProjectTypes || [],
+      domainIndustries: data.domainIndustries || [],
+      deliveryApproach: data.deliveryApproach || "",
+      projectOutcomesById,
+    },
+  };
+
   await writeClient
     .from("profiles")
     .update({
@@ -266,6 +301,7 @@ export async function PUT(req: NextRequest) {
       professional_title: data.professionalHeadline || data.currentRoleTitle || null,
       bio: data.shortBio,
       onboarded: nextStatus === "approved",
+      metadata: nextMetadata,
       updated_at: nowIso,
     })
     .eq("id", user.id);
@@ -292,7 +328,8 @@ export async function PUT(req: NextRequest) {
     profile: mapDbRowsToOnboardingProfile(
       refreshedRow || upsertPayload,
       refreshedProjects || [],
-      signedResumeUrl
+      signedResumeUrl,
+      nextMetadata
     ),
   });
 }

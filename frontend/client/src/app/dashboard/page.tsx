@@ -618,7 +618,14 @@ export default function ClientDashboardPage() {
         );
 
       case "specialists":
-        return <RecommendedSpecialistsCarousel freelancers={freelancers} />;
+        return (
+          <RecommendedSpecialistsCarousel
+            freelancers={freelancers}
+            activeProject={
+              projects.find((p) => p.id === timelineProjectId) || projects[0]
+            }
+          />
+        );
 
       default:
         return null;

@@ -5,6 +5,8 @@ import {
   FreelancerOtherLink,
   FreelancerProfileStatus,
   FreelancerProjectExperience,
+  FreelancerProjectPitch,
+  FreelancerSkillDetail,
   PricingType,
 } from "@/types";
 
@@ -32,7 +34,7 @@ export async function GET(req: NextRequest) {
   const [profilesRes, fpRes, fpProjectsRes, projStatsRes] = await Promise.all([
     db
       .from("profiles")
-      .select("id, email, full_name, company, professional_title, avatar_color, timezone, bio, created_at")
+      .select("id, email, full_name, company, professional_title, avatar_color, timezone, bio, metadata, created_at")
       .eq("role", "freelancer")
       .eq("is_demo", false)
       .order("created_at", { ascending: false }),
@@ -100,6 +102,12 @@ export async function GET(req: NextRequest) {
   profileRows.forEach((pRow, idx) => {
     const userId = String(pRow.id);
     const fp = fpByUserId.get(userId);
+    const meta = (pRow.metadata as Record<string, unknown> | undefined) || {};
+    const tailoring =
+      (meta.freelancerTailoring as Record<string, unknown> | undefined) || {};
+    const outcomesById =
+      (tailoring.projectOutcomesById as Record<string, string> | undefined) || {};
+
     const rawStatus = fp?.status
       ? (String(fp.status) as FreelancerProfileStatus)
       : "registered";
@@ -112,8 +120,33 @@ export async function GET(req: NextRequest) {
     const skillCategories = Array.isArray(fp?.skill_categories)
       ? fp.skill_categories.map(String)
       : [];
+    const skillDetails = Array.isArray(tailoring.skillDetails)
+      ? (tailoring.skillDetails as FreelancerSkillDetail[])
+      : undefined;
+    const availabilityStatus =
+      (tailoring.availabilityStatus as FreelancerCandidate["availabilityStatus"]) ||
+      undefined;
+    const weeklyHours =
+      typeof tailoring.weeklyHours === "number" ? tailoring.weeklyHours : undefined;
+    const preferredProjectTypes = Array.isArray(tailoring.preferredProjectTypes)
+      ? tailoring.preferredProjectTypes.map(String)
+      : undefined;
+    const domainIndustries = Array.isArray(tailoring.domainIndustries)
+      ? tailoring.domainIndustries.map(String)
+      : undefined;
+    const deliveryApproach =
+      typeof tailoring.deliveryApproach === "string"
+        ? tailoring.deliveryApproach
+        : undefined;
+    const tailoredProjectPitches =
+      (tailoring.tailoredProjectPitches as Record<string, FreelancerProjectPitch> | undefined) ||
+      undefined;
+
     const years = Number(fp?.years_of_experience ?? 0);
-    const portfolioProjects = portfolioByUserId.get(userId) || [];
+    const portfolioProjects = (portfolioByUserId.get(userId) || []).map((proj) => ({
+      ...proj,
+      outcomeImpact: outcomesById[proj.id] || proj.outcomeImpact,
+    }));
     const otherLinks: FreelancerOtherLink[] = Array.isArray(fp?.other_links)
       ? (fp.other_links as { id?: string; label?: string; url?: string }[]).map((l, i) => ({
           id: l.id || `link-${i}`,
@@ -148,7 +181,7 @@ export async function GET(req: NextRequest) {
     const statusBonus = rawStatus === "approved" ? 12 : rawStatus === "pending_review" ? 6 : 2;
     const matchScore = Math.min(
       99,
-      70 + statusBonus + Math.min(years, 8) + Math.min(skills.length, 6) + Math.min(portfolioProjects.length * 2, 4)
+      62 + statusBonus + Math.min(years, 8) + Math.min(skills.length, 6) + Math.min(portfolioProjects.length * 2, 4)
     );
 
     const statusLabel =
@@ -157,6 +190,13 @@ export async function GET(req: NextRequest) {
         : rawStatus === "pending_review"
           ? "Registered · Profile Under Review"
           : "Registered Freelancer";
+
+    const resolvedAvailability =
+      availabilityStatus === "Limited Capacity" || assigned > 2
+        ? "Limited Capacity"
+        : availabilityStatus === "Available in 1-2 Weeks"
+          ? `Available in 1-2 wks${weeklyHours ? ` · ${weeklyHours} hrs/wk` : ""}`
+          : `Available Now${weeklyHours ? ` · ${weeklyHours} hrs/wk` : ""}`;
 
     candidates.push({
       id: userId,
@@ -171,14 +211,21 @@ export async function GET(req: NextRequest) {
       timezone: String(pRow.timezone || "UTC"),
       skills: skills.length > 0 ? skills : skillCategories,
       skillCategories,
-      rating: 5.0,
+      skillDetails,
+      rating: completed > 0 ? 5.0 : 0,
       ratingCount: completed,
       completionRatio,
       projectsCompleted: completed,
       shortIntro:
         bio ||
         `${name} is a registered specialist on BriefReady${title ? ` (${title})` : ""}.`,
-      availability: assigned > 2 ? "Limited Capacity" : "Available",
+      availability: resolvedAvailability,
+      availabilityStatus: availabilityStatus || (assigned > 2 ? "Limited Capacity" : "Available Now"),
+      weeklyHours,
+      preferredProjectTypes,
+      domainIndustries,
+      deliveryApproach,
+      tailoredProjectPitches,
       responseTime: statusLabel,
       matchScore,
       matchExplanation:

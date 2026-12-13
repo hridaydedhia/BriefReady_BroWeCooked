@@ -53,8 +53,8 @@ export function DemoAccessPanel({
         return;
       }
 
-      await setAuthenticatedSession(result.session);
       const dest = resolveDestinationForSession(result.session);
+      void setAuthenticatedSession(result.session);
 
       notify({
         title: `Entered ${account.buttonLabel}`,
@@ -62,7 +62,17 @@ export function DemoAccessPanel({
         variant: "success",
       });
 
-      router.push(dest);
+      router.replace(dest);
+      if (typeof window !== "undefined") {
+        window.setTimeout(() => {
+          if (
+            window.location.pathname === "/login" ||
+            window.location.pathname === "/demo"
+          ) {
+            window.location.assign(dest);
+          }
+        }, 1200);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : `Unable to open ${account.buttonLabel}.`

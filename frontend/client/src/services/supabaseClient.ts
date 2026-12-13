@@ -92,22 +92,41 @@ async function resolveAuthoritativeProfile(
   const hintRole = metadata?.role;
   const shouldCheckFreelancer = hintRole !== "client";
 
-  const [profileRes, fpRes] = await Promise.all([
-    client
-      .from("profiles")
-      .select("id, email, full_name, role")
-      .eq("id", userId)
-      .maybeSingle(),
-    shouldCheckFreelancer
-      ? client
-          .from("freelancer_profiles")
-          .select("status")
-          .eq("user_id", userId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  let profileRow: { id?: string; email?: string; full_name?: string; role?: string } | null =
+    null;
+  let fpStatus: string | undefined;
 
-  const profileRow = profileRes.data;
+  try {
+    const queryPromise = Promise.all([
+      client
+        .from("profiles")
+        .select("id, email, full_name, role")
+        .eq("id", userId)
+        .maybeSingle(),
+      shouldCheckFreelancer
+        ? client
+            .from("freelancer_profiles")
+            .select("status")
+            .eq("user_id", userId)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+
+    const timeoutPromise = new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), 3500)
+    );
+
+    const raceResult = await Promise.race([queryPromise, timeoutPromise]);
+    if (Array.isArray(raceResult)) {
+      profileRow = raceResult[0]?.data || null;
+      fpStatus = raceResult[1]?.data?.status
+        ? String(raceResult[1].data.status)
+        : undefined;
+    }
+  } catch {
+    // Fall back gracefully to verified auth user_metadata below
+  }
+
   const rawRole = profileRow?.role ?? metadata?.role;
   const authoritativeRole: UserRole =
     profileRow?.role === "admin"
@@ -127,22 +146,23 @@ async function resolveAuthoritativeProfile(
       typeof metadata?.company_or_title === "string"
         ? metadata.company_or_title
         : null;
-    void client.from("profiles").upsert({
-      id: userId,
-      email: fallbackEmail,
-      full_name: displayName,
-      role: authoritativeRole === "admin" ? "client" : authoritativeRole,
-      company: authoritativeRole === "client" ? companyOrTitle : null,
-      professional_title: authoritativeRole === "freelancer" ? companyOrTitle : null,
-      onboarded: authoritativeRole === "client",
-      is_demo: false,
-    });
+    void Promise.resolve(
+      client.from("profiles").upsert({
+        id: userId,
+        email: fallbackEmail,
+        full_name: displayName,
+        role: authoritativeRole === "admin" ? "client" : authoritativeRole,
+        company: authoritativeRole === "client" ? companyOrTitle : null,
+        professional_title: authoritativeRole === "freelancer" ? companyOrTitle : null,
+        onboarded: authoritativeRole === "client",
+        is_demo: false,
+      })
+    ).catch(() => {});
   }
 
   let freelancerStatus: FreelancerProfileStatus | undefined;
   if (authoritativeRole === "freelancer") {
-    freelancerStatus =
-      (fpRes.data?.status as FreelancerProfileStatus | undefined) || "draft";
+    freelancerStatus = (fpStatus as FreelancerProfileStatus | undefined) || "draft";
   }
 
   const session: AuthSession = {

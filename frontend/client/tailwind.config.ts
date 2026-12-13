@@ -87,12 +87,15 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "-apple-system", "sans-serif"],
+        handwriting: ["var(--font-caveat)", "Caveat", "cursive"],
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
         glass: "0 8px 32px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
         "glass-sm": "0 4px 16px rgba(2, 6, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
         "glass-lg": "0 20px 50px rgba(2, 6, 23, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.10)",
+        exec: "0 1px 3px rgba(2, 6, 23, 0.25), 0 1px 2px rgba(2, 6, 23, 0.15)",
+        "exec-md": "0 4px 14px rgba(2, 6, 23, 0.35), 0 1px 3px rgba(2, 6, 23, 0.2)",
       },
       keyframes: {
         "accordion-down": {
