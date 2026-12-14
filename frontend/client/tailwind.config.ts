@@ -79,16 +79,16 @@ const config: Config = {
         sm: "0.375rem",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "-apple-system", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "-apple-system", "sans-serif"],
         handwriting: ["var(--font-caveat)", "Caveat", "cursive"],
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        glass: "0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.03)",
-        "glass-sm": "0 1px 2px rgba(16, 24, 40, 0.05)",
-        "glass-lg": "0 10px 30px rgba(16, 24, 40, 0.10), 0 2px 8px rgba(16, 24, 40, 0.05)",
-        exec: "0 1px 3px rgba(32, 43, 60, 0.05), 0 1px 2px rgba(32, 43, 60, 0.03)",
-        "exec-md": "0 4px 14px rgba(32, 43, 60, 0.07), 0 1px 3px rgba(32, 43, 60, 0.04)",
+        glass: "0 8px 32px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        "glass-sm": "0 4px 16px rgba(2, 6, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+        "glass-lg": "0 20px 50px rgba(2, 6, 23, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.10)",
+        exec: "0 1px 3px rgba(2, 6, 23, 0.25), 0 1px 2px rgba(2, 6, 23, 0.15)",
+        "exec-md": "0 4px 14px rgba(2, 6, 23, 0.35), 0 1px 3px rgba(2, 6, 23, 0.2)",
       },
       keyframes: {
         "accordion-down": {

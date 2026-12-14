@@ -11,15 +11,27 @@ import {
   loadDeveloperWorkspaceSnapshot,
 } from "@/services/developerWorkspaceService";
 import {
+  buildSeededStepsForSection,
+  getEffectiveDomainWorkflows,
+  getSectionDisplayMeta,
+  resolveProjectDomainKeys,
+} from "@/lib/domainWorkflows";
+import {
   AccountRole,
   AnnotationStatus,
   ClientAnnotation,
   DeveloperMilestone,
   DeveloperNotification,
   DeveloperProposal,
+  DomainFeedbackItem,
+  DomainReviewItem,
+  DomainStepStatus,
+  DomainWorkflowState,
+  DomainWorkflowStep,
   FreelancerProfile,
   MessageThread,
   MilestoneStatus,
+  ProjectDomainKey,
   ProjectInvitation,
   ReviewPreviewAsset,
   ScopeClassification,
@@ -142,6 +154,61 @@ interface DeveloperStoreValue {
   markThreadRead: (threadId: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  updateDomainStepStatus: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => void;
+  addDomainReview: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => void;
+  addDomainFeedback: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => void;
+  addDomainSection: (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ) => ProjectDomainKey;
+  updateDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => void;
+  removeDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => void;
   resetDemoWorkspace: () => void;
 }
 
@@ -1044,6 +1111,321 @@ export function DeveloperStoreProvider({ children }: { children: React.ReactNode
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
+  const updateDomainStepStatus = (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => {
+    const actorName = profile.fullName || "Specialist";
+    const nowIso = new Date().toISOString();
+    let stepTitle = stepId;
+    let projectTitle = "";
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        projectTitle = proj.title;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const target = effective[domainKey];
+        if (!target) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, target).label;
+        const nextSteps = target.steps.map((s) => {
+          if (s.id !== stepId) return s;
+          stepTitle = s.title;
+          return {
+            ...s,
+            status,
+            progress: Math.max(0, Math.min(100, Math.round(progress))),
+            owner: actorName,
+            updatedAt: nowIso,
+          };
+        });
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: {
+            ...effective,
+            [domainKey]: {
+              ...target,
+              steps: nextSteps,
+              updatedAt: nowIso,
+            },
+          },
+        };
+      })
+    );
+
+    if (projectTitle) {
+      setActivityLog((prev) => [
+        {
+          id: `act-${Date.now()}`,
+          projectId,
+          projectTitle,
+          actor: actorName,
+          action: `Updated ${sectionLabel} · ${stepTitle}`,
+          detail: `Stage moved to ${status.replace("_", " ")} (${progress}%)`,
+          timestamp: nowIso,
+          category: "phase",
+        },
+        ...prev,
+      ]);
+    }
+  };
+
+  const addDomainReview = (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => {
+    const actorName = profile.fullName || "Specialist";
+    const nowIso = new Date().toISOString();
+    const clampedPct = Math.max(0, Math.min(100, Math.round(input.progressPercent)));
+    const newReview: DomainReviewItem = {
+      id: `drev-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: actorName,
+      authorRole: "freelancer",
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      status: input.status,
+      progressPercent: clampedPct,
+      previewUrl: input.previewUrl?.trim() || undefined,
+      createdAt: nowIso,
+    };
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const target = effective[domainKey];
+        const nextSteps = input.stepId
+          ? target.steps.map((s) =>
+              s.id === input.stepId
+                ? {
+                    ...s,
+                    progress: clampedPct,
+                    status:
+                      input.status === "Completed"
+                        ? ("completed" as const)
+                        : input.status === "Ready for Review"
+                          ? ("in_review" as const)
+                          : ("active" as const),
+                    owner: actorName,
+                    updatedAt: nowIso,
+                  }
+                : s
+            )
+          : target.steps;
+        return {
+          ...proj,
+          domainWorkflows: {
+            ...effective,
+            [domainKey]: {
+              ...target,
+              steps: nextSteps,
+              reviews: [newReview, ...target.reviews],
+              updatedAt: nowIso,
+            },
+          },
+        };
+      })
+    );
+  };
+
+  const addDomainFeedback = (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => {
+    const nowIso = new Date().toISOString();
+    const newFeedback: DomainFeedbackItem = {
+      id: `dfb-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: "Client",
+      authorRole: "client",
+      comment: input.comment.trim(),
+      decision: input.decision,
+      createdAt: nowIso,
+    };
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const target = effective[domainKey];
+        return {
+          ...proj,
+          domainSectionOrder: resolveProjectDomainKeys(proj),
+          domainWorkflows: {
+            ...effective,
+            [domainKey]: {
+              ...target,
+              feedbacks: [newFeedback, ...target.feedbacks],
+              updatedAt: nowIso,
+            },
+          },
+        };
+      })
+    );
+  };
+
+  const addDomainSection = (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ): ProjectDomainKey => {
+    const nowIso = new Date().toISOString();
+    const slug = input.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 24);
+    const newKey: ProjectDomainKey =
+      input.key || `sec-${slug || "custom"}-${Date.now().toString(36)}`;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const nextOrder = order.includes(newKey) ? order : [...order, newKey];
+        const cleanSteps = input.stepTitles.map((t) => t.trim()).filter(Boolean);
+        const meta = getSectionDisplayMeta(newKey, {
+          key: newKey,
+          label: input.label.trim(),
+          tagline: input.tagline.trim(),
+          color: input.color,
+          iconKey: input.iconKey,
+          steps: [],
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        });
+        const newSection: DomainWorkflowState = {
+          key: newKey,
+          label: meta.label,
+          tagline: meta.tagline,
+          color: meta.color,
+          iconKey: meta.iconKey,
+          steps: buildSeededStepsForSection(
+            newKey,
+            0,
+            cleanSteps.length > 0 ? cleanSteps : undefined
+          ),
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        };
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: {
+            ...effective,
+            [newKey]: newSection,
+          },
+        };
+      })
+    );
+
+    return newKey;
+  };
+
+  const updateDomainSection = (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => {
+    const nowIso = new Date().toISOString();
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const target = effective[domainKey];
+        if (!target) return proj;
+        const normalizedSteps = input.steps
+          .filter((s) => s.title.trim().length > 0)
+          .map((s, idx) => ({
+            ...s,
+            stepNumber: idx + 1,
+            title: s.title.trim(),
+            description:
+              s.description.trim() || `Complete ${s.title.trim()} deliverables`,
+            updatedAt: nowIso,
+          }));
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: {
+            ...effective,
+            [domainKey]: {
+              ...target,
+              label: input.label.trim() || target.label,
+              tagline: input.tagline.trim() || target.tagline,
+              color: input.color || target.color,
+              steps: normalizedSteps.length > 0 ? normalizedSteps : target.steps,
+              updatedAt: nowIso,
+            },
+          },
+        };
+      })
+    );
+  };
+
+  const removeDomainSection = (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => {
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        if (order.length <= 1) return proj;
+        const nextOrder = order.filter((k) => k !== domainKey);
+        const nextMap = { ...effective };
+        delete nextMap[domainKey];
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: nextMap,
+        };
+      })
+    );
+  };
+
   const resetDemoWorkspace = () => {
     const fresh = loadDeveloperWorkspaceSnapshot();
     setInvitations(fresh.invitations);
@@ -1111,6 +1493,12 @@ export function DeveloperStoreProvider({ children }: { children: React.ReactNode
         markThreadRead,
         markNotificationRead,
         markAllNotificationsRead,
+        updateDomainStepStatus,
+        addDomainReview,
+        addDomainFeedback,
+        addDomainSection,
+        updateDomainSection,
+        removeDomainSection,
         resetDemoWorkspace,
       }}
     >

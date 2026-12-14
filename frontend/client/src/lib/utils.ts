@@ -38,6 +38,18 @@ export function formatShortDate(isoDate: string): string {
   });
 }
 
+export function formatDateTime(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export function getInitials(name: string): string {
   return name
     .split(" ")
@@ -87,26 +99,38 @@ export const ALLOWED_PREVIEW_MIME_TYPES = [
   "image/webp",
   "image/svg+xml",
   "application/pdf",
+  "video/mp4",
+  "video/webm",
 ];
 
-export const MAX_PREVIEW_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_PREVIEW_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
 
 export function validatePreviewFile(file: File): { valid: boolean; error?: string } {
   if (
     !ALLOWED_PREVIEW_MIME_TYPES.includes(file.type) &&
-    !file.name.match(/\.(png|jpg|jpeg|webp|svg|pdf)$/i)
+    !file.name.match(/\.(png|jpg|jpeg|webp|svg|pdf|mp4|webm)$/i)
   ) {
     return {
       valid: false,
-      error: "Unsupported file type. Upload PNG, JPG, WEBP, SVG, or PDF previews only.",
+      error:
+        "Unsupported file type. Upload PNG, JPG, WEBP, SVG, PDF, MP4, or WEBM previews only.",
     };
   }
   if (file.size > MAX_PREVIEW_FILE_BYTES) {
     return {
       valid: false,
-      error: "File exceeds 10 MB limit.",
+      error: "File exceeds 25 MB limit.",
     };
   }
   return { valid: true };
+}
+
+export function formatTimestamp(seconds?: number): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    return "00:00";
+  }
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 

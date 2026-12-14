@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import {
   Check,
   CheckCircle2,
+  Clock,
   Edit3,
+  FileText,
+  Globe,
   RotateCcw,
   Sparkles,
   X,
@@ -15,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AnnotationStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { AnnotationStatus, VisualAnnotation } from "@/types";
-import { cn, formatRelativeDate } from "@/lib/utils";
+import { cn, formatRelativeDate, formatTimestamp } from "@/lib/utils";
 
 interface FreelancerAIInterpretationPanelProps {
   annotation: VisualAnnotation;
@@ -78,10 +81,49 @@ export function FreelancerAIInterpretationPanel({
                   ({annotation.authorRole})
                 </span>
               </p>
-              <p className="text-[11px] text-[var(--br-muted)] tabular-nums">
-                {formatRelativeDate(annotation.createdAt)} ·{" "}
-                {annotation.shape === "pin" ? "Point Pin" : "Region Highlight"}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--br-muted)] tabular-nums">
+                <span>
+                  {formatRelativeDate(annotation.updatedAt || annotation.createdAt)} ·{" "}
+                  {annotation.shape === "pin" ? "Point Pin" : "Region Highlight"}
+                </span>
+                {typeof annotation.timestampSec === "number" && (
+                  <span className="inline-flex items-center gap-1 rounded bg-[#8B9CFF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4CEFF]">
+                    <Clock className="h-2.5 w-2.5" />
+                    {formatTimestamp(annotation.timestampSec)}
+                  </span>
+                )}
+                {typeof annotation.pageNumber === "number" && (
+                  <span className="inline-flex items-center gap-1 rounded bg-[#8B9CFF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4CEFF]">
+                    <FileText className="h-2.5 w-2.5" />
+                    Page {annotation.pageNumber}
+                  </span>
+                )}
+                {annotation.websiteUrl && (
+                  <span
+                    title={annotation.websiteUrl}
+                    className="inline-flex items-center gap-1 rounded bg-[#49A8CF]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#7DD3FC]"
+                  >
+                    <Globe className="h-2.5 w-2.5" />
+                    <span className="max-w-[130px] truncate">
+                      {(() => {
+                        try {
+                          return new URL(annotation.websiteUrl).hostname;
+                        } catch {
+                          return annotation.websiteUrl;
+                        }
+                      })()}
+                    </span>
+                    {annotation.websiteViewport && (
+                      <span className="text-[9px] uppercase opacity-80">
+                        · {annotation.websiteViewport}
+                      </span>
+                    )}
+                    {typeof annotation.scrollY === "number" && annotation.scrollY > 0 && (
+                      <span className="text-[9px] opacity-80">· y:{annotation.scrollY}px</span>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 

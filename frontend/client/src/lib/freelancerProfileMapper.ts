@@ -7,30 +7,45 @@ import {
 export function mapDbRowsToOnboardingProfile(
   row: Record<string, unknown>,
   projectRows: Record<string, unknown>[],
-  signedResumeUrl?: string
+  signedResumeUrl?: string,
+  profileMetadata?: Record<string, unknown> | null
 ): FreelancerOnboardingProfile {
-  const projects: FreelancerProjectExperience[] = projectRows.map((p) => ({
-    id: String(p.id),
-    title: String(p.title || ""),
-    description: String(p.description || ""),
-    technologies: Array.isArray(p.technologies) ? p.technologies.map(String) : [],
-    role: String(p.role || ""),
-    category: String(p.category || ""),
-    clientOrOrganization: p.client_or_organization
-      ? String(p.client_or_organization)
-      : "",
-    liveUrl: p.live_url ? String(p.live_url) : "",
-    repositoryUrl: p.repository_url ? String(p.repository_url) : "",
-    screenshots: Array.isArray(p.screenshots)
-      ? (p.screenshots as FreelancerProjectExperience["screenshots"])
-      : [],
-  }));
+  const tailoring =
+    (profileMetadata?.freelancerTailoring as Record<string, unknown> | undefined) || {};
+  const outcomesById =
+    (tailoring.projectOutcomesById as Record<string, string> | undefined) || {};
+
+  const projects: FreelancerProjectExperience[] = projectRows.map((p) => {
+    const pid = String(p.id);
+    return {
+      id: pid,
+      title: String(p.title || ""),
+      description: String(p.description || ""),
+      technologies: Array.isArray(p.technologies) ? p.technologies.map(String) : [],
+      role: String(p.role || ""),
+      category: String(p.category || ""),
+      clientOrOrganization: p.client_or_organization
+        ? String(p.client_or_organization)
+        : "",
+      outcomeImpact: outcomesById[pid] || "",
+      liveUrl: p.live_url ? String(p.live_url) : "",
+      repositoryUrl: p.repository_url ? String(p.repository_url) : "",
+      screenshots: Array.isArray(p.screenshots)
+        ? (p.screenshots as FreelancerProjectExperience["screenshots"])
+        : [],
+    };
+  });
+
+  const skills = Array.isArray(row.skills) ? row.skills.map(String) : [];
+  const rawDetails = Array.isArray(tailoring.skillDetails)
+    ? (tailoring.skillDetails as FreelancerOnboardingProfile["skillDetails"])
+    : undefined;
 
   return {
     userId: String(row.user_id),
     fullName: String(row.full_name || ""),
     professionalHeadline: String(row.professional_headline || ""),
-    avatarUrl: undefined,
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
     avatarPath: row.avatar_path ? String(row.avatar_path) : undefined,
     contactEmail: String(row.contact_email || ""),
     shortBio: String(row.short_bio || ""),
@@ -38,10 +53,27 @@ export function mapDbRowsToOnboardingProfile(
     currentRoleTitle: row.current_role_title
       ? String(row.current_role_title)
       : undefined,
-    skills: Array.isArray(row.skills) ? row.skills.map(String) : [],
+    skills,
     skillCategories: Array.isArray(row.skill_categories)
       ? row.skill_categories.map(String)
       : [],
+    skillDetails: rawDetails,
+    availabilityStatus:
+      (tailoring.availabilityStatus as FreelancerOnboardingProfile["availabilityStatus"]) ||
+      "Available Now",
+    weeklyHours:
+      typeof tailoring.weeklyHours === "number" ? tailoring.weeklyHours : 30,
+    preferredProjectTypes: Array.isArray(tailoring.preferredProjectTypes)
+      ? tailoring.preferredProjectTypes.map(String)
+      : [],
+    domainIndustries: Array.isArray(tailoring.domainIndustries)
+      ? tailoring.domainIndustries.map(String)
+      : [],
+    deliveryApproach:
+      typeof tailoring.deliveryApproach === "string" ? tailoring.deliveryApproach : "",
+    tailoredProjectPitches:
+      (tailoring.tailoredProjectPitches as FreelancerOnboardingProfile["tailoredProjectPitches"]) ||
+      {},
     resumeUrl: signedResumeUrl || (row.resume_url ? String(row.resume_url) : undefined),
     resumePath: row.resume_path ? String(row.resume_path) : undefined,
     resumeFilename: row.resume_filename ? String(row.resume_filename) : undefined,

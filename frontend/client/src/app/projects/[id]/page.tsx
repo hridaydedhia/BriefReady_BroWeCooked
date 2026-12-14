@@ -1,21 +1,25 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   CircleHelp,
+  Clock,
   Eye,
   FileText,
   FolderKanban,
+  GitBranch,
   MessageSquare,
   Paperclip,
   Send,
   ShieldAlert,
   Sparkles,
+  TrendingUp,
   Users,
+  XCircle,
 } from "lucide-react";
 import { ClientAppShell } from "@/components/layout/ClientAppShell";
 import { ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
@@ -25,6 +29,8 @@ import { MilestoneCard } from "@/components/milestones/MilestoneCard";
 import { MilestoneTimeline } from "@/components/milestones/MilestoneTimeline";
 import { TeamMemberCard } from "@/components/projects/TeamMemberCard";
 import { ScopeChangeAlertCard } from "@/components/projects/ScopeChangeAlertCard";
+import { ProgressFeedCard } from "@/components/projects/ProgressFeedCard";
+import { ProjectDomainWorkflowHub } from "@/components/projects/ProjectDomainWorkflowHub";
 import { MessageBubble } from "@/components/shared/MessageBubble";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,8 +40,11 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClientStore } from "@/hooks/useClientStore";
 import { deriveDeliverablesChecklist } from "@/services/briefAnalysisService";
+import { DOMAIN_METADATA } from "@/lib/domainWorkflows";
+import { computeProjectLiveProgress } from "@/lib/projectMetrics";
 import { useMidnightToast } from "@/components/ui/toast";
 import { formatRelativeDate, formatShortDate } from "@/lib/utils";
+import { ProjectDomainKey } from "@/types";
 
 export default function ProjectWorkspacePage({
   params,
@@ -44,17 +53,36 @@ export default function ProjectWorkspacePage({
 }) {
   const { id } = use(params);
   const {
+    profile,
+    authSession,
     projects,
+    freelancers,
     conversations,
     activityFeed,
     toggleDeliverable,
     updateMilestoneStatus,
     respondToScopeChange,
     sendMessage,
+    updateDomainStepStatus,
+    addDomainReview,
+    addDomainFeedback,
   } = useClientStore();
   const { notify } = useMidnightToast();
 
   const [quickMessage, setQuickMessage] = useState("");
+  const [activeTab, setActiveTab] = useState("workflow");
+  const [initialDomain, setInitialDomain] = useState<ProjectDomainKey | undefined>(
+    undefined
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("domain");
+    if (param && param in DOMAIN_METADATA) {
+      setInitialDomain(param as ProjectDomainKey);
+      setActiveTab("workflow");
+    }
+  }, []);
 
   const project = projects.find((p) => p.id === id);
 
@@ -83,6 +111,13 @@ export default function ProjectWorkspacePage({
   ).length;
   const projectConversation = conversations.find((c) => c.projectId === project.id);
   const projectActivity = activityFeed.filter((a) => a.projectId === project.id);
+  const appointedFreelancer = project.selectedFreelancerId
+    ? freelancers.find((f) => f.id === project.selectedFreelancerId)
+    : undefined;
+  const appointedName =
+    appointedFreelancer?.name || project.teamRoster[0]?.name || "Selected Freelancer";
+  const progressUpdates = project.progressUpdates || [];
+  const liveProgress = computeProjectLiveProgress(project);
 
   const handleQuickSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,8 +188,85 @@ export default function ProjectWorkspacePage({
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="milestones">
+        {/* Freelancer Appointment & Live Approval Banner */}
+        {project.selectedFreelancerId && (
+          <Card
+            className={
+              project.appointmentStatus === "approved"
+                ? "border-[#34D399]/40 bg-[#34D399]/[0.07]"
+                : project.appointmentStatus === "declined"
+                  ? "border-[#FB7185]/40 bg-[#FB7185]/[0.07]"
+                  : "border-[#FBBF24]/40 bg-[#FBBF24]/[0.07]"
+            }
+          >
+            <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                {project.appointmentStatus === "approved" ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#34D399]" />
+                ) : project.appointmentStatus === "declined" ? (
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]" />
+                ) : (
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#FBBF24]" />
+                )}
+                <div className="space-y-1 text-xs sm:text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[#F4F6FC]">
+                      {project.appointmentStatus === "approved"
+                        ? `${appointedName} has approved this project`
+                        : project.appointmentStatus === "declined"
+                          ? `${appointedName} declined this project appointment`
+                          : `Appointed ${appointedName} · Awaiting Freelancer Approval`}
+                    </span>
+                    <Badge
+                      variant={
+                        project.appointmentStatus === "approved"
+                          ? "success"
+                          : project.appointmentStatus === "declined"
+                            ? "destructive"
+                            : "warning"
+                      }
+                    >
+                      {project.appointmentStatus === "approved"
+                        ? `${liveProgress}% Live Progress`
+                        : project.appointmentStatus === "declined"
+                          ? "Declined"
+                          : "Pending Freelancer Approval"}
+                    </Badge>
+                  </div>
+                  {project.appointmentNote && (
+                    <p className="text-xs text-[#929DB3]">
+                      Your instructions: &ldquo;{project.appointmentNote}&rdquo;
+                    </p>
+                  )}
+                  {project.freelancerResponseNote && (
+                    <p className="text-xs text-[#F4F6FC]/90">
+                      Freelancer response: &ldquo;{project.freelancerResponseNote}&rdquo;
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Button asChild size="sm" variant="glass" className="shrink-0">
+                <Link href={`/projects/${project.id}/matching`}>
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Specialist Shortlist</span>
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Workspace Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="workflow">
+              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
+              Domain Workflow &amp; Pipeline
+            </TabsTrigger>
+            <TabsTrigger value="progress">
+              <TrendingUp className="mr-1.5 h-3.5 w-3.5" />
+              Progress &amp; Inputs ({progressUpdates.length})
+            </TabsTrigger>
             <TabsTrigger value="milestones">
               Phases &amp; Milestones ({project.milestones.length})
             </TabsTrigger>
@@ -172,12 +284,56 @@ export default function ProjectWorkspacePage({
             </TabsTrigger>
           </TabsList>
 
+          {/* Full-Stack Domain Workflow Pipeline Tab */}
+          <TabsContent value="workflow" className="space-y-4">
+            <ProjectDomainWorkflowHub
+              project={project}
+              viewerRole="client"
+              initialDomain={initialDomain}
+              authorName={
+                profile.name?.trim() || authSession?.displayName?.trim() || "Client"
+              }
+              onUpdateStep={(domainKey, stepId, status, progress) =>
+                updateDomainStepStatus(project.id, domainKey, stepId, status, progress)
+              }
+              onAddReview={(domainKey, input) =>
+                addDomainReview(project.id, domainKey, input)
+              }
+              onAddFeedback={(domainKey, input) =>
+                addDomainFeedback(project.id, domainKey, input)
+              }
+            />
+          </TabsContent>
+
+          {/* Freelancer Progress & Inputs Tab */}
+          <TabsContent value="progress" className="space-y-4">
+            <ProgressFeedCard
+              updates={progressUpdates}
+              overallProgress={liveProgress}
+              title={`Live Progress & Inputs from ${appointedName}`}
+              emptyDescription={
+                project.appointmentStatus === "approved"
+                  ? `${appointedName} has approved the project! Their progress logs, hours, deliverable links, and client input requests will appear here.`
+                  : "Once your appointed freelancer approves the project and submits progress updates, you can track every update and input here."
+              }
+            />
+          </TabsContent>
+
+          {/* Milestones Tab */}
           <TabsContent value="milestones" className="space-y-4">
             {project.milestones.length === 0 ? (
               <EmptyState
                 icon={Users}
-                title="No active milestones yet"
-                description="Select a specialist from your curated shortlist to initialize gated Phase 1 and Phase 2 milestones."
+                title={
+                  project.appointmentStatus === "pending_freelancer_approval"
+                    ? `Awaiting ${appointedName} to approve project`
+                    : "No active milestones yet"
+                }
+                description={
+                  project.appointmentStatus === "pending_freelancer_approval"
+                    ? `${appointedName} has received your project brief and appointment. Once they approve, Phase 1 and Phase 2 milestones unlock automatically.`
+                    : "Appoint a specialist from your Specialist Shortlist to initialize gated Phase 1 and Phase 2 milestones."
+                }
                 action={
                   <Button asChild>
                     <Link href={`/projects/${project.id}/matching`}>
@@ -387,7 +543,7 @@ export default function ProjectWorkspacePage({
                   <>
                     <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
                       {projectConversation.messages.map((msg) => (
-                        <MessageBubble key={msg.id} message={msg} />
+                        <MessageBubble key={msg.id} message={msg} viewerRole="client" />
                       ))}
                     </div>
                     <form onSubmit={handleQuickSend} className="flex gap-2">

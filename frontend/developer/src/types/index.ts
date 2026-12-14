@@ -279,6 +279,108 @@ export interface SpecialistProject {
   deliverablesChecklist: string[];
   teamMembers: TeamMember[];
   milestones: DeveloperMilestone[];
+  domainSectionOrder?: ProjectDomainKey[];
+  domainWorkflows?: Record<string, DomainWorkflowState>;
+}
+
+export type KnownProjectDomainKey =
+  | "frontend"
+  | "backend"
+  | "database"
+  | "devops"
+  | "integrations"
+  | "responsive_qa"
+  | "research_brief"
+  | "drafting"
+  | "seo_formatting"
+  | "editorial_qa"
+  | "publishing"
+  | "discovery_ux"
+  | "visual_design"
+  | "prototyping"
+  | "design_handoff"
+  | "strategy_audit"
+  | "creative_assets"
+  | "campaign_setup"
+  | "analytics_opt"
+  | "scripting"
+  | "production_edit"
+  | "sound_color"
+  | "export_delivery"
+  | "data_prep"
+  | "evaluation_qa"
+  | "deployment_ops";
+
+export type ProjectDomainKey = KnownProjectDomainKey | (string & {});
+
+export type DomainStepStatus =
+  | "completed"
+  | "active"
+  | "in_review"
+  | "pending"
+  | "blocked";
+
+export interface DomainWorkflowStep {
+  id: string;
+  stepNumber: number;
+  title: string;
+  description: string;
+  status: DomainStepStatus;
+  progress: number;
+  owner?: string;
+  updatedAt?: string;
+}
+
+export interface DomainReviewItem {
+  id: string;
+  domain: ProjectDomainKey;
+  stepId?: string;
+  stepTitle?: string;
+  authorName: string;
+  authorRole: "freelancer";
+  title: string;
+  summary: string;
+  status: "In Progress" | "Ready for Review" | "Completed";
+  progressPercent: number;
+  previewUrl?: string;
+  createdAt: string;
+}
+
+export interface DomainFeedbackItem {
+  id: string;
+  domain: ProjectDomainKey;
+  stepId?: string;
+  stepTitle?: string;
+  authorName: string;
+  authorRole: "client";
+  comment: string;
+  decision: "Approved" | "Changes Requested" | "Comment";
+  createdAt: string;
+}
+
+export interface DomainWorkflowState {
+  key: ProjectDomainKey;
+  label: string;
+  tagline?: string;
+  color?: string;
+  iconKey?: string;
+  steps: DomainWorkflowStep[];
+  reviews: DomainReviewItem[];
+  feedbacks: DomainFeedbackItem[];
+  updatedAt: string;
+}
+
+export interface ParticleBarItem {
+  key: string;
+  label: string;
+  value: number;
+  status: "completed" | "in_progress" | "in_review" | "not_started";
+  color: string;
+  secondaryColor?: string;
+  subtitle?: string;
+  reachedStep?: string;
+  reviewCount?: number;
+  feedbackCount?: number;
 }
 
 export interface ProjectMessage {

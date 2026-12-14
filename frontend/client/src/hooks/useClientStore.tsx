@@ -10,6 +10,9 @@ import React, {
 } from "react";
 import {
   applyClarificationAnswerToProject,
+  BriefAnalysisOutput,
+  calculateClarityScore,
+  deriveDeliverablesChecklist,
   generateMockAnnotationInterpretation,
   reanalyzeEditedProjectBrief,
   runMockBriefAnalysis,
@@ -20,12 +23,21 @@ import {
   loadInitialWorkspaceData,
 } from "@/services/clientWorkspaceService";
 import {
+  apiAppointFreelancer,
+  apiEnsureConversation,
+  apiFetchMessagesAndContacts,
+  apiLogFreelancerProgress,
+  apiMarkConversationRead,
+  apiMessageAction,
+  apiRespondToAppointment,
+  apiSaveDomainWorkflows,
+  apiSendMessage,
+  apiToggleShortlist,
   fetchDynamicWorkspaceFromSupabase,
   PersistenceBackend,
   syncActivityToSupabase,
   syncAnnotationToSupabase,
   syncClientProfileToSupabase,
-  syncConversationToSupabase,
   syncMarkNotificationReadInSupabase,
   syncMessageToSupabase,
   syncMilestoneToSupabase,
@@ -33,6 +45,12 @@ import {
   syncPreviewToSupabase,
   syncProjectToSupabase,
 } from "@/services/mvpPersistenceService";
+import {
+  buildSeededStepsForSection,
+  getEffectiveDomainWorkflows,
+  getSectionDisplayMeta,
+  resolveProjectDomainKeys,
+} from "@/lib/domainWorkflows";
 import {
   getSupabaseClient,
   isSupabaseConfigured,
@@ -46,16 +64,29 @@ import {
   AnnotationStatus,
   AppNotification,
   AuthSession,
+  ChatContact,
+  ChatMessage,
   ClientProfile,
   Conversation,
+  DomainFeedbackItem,
+  DomainReviewItem,
+  DomainStepStatus,
+  DomainWorkflowState,
+  DomainWorkflowStep,
   FreelancerCandidate,
   FreelancerProfile,
+  FreelancerProgressUpdate,
   Milestone,
   MilestoneStatus,
+  ProgressHealth,
   Project,
   ProjectAttachment,
+  ProjectDomainKey,
   ProjectReference,
+  ReviewMediaKind,
+  ReviewPdfPage,
   ReviewScreenshot,
+  ReviewVideoChapter,
   UserRole,
   VisualAnnotation,
 } from "@/types";
@@ -79,9 +110,14 @@ export interface AttachPreviewInput {
   title: string;
   version: string;
   imageUrl: string;
+  mediaUrl?: string;
   livePreviewUrl?: string;
   viewport?: string;
-  kind?: "screenshot" | "image" | "preview-file";
+  kind?: ReviewMediaKind;
+  durationSec?: number;
+  pageCount?: number;
+  pdfPages?: ReviewPdfPage[];
+  videoChapters?: ReviewVideoChapter[];
 }
 
 export interface CreateMilestoneInput {
@@ -108,12 +144,16 @@ interface ClientStoreContextValue {
   screenshots: ReviewScreenshot[];
   annotations: VisualAnnotation[];
   conversations: Conversation[];
+  chatContacts: ChatContact[];
   notifications: AppNotification[];
   activityFeed: ActivityEvent[];
 
   enterDemoSession: (role: UserRole) => AuthSession;
   switchDemoPersona: (role: UserRole) => AuthSession | null;
-  setAuthenticatedSession: (session: AuthSession) => void;
+  setAuthenticatedSession: (
+    session: AuthSession,
+    options?: { skipHydrate?: boolean }
+  ) => Promise<void>;
   signOutSession: () => Promise<void>;
 
   loginClient: (email: string, name?: string) => void;
@@ -124,9 +164,93 @@ interface ClientStoreContextValue {
 
   createProjectFromWizard: (input: NewProjectDraftInput) => Project;
   updateProjectBriefText: (projectId: string, newBriefText: string) => void;
+  runAiBriefAnalysisForProject: (
+    projectId: string,
+    overrideBriefText?: string
+  ) => Promise<"gemini" | "nlp-engine">;
+  confirmSuggestedDeliverable: (projectId: string, checklistItemId: string) => void;
   answerClarification: (projectId: string, clarificationId: string, answer: string) => void;
 
+  toggleShortlistFreelancer: (projectId: string, freelancerId: string) => Promise<void>;
+  appointFreelancerForProject: (
+    projectId: string,
+    freelancerId: string,
+    appointmentNote?: string
+  ) => Promise<void>;
   selectFreelancerForProject: (projectId: string, freelancerId: string) => void;
+  respondToProjectAppointment: (
+    projectId: string,
+    decision: "approved" | "declined",
+    responseNote?: string
+  ) => Promise<void>;
+  submitFreelancerProgress: (input: {
+    projectId: string;
+    progressPercent: number;
+    hoursSpent?: number;
+    milestoneId?: string;
+    milestoneTitle?: string;
+    summary: string;
+    deliverableInputUrl?: string;
+    deliverableInputNote?: string;
+    clientInputNeeded?: string;
+    health: ProgressHealth;
+  }) => Promise<void>;
+  updateDomainStepStatus: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => Promise<void>;
+  addDomainReview: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => Promise<void>;
+  addDomainFeedback: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => Promise<void>;
+  addDomainSection: (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ) => Promise<ProjectDomainKey>;
+  updateDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => Promise<void>;
+  removeDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => Promise<void>;
+  refreshWorkspace: () => Promise<void>;
 
   createMilestone: (projectId: string, input: CreateMilestoneInput) => Milestone;
   toggleDeliverable: (projectId: string, milestoneId: string, deliverableId: string) => void;
@@ -149,12 +273,23 @@ interface ClientStoreContextValue {
     projectId: string;
     milestoneId: string;
     shape: AnnotationShape;
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
     height?: number;
+    timestampSec?: number;
+    pageNumber?: number;
+    websiteUrl?: string;
+    websiteViewport?: "desktop" | "tablet" | "mobile";
+    scrollX?: number;
+    scrollY?: number;
     comment: string;
   }) => VisualAnnotation;
+  editAnnotation: (annotationId: string, comment: string) => void;
   updateAnnotationStatus: (annotationId: string, status: AnnotationStatus) => void;
   reviewAnnotationInterpretation: (
     annotationId: string,
@@ -162,7 +297,31 @@ interface ClientStoreContextValue {
     editedSummary?: string
   ) => void;
 
-  sendMessage: (conversationId: string, content: string, attachmentName?: string) => void;
+  sendMessage: (
+    conversationId: string,
+    content: string,
+    attachmentName?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  ensureProjectConversation: (
+    projectId?: string,
+    freelancerId?: string,
+    clientId?: string
+  ) => Promise<string | null>;
+  refreshMessages: () => Promise<void>;
+  voteChatPoll: (
+    conversationId: string,
+    messageId: string,
+    optionId: string
+  ) => Promise<boolean>;
+  reactToChatMessage: (
+    conversationId: string,
+    messageId: string,
+    emoji: string
+  ) => Promise<boolean>;
+  pinChatMessage: (
+    conversationId: string,
+    messageId: string
+  ) => Promise<boolean>;
   markConversationRead: (conversationId: string) => void;
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
@@ -200,6 +359,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
   const [screenshots, setScreenshots] = useState<ReviewScreenshot[]>([]);
   const [annotations, setAnnotations] = useState<VisualAnnotation[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [chatContacts, setChatContacts] = useState<ChatContact[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [activityFeed, setActivityFeed] = useState<ActivityEvent[]>([]);
 
@@ -244,6 +404,17 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
   const applyLocalCacheForUser = useCallback(
     (session: AuthSession) => {
       isApplyingExternalSyncRef.current = true;
+      const switchedUser = authSessionRef.current?.userId !== session.userId;
+      if (switchedUser) {
+        setProjects([]);
+        setFreelancers([]);
+        setScreenshots([]);
+        setAnnotations([]);
+        setConversations([]);
+        setChatContacts([]);
+        setNotifications([]);
+        setActivityFeed([]);
+      }
       if (session.role === "freelancer") {
         setFreelancerProfile((prev) =>
           prev.id === session.userId
@@ -316,9 +487,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
             setFreelancers(slice.freelancers);
             setScreenshots(slice.screenshots);
             setAnnotations(slice.annotations);
-            if (slice.notifications.length > 0) setNotifications(slice.notifications);
-            if (slice.activityFeed.length > 0) setActivityFeed(slice.activityFeed);
-            if (slice.conversations.length > 0) setConversations(slice.conversations);
+            setNotifications(slice.notifications);
+            setActivityFeed(slice.activityFeed);
+            setConversations(slice.conversations);
+            setChatContacts(slice.chatContacts);
           } finally {
             setTimeout(() => {
               isApplyingExternalSyncRef.current = false;
@@ -446,12 +618,56 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
                 }
               }
             )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "workspace_notifications" },
+              async () => {
+                if (active && authSessionRef.current) {
+                  await hydrateForSession(authSessionRef.current);
+                }
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "workspace_activity" },
+              async () => {
+                if (active && authSessionRef.current) {
+                  await hydrateForSession(authSessionRef.current);
+                }
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "conversations" },
+              async () => {
+                if (active && authSessionRef.current) {
+                  await hydrateForSession(authSessionRef.current);
+                }
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "messages" },
+              async () => {
+                if (active && authSessionRef.current) {
+                  await hydrateForSession(authSessionRef.current);
+                }
+              }
+            )
             .subscribe()
         : null;
+
+    const handleFocusRefresh = () => {
+      if (active && authSessionRef.current) {
+        void hydrateForSession(authSessionRef.current);
+      }
+    };
+    window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       active = false;
       window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", handleFocusRefresh);
       channelRef.current?.close();
       if (sbClient && realtimeChannel) {
         sbClient.removeChannel(realtimeChannel);
@@ -514,11 +730,17 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
   const switchDemoPersona = (): AuthSession | null => null;
 
   const setAuthenticatedSession = useCallback(
-    (session: AuthSession) => {
+    async (session: AuthSession, options?: { skipHydrate?: boolean }) => {
       setAuthSession(session);
-      void hydrateForSession(session);
+      applyLocalCacheForUser(session);
+      if (options?.skipHydrate) return;
+      try {
+        await hydrateForSession(session);
+      } catch {
+        // Keep session active even if background Supabase sync hits a transient error
+      }
     },
-    [hydrateForSession]
+    [applyLocalCacheForUser, hydrateForSession]
   );
 
   const signOutSession = async () => {
@@ -531,6 +753,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     setScreenshots([]);
     setAnnotations([]);
     setConversations([]);
+    setChatContacts([]);
     setNotifications([]);
     setActivityFeed([]);
   };
@@ -633,6 +856,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       title: input.title,
       category: input.category,
       status: "brief_analysis",
+      clientId: authSession?.userId,
       clientName: clientDisplayName,
       clientCompany: profile.company || "",
       briefVersion: "v1.0 (Draft)",
@@ -655,7 +879,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       requirements: analysis.requirements,
       clarifications: analysis.clarifications,
       deliverablesChecklist: analysis.deliverablesChecklist,
-      shortlistedFreelancerIds: freelancers.slice(0, 5).map((f) => f.id),
+      shortlistedFreelancerIds: [],
+      appointmentStatus: "none",
+      freelancerProgress: 0,
+      progressUpdates: [],
       teamRoster: [],
       milestones: [],
       scopeChangeRequests: [],
@@ -693,6 +920,163 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         const updated: Project = {
           ...proj,
           ...patch,
+        };
+        void syncProjectToSupabase(updated, authSession?.userId);
+        return updated;
+      })
+    );
+  };
+
+  const runAiBriefAnalysisForProject = async (
+    projectId: string,
+    overrideBriefText?: string
+  ): Promise<"gemini" | "nlp-engine"> => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return "nlp-engine";
+    const briefText = (overrideBriefText ?? target.originalBriefText).trim();
+    if (!briefText) return "nlp-engine";
+
+    let output: BriefAnalysisOutput | null = null;
+    try {
+      const resp = await fetch("/api/brief/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: target.id,
+          title: target.title,
+          category: target.category,
+          originalBriefText: briefText,
+          expectedDeliverables: target.expectedDeliverables,
+          technicalConstraints: target.technicalConstraints,
+        }),
+      });
+      if (resp.ok) {
+        output = (await resp.json()) as BriefAnalysisOutput;
+      }
+    } catch {
+      // fall back to local NLP engine
+    }
+
+    if (!output) {
+      output = runMockBriefAnalysis(
+        target.id,
+        briefText,
+        target.expectedDeliverables,
+        target.technicalConstraints
+      );
+    }
+
+    // Preserve any existing answered clarifications
+    const answeredByQuestion = new Map<string, { answer: string; answeredAt?: string }>();
+    for (const c of target.clarifications) {
+      if (c.answer?.trim()) {
+        answeredByQuestion.set(c.question.trim().toLowerCase(), {
+          answer: c.answer,
+          answeredAt: c.answeredAt,
+        });
+      }
+    }
+
+    const mergedClarifications = output.clarifications.map((c) => {
+      const prevAns = answeredByQuestion.get(c.question.trim().toLowerCase());
+      return prevAns
+        ? { ...c, answer: prevAns.answer, answeredAt: prevAns.answeredAt }
+        : c;
+    });
+
+    const mergedChecklist = deriveDeliverablesChecklist({
+      projectId: target.id,
+      originalBrief: briefText,
+      requirements: output.requirements,
+      clarifications: mergedClarifications,
+      expectedDeliverables: target.expectedDeliverables,
+    });
+
+    const nextScore = calculateClarityScore(output.requirements, mergedClarifications);
+    const engine: "gemini" | "nlp-engine" =
+      output.engine === "gemini" ? "gemini" : "nlp-engine";
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const updated: Project = {
+          ...proj,
+          originalBriefText: briefText,
+          requirements: output.requirements,
+          clarifications: mergedClarifications,
+          deliverablesChecklist: mergedChecklist,
+          clarityScore: nextScore,
+          isMockedAiAnalysis: false,
+          updatedAt: new Date().toISOString(),
+        };
+        void syncProjectToSupabase(updated, authSession?.userId);
+        return updated;
+      })
+    );
+
+    return engine;
+  };
+
+  const confirmSuggestedDeliverable = (
+    projectId: string,
+    checklistItemId: string
+  ) => {
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const currentChecklist =
+          proj.deliverablesChecklist ||
+          deriveDeliverablesChecklist({
+            projectId: proj.id,
+            originalBrief: proj.originalBriefText,
+            requirements: proj.requirements,
+            clarifications: proj.clarifications,
+            expectedDeliverables: proj.expectedDeliverables,
+          });
+
+        const targetItem = currentChecklist.find((i) => i.id === checklistItemId);
+        if (!targetItem) return proj;
+
+        const nextChecklist = currentChecklist.map((item) =>
+          item.id === checklistItemId
+            ? {
+                ...item,
+                status: "confirmed" as const,
+                supportingQuote:
+                  item.supportingQuote ||
+                  `Confirmed by client from AI recommendation: ${item.title}`,
+                requiresClarification: false,
+              }
+            : item
+        );
+
+        const nextExpected = proj.expectedDeliverables.includes(targetItem.title)
+          ? proj.expectedDeliverables
+          : [...proj.expectedDeliverables, targetItem.title];
+
+        const nextRequirements = proj.requirements.some(
+          (r) => r.title.toLowerCase() === targetItem.title.toLowerCase()
+        )
+          ? proj.requirements
+          : [
+              ...proj.requirements,
+              {
+                id: `req-${proj.id}-conf-${Date.now().toString(36)}`,
+                title: targetItem.title,
+                description: targetItem.description,
+                category: "confirmed" as const,
+                supportingQuote: `Confirmed by client from AI recommendation: ${targetItem.title}`,
+                domainTag: targetItem.category || "Confirmed Scope",
+              },
+            ];
+
+        const updated: Project = {
+          ...proj,
+          expectedDeliverables: nextExpected,
+          requirements: nextRequirements,
+          deliverablesChecklist: nextChecklist,
+          clarityScore: calculateClarityScore(nextRequirements, proj.clarifications),
+          updatedAt: new Date().toISOString(),
         };
         void syncProjectToSupabase(updated, authSession?.userId);
         return updated;
@@ -743,75 +1127,86 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const selectFreelancerForProject = (projectId: string, freelancerId: string) => {
+  const refreshWorkspace = useCallback(async () => {
+    if (authSessionRef.current) {
+      await hydrateForSession(authSessionRef.current);
+    }
+  }, [hydrateForSession]);
+
+  const toggleShortlistFreelancer = async (
+    projectId: string,
+    freelancerId: string
+  ) => {
+    let nextIncluded = true;
+    let projectSnapshot: Project | undefined;
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const exists = proj.shortlistedFreelancerIds.includes(freelancerId);
+        nextIncluded = !exists;
+        const nextIds = nextIncluded
+          ? Array.from(new Set([...proj.shortlistedFreelancerIds, freelancerId]))
+          : proj.shortlistedFreelancerIds.filter((id) => id !== freelancerId);
+        const updated = {
+          ...proj,
+          shortlistedFreelancerIds: nextIds,
+          updatedAt: new Date().toISOString(),
+        };
+        projectSnapshot = updated;
+        if (!supabaseConfigured || authSession?.mode !== "supabase") {
+          void syncProjectToSupabase(updated, authSession?.userId);
+        }
+        return updated;
+      })
+    );
+
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      await apiToggleShortlist(projectId, freelancerId, nextIncluded, projectSnapshot);
+    }
+  };
+
+  const appointFreelancerForProject = async (
+    projectId: string,
+    freelancerId: string,
+    appointmentNote?: string
+  ) => {
     const selected = freelancers.find((f) => f.id === freelancerId);
     if (!selected) return;
     const actorName = profile.name || authSession?.displayName || "Client";
+    const nowIso = new Date().toISOString();
 
     setFreelancers((prev) =>
       prev.map((f) =>
-        f.id === freelancerId ? { ...f, invitationStatus: "selected" } : f
+        f.id === freelancerId ? { ...f, invitationStatus: "appointed" } : f
       )
     );
 
-    let selectedProjTitle = "";
+    const existingProject = projects.find((p) => p.id === projectId);
+    let selectedProjTitle = existingProject?.title || "";
+    let projectSnapshot: Project | undefined = existingProject;
+
     setProjects((prev) =>
       prev.map((proj) => {
         if (proj.id !== projectId) return proj;
         selectedProjTitle = proj.title;
-        const hasMilestones = proj.milestones.length > 0;
-        const initialMilestones: Milestone[] = hasMilestones
-          ? proj.milestones
-          : [
-              {
-                id: `ms-${projectId}-1`,
-                projectId,
-                phaseNumber: 1,
-                phaseTitle: "Phase 1 · Architecture & Foundation",
-                title: selected.tailoredProposal.firstMilestoneFocus,
-                description:
-                  "Initial architecture, UI shell, and confirmed requirement alignment.",
-                assignedSpecialist: selected.name,
-                dueDate:
-                  proj.targetStartDate || new Date().toISOString().slice(0, 10),
-                status: "In Progress",
-                progress: 0,
-                deliverables: [
-                  { id: `d-${Date.now()}-1`, label: "Architecture & setup", completed: false },
-                  {
-                    id: `d-${Date.now()}-2`,
-                    label: "Core layout & navigation flow",
-                    completed: false,
-                  },
-                ],
-              },
-              {
-                id: `ms-${projectId}-2`,
-                projectId,
-                phaseNumber: 2,
-                phaseTitle: "Phase 2 · Final Delivery & QA",
-                title: "Complete Deliverable & Visual Review",
-                description: "Locked until Phase 1 receives client approval.",
-                assignedSpecialist: selected.name,
-                dueDate: proj.targetEndDate || new Date().toISOString().slice(0, 10),
-                status: "Not Started",
-                progress: 0,
-                deliverables: [
-                  { id: `d-${Date.now()}-3`, label: "Full feature parity", completed: false },
-                  {
-                    id: `d-${Date.now()}-4`,
-                    label: "Responsive & accessibility QA",
-                    completed: false,
-                  },
-                ],
-              },
-            ];
+        const nextShortlist = Array.from(
+          new Set([...proj.shortlistedFreelancerIds, freelancerId])
+        );
 
         const updated: Project = {
           ...proj,
-          status: "in_progress",
+          status:
+            proj.status === "completed" || proj.status === "awaiting_approval"
+              ? proj.status
+              : "matching",
           selectedFreelancerId: freelancerId,
-          updatedAt: new Date().toISOString(),
+          shortlistedFreelancerIds: nextShortlist,
+          appointmentStatus: "pending_freelancer_approval",
+          appointedAt: nowIso,
+          appointmentNote: appointmentNote?.trim() || undefined,
+          freelancerRespondedAt: undefined,
+          freelancerResponseNote: undefined,
+          updatedAt: nowIso,
           teamRoster: [
             {
               id: `tm-${freelancerId}`,
@@ -824,15 +1219,8 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
               availabilityStatus: "Online",
             },
           ],
-          milestones: initialMilestones,
         };
-
-        void syncProjectToSupabase(updated, authSession?.userId);
-        if (!hasMilestones) {
-          for (const ms of initialMilestones) {
-            void syncMilestoneToSupabase(projectId, updated.status, ms);
-          }
-        }
+        projectSnapshot = updated;
         return updated;
       })
     );
@@ -845,27 +1233,640 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
           id: convId,
           projectId,
           projectTitle: selectedProjTitle,
+          clientId: authSession?.userId,
+          freelancerId,
           participantName: selected.name,
           participantTitle: selected.title,
           participantAvatarColor: selected.avatarColor,
           participantOnline: true,
           unreadCount: 0,
-          lastMessageAt: new Date().toISOString(),
+          lastMessageAt: nowIso,
           messages: [],
         };
         setConversations((prev) => [newConv, ...prev]);
-        void syncConversationToSupabase(newConv, authSession?.userId, freelancerId);
       }
 
+      if (supabaseConfigured && authSession?.mode === "supabase") {
+        const res = await apiAppointFreelancer(
+          projectId,
+          freelancerId,
+          appointmentNote,
+          projectSnapshot
+        );
+        if (!res.ok) {
+          throw new Error(res.error || "Failed to appoint freelancer in database");
+        }
+        await refreshWorkspace();
+      } else {
+        pushActivity({
+          projectId,
+          projectTitle: selectedProjTitle,
+          actor: actorName,
+          actorRole: "Client",
+          action: `Appointed ${selected.name} for project`,
+          detail: appointmentNote?.trim() || "Awaiting freelancer review and approval.",
+          category: "matching",
+        });
+      }
+    }
+  };
+
+  const selectFreelancerForProject = (projectId: string, freelancerId: string) => {
+    void appointFreelancerForProject(projectId, freelancerId);
+  };
+
+  const respondToProjectAppointment = async (
+    projectId: string,
+    decision: "approved" | "declined",
+    responseNote?: string
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Specialist";
+    const nowIso = new Date().toISOString();
+    let targetTitle = "";
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        targetTitle = proj.title;
+
+        const hasMilestones = proj.milestones.length > 0;
+        const initialMilestones: Milestone[] =
+          decision === "approved" && !hasMilestones
+            ? [
+                {
+                  id: `ms-${projectId}-1`,
+                  projectId,
+                  phaseNumber: 1,
+                  phaseTitle: "Phase 1 · Architecture & Foundation",
+                  title: "Architecture & Confirmed Brief Foundation",
+                  description:
+                    "Initial architecture, UI shell, and confirmed requirement alignment.",
+                  assignedSpecialist: actorName,
+                  dueDate: proj.targetStartDate || nowIso.slice(0, 10),
+                  status: "In Progress",
+                  progress: 0,
+                  deliverables: [
+                    { id: `d-${Date.now()}-1`, label: "Architecture & setup", completed: false },
+                    {
+                      id: `d-${Date.now()}-2`,
+                      label: "Core layout & navigation flow",
+                      completed: false,
+                    },
+                  ],
+                },
+                {
+                  id: `ms-${projectId}-2`,
+                  projectId,
+                  phaseNumber: 2,
+                  phaseTitle: "Phase 2 · Final Delivery & QA",
+                  title: "Complete Deliverable & Visual Review",
+                  description: "Locked until Phase 1 receives client approval.",
+                  assignedSpecialist: actorName,
+                  dueDate: proj.targetEndDate || nowIso.slice(0, 10),
+                  status: "Not Started",
+                  progress: 0,
+                  deliverables: [
+                    { id: `d-${Date.now()}-3`, label: "Full feature parity", completed: false },
+                    {
+                      id: `d-${Date.now()}-4`,
+                      label: "Responsive & accessibility QA",
+                      completed: false,
+                    },
+                  ],
+                },
+              ]
+            : proj.milestones;
+
+        return {
+          ...proj,
+          status: decision === "approved" ? "in_progress" : "matching",
+          appointmentStatus: decision,
+          freelancerRespondedAt: nowIso,
+          freelancerResponseNote: responseNote?.trim() || undefined,
+          freelancerProgress:
+            decision === "approved" ? (proj.freelancerProgress ?? 0) : proj.freelancerProgress,
+          milestones: initialMilestones,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      const res = await apiRespondToAppointment(projectId, decision, responseNote);
+      if (res.ok) {
+        await refreshWorkspace();
+      }
+    } else if (targetTitle) {
       pushActivity({
         projectId,
-        projectTitle: selectedProjTitle,
+        projectTitle: targetTitle,
         actor: actorName,
-        actorRole: "Client",
-        action: `Selected ${selected.name} as lead specialist`,
-        detail: "Project workspace initialized with Phase 1 active and Phase 2 gated.",
+        actorRole: "Specialist",
+        action:
+          decision === "approved"
+            ? "Approved & accepted project appointment"
+            : "Declined project appointment",
+        detail: responseNote?.trim() || "Updated project appointment status.",
         category: "matching",
       });
+    }
+  };
+
+  const submitFreelancerProgress = async (input: {
+    projectId: string;
+    progressPercent: number;
+    hoursSpent?: number;
+    milestoneId?: string;
+    milestoneTitle?: string;
+    summary: string;
+    deliverableInputUrl?: string;
+    deliverableInputNote?: string;
+    clientInputNeeded?: string;
+    health: ProgressHealth;
+  }) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Specialist";
+    const nowIso = new Date().toISOString();
+    const clampedPct = Math.max(0, Math.min(100, Math.round(input.progressPercent)));
+
+    const optimisticEntry: FreelancerProgressUpdate = {
+      id: `prog-${Date.now().toString(36)}`,
+      projectId: input.projectId,
+      freelancerId: authSession?.userId || freelancerProfile.id,
+      freelancerName: actorName,
+      milestoneId: input.milestoneId,
+      milestoneTitle: input.milestoneTitle,
+      progressPercent: clampedPct,
+      hoursSpent: input.hoursSpent,
+      summary: input.summary.trim(),
+      deliverableInputUrl: input.deliverableInputUrl?.trim() || undefined,
+      deliverableInputNote: input.deliverableInputNote?.trim() || undefined,
+      clientInputNeeded: input.clientInputNeeded?.trim() || undefined,
+      health: input.health,
+      createdAt: nowIso,
+    };
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== input.projectId) return proj;
+        return {
+          ...proj,
+          freelancerProgress: clampedPct,
+          progressUpdates: [optimisticEntry, ...(proj.progressUpdates || [])],
+          milestones: input.milestoneId
+            ? proj.milestones.map((ms) =>
+                ms.id === input.milestoneId ? { ...ms, progress: clampedPct } : ms
+              )
+            : proj.milestones,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      const res = await apiLogFreelancerProgress({
+        ...input,
+        progressPercent: clampedPct,
+      });
+      if (res.ok) {
+        await refreshWorkspace();
+      }
+    }
+  };
+
+  const updateDomainStepStatus = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => {
+    const actorName =
+      freelancerProfile.fullName ||
+      profile.name ||
+      authSession?.displayName ||
+      "Specialist";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let stepTitle = stepId;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps = targetDomain.steps.map((s) => {
+          if (s.id !== stepId) return s;
+          stepTitle = s.title;
+          return {
+            ...s,
+            status,
+            progress: Math.max(0, Math.min(100, Math.round(progress))),
+            owner: actorName,
+            updatedAt: nowIso,
+          };
+        });
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} updated ${sectionLabel} · "${stepTitle}" to ${status.replace("_", " ")} (${progress}%)`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainReview = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    const clampedPct = Math.max(0, Math.min(100, Math.round(input.progressPercent)));
+
+    const newReview: DomainReviewItem = {
+      id: `drev-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: actorName,
+      authorRole: "freelancer",
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      status: input.status,
+      progressPercent: clampedPct,
+      previewUrl: input.previewUrl?.trim() || undefined,
+      createdAt: nowIso,
+    };
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps = input.stepId
+          ? targetDomain.steps.map((s) =>
+              s.id === input.stepId
+                ? {
+                    ...s,
+                    progress: clampedPct,
+                    status:
+                      input.status === "Completed"
+                        ? ("completed" as const)
+                        : input.status === "Ready for Review"
+                          ? ("in_review" as const)
+                          : ("active" as const),
+                    owner: actorName,
+                    updatedAt: nowIso,
+                  }
+                : s
+            )
+          : targetDomain.steps;
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            reviews: [newReview, ...targetDomain.reviews],
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} added ${sectionLabel} review: "${newReview.title}"`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainFeedback = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => {
+    const actorName = profile.name || authSession?.displayName || "Client";
+    const nowIso = new Date().toISOString();
+
+    const newFeedback: DomainFeedbackItem = {
+      id: `dfb-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: actorName,
+      authorRole: "client",
+      comment: input.comment.trim(),
+      decision: input.decision,
+      createdAt: nowIso,
+    };
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps =
+          input.stepId && input.decision !== "Comment"
+            ? targetDomain.steps.map((s) =>
+                s.id === input.stepId
+                  ? {
+                      ...s,
+                      status:
+                        input.decision === "Approved"
+                          ? ("completed" as const)
+                          : ("blocked" as const),
+                      progress:
+                        input.decision === "Approved" ? 100 : s.progress,
+                      updatedAt: nowIso,
+                    }
+                  : s
+              )
+            : targetDomain.steps;
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            feedbacks: [newFeedback, ...targetDomain.feedbacks],
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} posted ${sectionLabel} feedback (${input.decision})`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainSection = async (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ): Promise<ProjectDomainKey> => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    const slug = input.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 24);
+    const newKey: ProjectDomainKey =
+      input.key || `sec-${slug || "custom"}-${Date.now().toString(36)}`;
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const nextOrder = order.includes(newKey) ? order : [...order, newKey];
+        const cleanSteps = input.stepTitles.map((t) => t.trim()).filter(Boolean);
+        const meta = getSectionDisplayMeta(newKey, {
+          key: newKey,
+          label: input.label.trim(),
+          tagline: input.tagline.trim(),
+          color: input.color,
+          iconKey: input.iconKey,
+          steps: [],
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        });
+        const newSection: DomainWorkflowState = {
+          key: newKey,
+          label: meta.label,
+          tagline: meta.tagline,
+          color: meta.color,
+          iconKey: meta.iconKey,
+          steps: buildSeededStepsForSection(
+            newKey,
+            0,
+            cleanSteps.length > 0 ? cleanSteps : undefined
+          ),
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        };
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [newKey]: newSection,
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = nextOrder;
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} added "${input.label.trim()}" workflow section`,
+        updatedOrder
+      );
+    }
+
+    return newKey;
+  };
+
+  const updateDomainSection = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const target = effective[domainKey];
+        if (!target) return proj;
+        const normalizedSteps = input.steps
+          .filter((s) => s.title.trim().length > 0)
+          .map((s, idx) => ({
+            ...s,
+            stepNumber: idx + 1,
+            title: s.title.trim(),
+            description:
+              s.description.trim() || `Complete ${s.title.trim()} deliverables`,
+            updatedAt: nowIso,
+          }));
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...target,
+            label: input.label.trim() || target.label,
+            tagline: input.tagline.trim() || target.tagline,
+            color: input.color || target.color,
+            steps: normalizedSteps.length > 0 ? normalizedSteps : target.steps,
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} edited "${input.label.trim()}" workflow section`,
+        updatedOrder
+      );
+    }
+  };
+
+  const removeDomainSection = async (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+    let removedLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        if (order.length <= 1) return proj;
+        removedLabel = getSectionDisplayMeta(domainKey, effective[domainKey]).label;
+        const nextOrder = order.filter((k) => k !== domainKey);
+        const nextMap = { ...effective };
+        delete nextMap[domainKey];
+        updatedWorkflows = nextMap;
+        updatedOrder = nextOrder;
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} removed "${removedLabel}" workflow section`,
+        updatedOrder
+      );
     }
   };
 
@@ -1102,8 +2103,13 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       title: input.title,
       version: input.version,
       imageUrl: input.imageUrl,
+      mediaUrl: input.mediaUrl,
       livePreviewUrl: input.livePreviewUrl,
       kind: input.kind || "screenshot",
+      durationSec: input.durationSec,
+      pageCount: input.pageCount,
+      pdfPages: input.pdfPages,
+      videoChapters: input.videoChapters,
       viewport: input.viewport || "1440 × 900 Desktop",
       uploadedBy: uploaderName,
       uploadedAt: new Date().toISOString(),
@@ -1211,10 +2217,20 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     projectId: string;
     milestoneId: string;
     shape: AnnotationShape;
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
     height?: number;
+    timestampSec?: number;
+    pageNumber?: number;
+    websiteUrl?: string;
+    websiteViewport?: "desktop" | "tablet" | "mobile";
+    scrollX?: number;
+    scrollY?: number;
     comment: string;
   }): VisualAnnotation => {
     const existingForScreen = annotations.filter(
@@ -1230,10 +2246,25 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       milestoneId: input.milestoneId,
       indexNumber: existingForScreen.length + 1,
       shape: input.shape,
+      regionStyle: input.regionStyle,
+      pinColor: input.pinColor,
+      priority: input.priority,
+      categoryTag: input.categoryTag,
       x: Number(input.x.toFixed(1)),
       y: Number(input.y.toFixed(1)),
       width: input.width ? Number(input.width.toFixed(1)) : undefined,
       height: input.height ? Number(input.height.toFixed(1)) : undefined,
+      timestampSec:
+        typeof input.timestampSec === "number"
+          ? Math.max(0, Math.round(input.timestampSec))
+          : undefined,
+      pageNumber: input.pageNumber,
+      websiteUrl: input.websiteUrl,
+      websiteViewport: input.websiteViewport,
+      scrollX:
+        typeof input.scrollX === "number" ? Math.max(0, Math.round(input.scrollX)) : undefined,
+      scrollY:
+        typeof input.scrollY === "number" ? Math.max(0, Math.round(input.scrollY)) : undefined,
       authorName,
       authorRole: "Client",
       comment: input.comment,
@@ -1246,6 +2277,52 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     void syncAnnotationToSupabase(newAnn);
 
     const proj = projects.find((p) => p.id === input.projectId);
+    const screen = screenshots.find((s) => s.id === input.screenshotId);
+
+    // Upgrade annotation AI interpretation asynchronously with live Gemini API
+    if (typeof window !== "undefined") {
+      void fetch("/api/annotations/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          comment: input.comment,
+          projectTitle: proj?.title,
+          projectCategory: proj?.category,
+          screenshotTitle: screen?.title,
+          mediaKind: screen?.kind,
+          shape: input.shape,
+          x: newAnn.x,
+          y: newAnn.y,
+          pageNumber: input.pageNumber,
+          timestampSec: input.timestampSec,
+          websiteUrl: input.websiteUrl,
+          websiteViewport: input.websiteViewport,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const payload = (await res.json()) as {
+            interpretation?: VisualAnnotation["aiInterpretation"];
+          };
+          if (!payload.interpretation) return;
+          const aiInterp = payload.interpretation;
+          let updatedForSync: VisualAnnotation | null = null;
+          setAnnotations((prev) =>
+            prev.map((a) => {
+              if (a.id !== newAnn.id) return a;
+              updatedForSync = { ...a, aiInterpretation: aiInterp };
+              return updatedForSync;
+            })
+          );
+          if (updatedForSync) {
+            void syncAnnotationToSupabase(updatedForSync);
+          }
+        })
+        .catch(() => {
+          // Keep local interpretation if Gemini endpoint is unreachable
+        });
+    }
+
     if (proj) {
       pushActivity({
         projectId: proj.id,
@@ -1269,12 +2346,26 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     return newAnn;
   };
 
-  const updateAnnotationStatus = (annotationId: string, status: AnnotationStatus) => {
+  const editAnnotation = (annotationId: string, comment: string) => {
+    const trimmed = comment.trim();
+    if (!trimmed) return;
     let updatedAnn: VisualAnnotation | null = null;
+
     setAnnotations((prev) =>
       prev.map((a) => {
         if (a.id !== annotationId) return a;
-        updatedAnn = { ...a, status };
+        const nextInterpretation = generateMockAnnotationInterpretation(trimmed);
+        updatedAnn = {
+          ...a,
+          comment: trimmed,
+          updatedAt: new Date().toISOString(),
+          aiInterpretation: a.aiInterpretation
+            ? {
+                ...nextInterpretation,
+                specialistReviewState: "pending_specialist",
+              }
+            : nextInterpretation,
+        };
         return updatedAnn;
       })
     );
@@ -1283,7 +2374,81 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       const synced = updatedAnn as VisualAnnotation;
       void syncAnnotationToSupabase(synced);
       const proj = projects.find((p) => p.id === synced.projectId);
-      if (proj && status === "Resolved") {
+      const screen = screenshots.find((s) => s.id === synced.screenshotId);
+
+      if (typeof window !== "undefined") {
+        void fetch("/api/annotations/interpret", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            comment: trimmed,
+            projectTitle: proj?.title,
+            projectCategory: proj?.category,
+            screenshotTitle: screen?.title,
+            mediaKind: screen?.kind,
+            shape: synced.shape,
+            x: synced.x,
+            y: synced.y,
+            pageNumber: synced.pageNumber,
+            timestampSec: synced.timestampSec,
+            websiteUrl: synced.websiteUrl,
+            websiteViewport: synced.websiteViewport,
+          }),
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const payload = (await res.json()) as {
+              interpretation?: VisualAnnotation["aiInterpretation"];
+            };
+            if (!payload.interpretation) return;
+            const aiInterp = {
+              ...payload.interpretation,
+              specialistReviewState: "pending_specialist" as const,
+            };
+            let refreshedAnn: VisualAnnotation | null = null;
+            setAnnotations((prev) =>
+              prev.map((a) => {
+                if (a.id !== synced.id) return a;
+                refreshedAnn = { ...a, aiInterpretation: aiInterp };
+                return refreshedAnn;
+              })
+            );
+            if (refreshedAnn) {
+              void syncAnnotationToSupabase(refreshedAnn);
+            }
+          })
+          .catch(() => {});
+      }
+
+      if (proj) {
+        pushActivity({
+          projectId: proj.id,
+          projectTitle: proj.title,
+          actor: profile.name || authSession?.displayName || "Client",
+          actorRole: "Client",
+          action: `Edited annotation #${synced.indexNumber}`,
+          detail: trimmed,
+          category: "annotation",
+        });
+      }
+    }
+  };
+
+  const updateAnnotationStatus = (annotationId: string, status: AnnotationStatus) => {
+    let updatedAnn: VisualAnnotation | null = null;
+    setAnnotations((prev) =>
+      prev.map((a) => {
+        if (a.id !== annotationId) return a;
+        updatedAnn = { ...a, status, updatedAt: new Date().toISOString() };
+        return updatedAnn;
+      })
+    );
+
+    if (updatedAnn) {
+      const synced = updatedAnn as VisualAnnotation;
+      void syncAnnotationToSupabase(synced);
+      const proj = projects.find((p) => p.id === synced.projectId);
+      if (proj && (status === "Resolved" || status === "Open")) {
         pushActivity({
           projectId: proj.id,
           projectTitle: proj.title,
@@ -1292,7 +2457,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
               ? freelancerProfile.fullName || authSession.displayName
               : profile.name || authSession?.displayName || "Client",
           actorRole: authSession?.role === "freelancer" ? "Specialist" : "Client",
-          action: `Resolved annotation #${synced.indexNumber}`,
+          action:
+            status === "Resolved"
+              ? `Resolved annotation #${synced.indexNumber}`
+              : `Reopened annotation #${synced.indexNumber}`,
           detail: synced.comment,
           category: "annotation",
         });
@@ -1329,18 +2497,86 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const sendMessage = (
+  const refreshMessages = useCallback(async () => {
+    if (!supabaseConfigured || authSessionRef.current?.mode !== "supabase") {
+      return;
+    }
+    const res = await apiFetchMessagesAndContacts();
+    if (res.conversations) {
+      setConversations(res.conversations);
+    }
+    if (res.contacts) {
+      setChatContacts(res.contacts);
+    }
+  }, [supabaseConfigured]);
+
+  const ensureProjectConversation = async (
+    projectId?: string,
+    freelancerId?: string,
+    clientId?: string
+  ): Promise<string | null> => {
+    const existing = conversations.find((c) => {
+      if (projectId) {
+        return (
+          c.projectId === projectId &&
+          (!freelancerId || c.freelancerId === freelancerId)
+        );
+      }
+      return (
+        !c.projectId &&
+        (!freelancerId || c.freelancerId === freelancerId) &&
+        (!clientId || c.clientId === clientId)
+      );
+    });
+    if (existing) return existing.id;
+
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      const res = await apiEnsureConversation(projectId, freelancerId, clientId);
+      if (res.conversations) {
+        setConversations(res.conversations);
+      }
+      if (res.contacts) {
+        setChatContacts(res.contacts);
+      }
+      if (res.conversationId) {
+        return res.conversationId;
+      }
+    }
+    return null;
+  };
+
+  const replaceMessageInConversation = (
+    conversationId: string,
+    targetMessageId: string,
+    nextMessage: ChatMessage
+  ) => {
+    setConversations((prev) =>
+      prev.map((conv) =>
+        conv.id === conversationId
+          ? {
+              ...conv,
+              messages: conv.messages.map((m) =>
+                m.id === targetMessageId ? nextMessage : m
+              ),
+            }
+          : conv
+      )
+    );
+  };
+
+  const sendMessage = async (
     conversationId: string,
     content: string,
     attachmentName?: string
-  ) => {
+  ): Promise<{ ok: boolean; error?: string }> => {
     const isFreelancer = authSession?.role === "freelancer";
     const senderName = isFreelancer
       ? freelancerProfile.fullName || authSession?.displayName || "Specialist"
       : profile.name || authSession?.displayName || "Client";
+    const tempId = `msg-temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-    const newMsg = {
-      id: `msg-${Date.now()}`,
+    const newMsg: ChatMessage = {
+      id: tempId,
       senderId: authSession?.userId || (isFreelancer ? freelancerProfile.id : profile.id),
       senderName,
       senderRole: (isFreelancer ? "specialist" : "client") as "client" | "specialist",
@@ -1361,7 +2597,79 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       )
     );
 
-    void syncMessageToSupabase(conversationId, newMsg);
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      const res = await apiSendMessage(conversationId, content, attachmentName);
+      if (res.ok && res.message) {
+        replaceMessageInConversation(conversationId, tempId, res.message);
+        return { ok: true };
+      }
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === conversationId
+            ? {
+                ...conv,
+                messages: conv.messages.filter((m) => m.id !== tempId),
+              }
+            : conv
+        )
+      );
+      return { ok: false, error: res.error || "Failed to send message" };
+    }
+
+    await syncMessageToSupabase(conversationId, newMsg);
+    return { ok: true };
+  };
+
+  const voteChatPoll = async (
+    conversationId: string,
+    messageId: string,
+    optionId: string
+  ): Promise<boolean> => {
+    if (!supabaseConfigured || authSession?.mode !== "supabase") return false;
+    const res = await apiMessageAction("vote_poll", {
+      conversationId,
+      messageId,
+      optionId,
+    });
+    if (res.ok && res.message) {
+      replaceMessageInConversation(conversationId, messageId, res.message);
+      return true;
+    }
+    return false;
+  };
+
+  const reactToChatMessage = async (
+    conversationId: string,
+    messageId: string,
+    emoji: string
+  ): Promise<boolean> => {
+    if (!supabaseConfigured || authSession?.mode !== "supabase") return false;
+    const res = await apiMessageAction("react_message", {
+      conversationId,
+      messageId,
+      emoji,
+    });
+    if (res.ok && res.message) {
+      replaceMessageInConversation(conversationId, messageId, res.message);
+      return true;
+    }
+    return false;
+  };
+
+  const pinChatMessage = async (
+    conversationId: string,
+    messageId: string
+  ): Promise<boolean> => {
+    if (!supabaseConfigured || authSession?.mode !== "supabase") return false;
+    const res = await apiMessageAction("pin_message", {
+      conversationId,
+      messageId,
+    });
+    if (res.ok && res.message) {
+      replaceMessageInConversation(conversationId, messageId, res.message);
+      return true;
+    }
+    return false;
   };
 
   const markConversationRead = (conversationId: string) => {
@@ -1370,6 +2678,9 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         conv.id === conversationId ? { ...conv, unreadCount: 0 } : conv
       )
     );
+    if (supabaseConfigured && authSession?.mode === "supabase") {
+      void apiMarkConversationRead(conversationId);
+    }
   };
 
   const markNotificationRead = (notificationId: string) => {
@@ -1401,6 +2712,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     setScreenshots([]);
     setAnnotations([]);
     setConversations([]);
+    setChatContacts([]);
     setNotifications([]);
     setActivityFeed([]);
   };
@@ -1421,6 +2733,7 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         screenshots,
         annotations,
         conversations,
+        chatContacts,
         notifications,
         activityFeed,
         enterDemoSession,
@@ -1434,17 +2747,36 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         updateFreelancerProfile,
         createProjectFromWizard,
         updateProjectBriefText,
+        runAiBriefAnalysisForProject,
+        confirmSuggestedDeliverable,
         answerClarification,
+        toggleShortlistFreelancer,
+        appointFreelancerForProject,
         selectFreelancerForProject,
+        respondToProjectAppointment,
+        submitFreelancerProgress,
+        updateDomainStepStatus,
+        addDomainReview,
+        addDomainFeedback,
+        addDomainSection,
+        updateDomainSection,
+        removeDomainSection,
+        refreshWorkspace,
         createMilestone,
         toggleDeliverable,
         updateMilestoneStatus,
         attachPreviewToMilestone,
         respondToScopeChange,
         addAnnotation,
+        editAnnotation,
         updateAnnotationStatus,
         reviewAnnotationInterpretation,
         sendMessage,
+        ensureProjectConversation,
+        refreshMessages,
+        voteChatPoll,
+        reactToChatMessage,
+        pinChatMessage,
         markConversationRead,
         markNotificationRead,
         markAllNotificationsRead,

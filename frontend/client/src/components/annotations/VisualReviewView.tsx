@@ -13,6 +13,10 @@ import {
 import { ClientAppShell } from "@/components/layout/ClientAppShell";
 import { AnnotationCanvas } from "@/components/annotations/AnnotationCanvas";
 import { AnnotationComment } from "@/components/annotations/AnnotationComment";
+import {
+  WebsiteViewportMode,
+  getMediaKindLabel,
+} from "@/components/annotations/MediaPreviewSurface";
 import { PrototypeNoticeBanner } from "@/components/shared/PrototypeNoticeBanner";
 import { MilestoneStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -38,6 +42,8 @@ import {
 import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 import { validateLivePreviewUrl } from "@/lib/utils";
+import { AnnotationStatus, VisualAnnotation } from "@/types";
+import { cn } from "@/lib/utils";
 
 export function VisualReviewView({ projectId }: { projectId?: string }) {
   const {
@@ -45,6 +51,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
     screenshots,
     annotations,
     addAnnotation,
+    editAnnotation,
     updateAnnotationStatus,
     reviewAnnotationInterpretation,
     updateMilestoneStatus,
@@ -56,9 +63,14 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
   const [selectedScreenId, setSelectedScreenId] = useState(defaultScreen?.id || "");
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState(1);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [websiteViewport, setWebsiteViewport] = useState<WebsiteViewportMode>("desktop");
+  const [websiteScrollTop, setWebsiteScrollTop] = useState(0);
   const [changeDialogOpen, setChangeDialogOpen] = useState(false);
   const [changeNote, setChangeNote] = useState("");
   const [scopeWarningDetected, setScopeWarningDetected] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"All" | AnnotationStatus>("All");
 
   const activeScreen =
     screenshots.find((s) => s.id === selectedScreenId) || defaultScreen;
@@ -68,8 +80,59 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
   );
 
   const screenAnnotations = useMemo(
-    () => annotations.filter((a) => a.screenshotId === activeScreen?.id),
-    [annotations, activeScreen?.id]
+    () =>
+      annotations.filter((a) => {
+        if (a.screenshotId !== activeScreen?.id) return false;
+        if (
+          activeScreen?.kind === "website" &&
+          activeScreen.livePreviewUrl &&
+          a.websiteUrl &&
+          a.websiteUrl !== activeScreen.livePreviewUrl
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [annotations, activeScreen?.id, activeScreen?.kind, activeScreen?.livePreviewUrl]
+  );
+
+  const handleScreenChange = (nextScreenId: string) => {
+    setSelectedScreenId(nextScreenId);
+    setSelectedAnnotationId(null);
+    setActivePage(1);
+    setCurrentTimeSec(0);
+    setWebsiteViewport("desktop");
+    setWebsiteScrollTop(0);
+  };
+
+  const syncAnchorForAnnotation = (ann: VisualAnnotation | undefined) => {
+    if (!ann) return;
+    if (typeof ann.pageNumber === "number") {
+      setActivePage(ann.pageNumber);
+    }
+    if (typeof ann.timestampSec === "number") {
+      setCurrentTimeSec(ann.timestampSec);
+    }
+    if (ann.websiteViewport) {
+      setWebsiteViewport(ann.websiteViewport);
+    }
+    if (typeof ann.scrollY === "number") {
+      setWebsiteScrollTop(ann.scrollY);
+    }
+  };
+
+  const handleSelectAnnotationById = (id: string) => {
+    setSelectedAnnotationId(id);
+    const ann = screenAnnotations.find((item) => item.id === id);
+    syncAnchorForAnnotation(ann);
+  };
+
+  const filteredSidebarAnnotations = useMemo(
+    () =>
+      statusFilter === "All"
+        ? screenAnnotations
+        : screenAnnotations.filter((a) => a.status === statusFilter),
+    [screenAnnotations, statusFilter]
   );
 
   if (!activeScreen) {
@@ -77,8 +140,8 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
       <ClientAppShell title="Visual Review & Annotation">
         <EmptyState
           icon={Eye}
-          title="No milestone screenshots uploaded yet"
-          description="Once your specialist uploads a milestone preview, you can place pins, draw regions, and review AI interpretation suggestions here."
+          title="No milestone deliverables uploaded yet"
+          description="Once your specialist uploads a milestone preview (image, PDF, video, or website), you can place pins, draw regions, and review AI interpretation suggestions here."
         />
       </ClientAppShell>
     );
@@ -86,10 +149,20 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
   const handleCreateAnnotation = (draft: {
     shape: "pin" | "region";
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
     height?: number;
+    timestampSec?: number;
+    pageNumber?: number;
+    websiteUrl?: string;
+    websiteViewport?: WebsiteViewportMode;
+    scrollX?: number;
+    scrollY?: number;
     comment: string;
   }) => {
     const created = addAnnotation({
@@ -121,21 +194,22 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
       <div className="space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-72 sm:w-80">
-              <Select value={activeScreen.id} onValueChange={setSelectedScreenId}>
+            <div className="w-72 sm:w-88">
+              <Select value={activeScreen.id} onValueChange={handleScreenChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {screenshots.map((scr) => (
                     <SelectItem key={scr.id} value={scr.id}>
-                      {scr.title} ({scr.version})
+                      [{getMediaKindLabel(scr.kind).split(" ")[0]}] {scr.title} ({scr.version})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
+            <Badge variant="outline">{getMediaKindLabel(activeScreen.kind)}</Badge>
             {activeMilestone && <MilestoneStatusBadge status={activeMilestone.status} />}
             <Badge variant="secondary">Uploaded by {activeScreen.uploadedBy}</Badge>
             {activeScreen.livePreviewUrl &&
@@ -194,8 +268,8 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
         </div>
 
         <PrototypeNoticeBanner
-          title="Uploaded Screenshot Visual Review (Tunnel-Ready Architecture)"
-          message="This workspace annotates uploaded milestone screenshots. AI interpretations are marked as suggestions — specialists must review, edit, accept, or reject them before any code changes occur."
+          title="Multi-Media Visual Review (Image, PDF, Video & Website)"
+          message="Annotate images, multi-page PDF specs, timestamped video walkthroughs, and responsive website previews. AI interpretations are marked as suggestions — specialists review, edit, accept, or reject them inside the Developer Portal."
         />
 
         {scopeWarningDetected && (
@@ -225,15 +299,23 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
         <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr] items-start">
           <AnnotationCanvas
+            key={`${activeScreen.id}:${activeScreen.livePreviewUrl || ""}`}
             screenshot={activeScreen}
             annotations={screenAnnotations}
             selectedAnnotationId={selectedAnnotationId}
-            onSelectAnnotation={setSelectedAnnotationId}
+            onSelectAnnotation={handleSelectAnnotationById}
             onCreateAnnotation={handleCreateAnnotation}
+            activePage={activePage}
+            onPageChange={setActivePage}
+            currentTimeSec={currentTimeSec}
+            onTimeChange={setCurrentTimeSec}
+            websiteViewport={websiteViewport}
+            onWebsiteViewportChange={setWebsiteViewport}
+            websiteScrollTop={websiteScrollTop}
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <h3 className="text-sm font-semibold text-[var(--br-text)] flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#49A8CF]" />
                 <span>Annotations &amp; AI Interpretations ({screenAnnotations.length})</span>
@@ -241,24 +323,73 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
               <span className="text-xs text-[var(--br-muted)]">Click a pin to highlight</span>
             </div>
 
-            {screenAnnotations.length === 0 ? (
+            {screenAnnotations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 px-1">
+                {(["All", "Open", "Interpreted", "Accepted", "Resolved"] as const).map(
+                  (st) => {
+                    const count =
+                      st === "All"
+                        ? screenAnnotations.length
+                        : screenAnnotations.filter((a) => a.status === st).length;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatusFilter(st)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                          statusFilter === st
+                            ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-text)]"
+                            : "border-[var(--br-border)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                        )}
+                      >
+                        {st} ({count})
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            )}
+
+            {filteredSidebarAnnotations.length === 0 ? (
               <EmptyState
                 icon={Eye}
-                title="No annotations on this screen yet"
-                description="Use Pin Point or Draw Circle / Region on the preview canvas to add feedback."
+                title={
+                  screenAnnotations.length === 0
+                    ? "No annotations on this deliverable yet"
+                    : `No ${statusFilter.toLowerCase()} annotations`
+                }
+                description={
+                  screenAnnotations.length === 0
+                    ? "Click Pin Point, Highlight Box, or Draw Circle above the preview to place feedback."
+                    : "Switch filter above to view annotations in other states."
+                }
               />
             ) : (
               <div className="space-y-3 max-h-[760px] overflow-y-auto pr-1">
-                {screenAnnotations.map((ann) => (
+                {filteredSidebarAnnotations.map((ann) => (
                   <AnnotationComment
                     key={ann.id}
                     annotation={ann}
                     selected={selectedAnnotationId === ann.id}
-                    onSelect={() => setSelectedAnnotationId(ann.id)}
+                    onSelect={() => handleSelectAnnotationById(ann.id)}
+                    onJumpToAnchor={() => syncAnchorForAnnotation(ann)}
+                    readOnlyInterpretation={true}
+                    onEditComment={(updatedComment) => {
+                      editAnnotation(ann.id, updatedComment);
+                      notify({
+                        title: `Annotation #${ann.indexNumber} updated`,
+                        description: "Feedback comment and AI interpretation refreshed.",
+                        variant: "success",
+                      });
+                    }}
                     onStatusChange={(status) => {
                       updateAnnotationStatus(ann.id, status);
                       notify({
-                        title: `Annotation #${ann.indexNumber} marked ${status}`,
+                        title:
+                          status === "Open"
+                            ? `Annotation #${ann.indexNumber} reopened`
+                            : `Annotation #${ann.indexNumber} marked ${status}`,
                         variant: "success",
                       });
                     }}

@@ -13,14 +13,15 @@ import {
 import { ArrowDown, ArrowRight, Sparkles } from "lucide-react";
 import { CursiveLogoIntro } from "@/components/landing/CursiveLogoIntro";
 
-const TOTAL_FRAMES = 50;
+const TOTAL_FRAMES = 201;
+const FRAME_CACHE_VERSION = "202";
 
-// Explicit numerical ordering (001 -> 050) to guarantee exact frame sequence
+// Explicit numerical ordering (001 -> 201) to guarantee exact frame sequence
 const FRAME_URLS: readonly string[] = Array.from(
   { length: TOTAL_FRAMES },
   (_, index) => {
     const frameNumber = String(index + 1).padStart(3, "0");
-    return `/landing-page/bg_animated/ezgif-frame-${frameNumber}.jpg`;
+    return `/landing-page/bg_animated/ezgif-frame-${frameNumber}.jpg?v=${FRAME_CACHE_VERSION}`;
   }
 );
 
@@ -87,6 +88,7 @@ export function BriefReadyExperience() {
   const currentProgressRef = useRef(0);
   const lastDrawnFrameRef = useRef(-1);
   const rafIdRef = useRef<number | null>(null);
+  const isReadyRef = useRef(false);
   const canvasMetricsRef = useRef({ width: 0, height: 0, dpr: 1 });
 
   const shouldReduceMotion = useReducedMotion();
@@ -124,11 +126,28 @@ export function BriefReadyExperience() {
   });
 
   // Draw a specific frame index onto the high-DPI canvas with seamless framing
+  // Falls back to the nearest decoded frame while background frames stream in.
   const drawFrame = useCallback((frameIndex: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const frame = framesRef.current[frameIndex];
+    const cache = framesRef.current;
+    let drawnIndex = frameIndex;
+    let frame = cache[frameIndex];
+    if (!frame) {
+      for (let delta = 1; delta < TOTAL_FRAMES; delta++) {
+        if (frameIndex - delta >= 0 && cache[frameIndex - delta]) {
+          drawnIndex = frameIndex - delta;
+          frame = cache[drawnIndex];
+          break;
+        }
+        if (frameIndex + delta < TOTAL_FRAMES && cache[frameIndex + delta]) {
+          drawnIndex = frameIndex + delta;
+          frame = cache[drawnIndex];
+          break;
+        }
+      }
+    }
     if (!frame) return;
 
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -194,10 +213,13 @@ export function BriefReadyExperience() {
     }
 
     ctx.restore();
-    lastDrawnFrameRef.current = frameIndex;
+    lastDrawnFrameRef.current = drawnIndex;
   }, []);
 
-  // Preload & decode all 50 frames before enabling the scroll sequence
+  // Two-phase progressive preload:
+  // 1) Load evenly spaced keyframes (0, 10, 20, ..., 200) immediately so the experience
+  //    starts right after the cursive intro without waiting for all 201 frames.
+  // 2) Stream remaining frames in the background and smoothly refine on arrival.
   useEffect(() => {
     if (shouldReduceMotion) {
       const controller = new AbortController();
@@ -230,6 +252,7 @@ export function BriefReadyExperience() {
     let active = true;
     let completed = 0;
     let failed = 0;
+    let markedReady = false;
 
     // Release any previously decoded bitmaps before re-fetching
     frameCache.forEach((f, idx) => {
@@ -239,6 +262,7 @@ export function BriefReadyExperience() {
       frameCache[idx] = null;
     });
     lastDrawnFrameRef.current = -1;
+    isReadyRef.current = false;
 
     setLoadState({
       loaded: 0,
@@ -247,8 +271,20 @@ export function BriefReadyExperience() {
       errorMessage: null,
     });
 
-    const CONCURRENCY = 3;
-    let nextIndex = 0;
+    const keyframeSet = new Set<number>([0, TOTAL_FRAMES - 1]);
+    for (let i = 10; i < TOTAL_FRAMES - 1; i += 10) {
+      keyframeSet.add(i);
+    }
+    const keyframeIndices = Array.from(keyframeSet).sort((a, b) => a - b);
+    const remainingIndices = Array.from({ length: TOTAL_FRAMES }, (_, i) => i).filter(
+      (i) => !keyframeSet.has(i)
+    );
+    const orderedQueue = [...keyframeIndices, ...remainingIndices];
+
+    const CONCURRENCY = 6;
+    let queueCursor = 0;
+    let keyframesResolved = 0;
+    let keyframesSucceeded = 0;
 
     const loadWithRetry = async (index: number): Promise<DecodedFrame | null> => {
       const url = FRAME_URLS[index];
@@ -258,7 +294,7 @@ export function BriefReadyExperience() {
           return await loadAndDecodeFrame(url, controller.signal);
         } catch {
           if (attempt < 2 && !controller.signal.aborted) {
-            await new Promise((r) => setTimeout(r, 180 * (attempt + 1)));
+            await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
           }
         }
       }
@@ -267,8 +303,9 @@ export function BriefReadyExperience() {
 
     const runWorker = async () => {
       while (active && !controller.signal.aborted) {
-        const index = nextIndex++;
-        if (index >= TOTAL_FRAMES) break;
+        const pos = queueCursor++;
+        if (pos >= orderedQueue.length) break;
+        const index = orderedQueue[pos];
 
         const frame = await loadWithRetry(index);
         if (!active || controller.signal.aborted) {
@@ -283,22 +320,65 @@ export function BriefReadyExperience() {
         }
         completed += 1;
 
-        const allDone = completed === TOTAL_FRAMES;
-        if (allDone && failed === 0) {
-          setLoadState({
-            loaded: completed,
-            failed: 0,
-            ready: true,
-            errorMessage: null,
-          });
-        } else if (allDone && failed > 0) {
+        if (keyframeSet.has(index)) {
+          keyframesResolved += 1;
+          if (frame) keyframesSucceeded += 1;
+        }
+
+        // Redraw immediately if the user is currently viewing near this newly decoded frame
+        if (frame && markedReady) {
+          const currentTargetIndex = Math.min(
+            TOTAL_FRAMES - 1,
+            Math.max(0, Math.round(currentProgressRef.current * (TOTAL_FRAMES - 1)))
+          );
+          if (
+            index === currentTargetIndex ||
+            (lastDrawnFrameRef.current !== currentTargetIndex &&
+              Math.abs(index - currentTargetIndex) <= 6)
+          ) {
+            drawFrame(currentTargetIndex);
+          }
+        }
+
+        const keyframesDone = keyframesResolved >= keyframeIndices.length;
+        const canUnlockEarly =
+          !markedReady &&
+          Boolean(frameCache[0]) &&
+          (keyframesDone || keyframesSucceeded >= Math.ceil(keyframeIndices.length * 0.6));
+
+        if (canUnlockEarly) {
+          markedReady = true;
+          isReadyRef.current = true;
           setLoadState({
             loaded: completed - failed,
             failed,
-            ready: false,
-            errorMessage: `${failed} animation frame${failed > 1 ? "s" : ""} failed to load. Please retry.`,
+            ready: true,
+            errorMessage: null,
           });
-        } else {
+          continue;
+        }
+
+        const allDone = completed === TOTAL_FRAMES;
+        if (allDone) {
+          const loadedCount = completed - failed;
+          if (!markedReady && loadedCount === 0) {
+            setLoadState({
+              loaded: 0,
+              failed,
+              ready: false,
+              errorMessage: "Animation frames failed to load. Please retry.",
+            });
+          } else {
+            markedReady = true;
+            isReadyRef.current = true;
+            setLoadState({
+              loaded: loadedCount,
+              failed,
+              ready: true,
+              errorMessage: null,
+            });
+          }
+        } else if (!markedReady) {
           setLoadState((prev) => ({
             ...prev,
             loaded: completed - failed,
@@ -345,7 +425,7 @@ export function BriefReadyExperience() {
             Math.max(0, Math.round(currentProgressRef.current * (TOTAL_FRAMES - 1)))
           );
 
-      if (framesRef.current[targetIndex]) {
+      if (framesRef.current.some(Boolean)) {
         drawFrame(targetIndex);
       }
     };
@@ -425,7 +505,7 @@ export function BriefReadyExperience() {
     const clamped = Math.min(1, Math.max(0, latest));
     targetProgressRef.current = clamped;
 
-    if (loadState.ready) {
+    if (isReadyRef.current || loadState.ready) {
       startRenderLoop();
     }
 
@@ -506,7 +586,7 @@ export function BriefReadyExperience() {
         <div
           className="absolute inset-0 bg-cover bg-center opacity-55"
           style={{
-            backgroundImage: `url('/landing-page/bg_animated/ezgif-frame-050.jpg')`,
+            backgroundImage: `url('/landing-page/bg_animated/ezgif-frame-201.jpg')`,
           }}
         />
         <div
@@ -654,10 +734,10 @@ export function BriefReadyExperience() {
           }}
         />
 
-        {/* Minimal Chapter Indicator (Right Margin, Desktop) */}
+        {/* Minimal Chapter Indicator (Right Margin, Desktop, anchored inside Journey stage) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed right-6 top-1/2 z-20 hidden -translate-y-1/2 xl:flex flex-col items-end gap-3"
+          className="pointer-events-none absolute right-6 top-1/2 z-20 hidden -translate-y-1/2 xl:flex flex-col items-end gap-3"
         >
           {CHAPTERS.map((chapter, idx) => {
             const isActive = activeChapter === idx;

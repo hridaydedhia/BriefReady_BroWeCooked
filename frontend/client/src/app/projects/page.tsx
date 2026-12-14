@@ -71,7 +71,7 @@ function ProjectsContent() {
                 aria-label="Table view"
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   viewMode === "table"
-                    ? "bg-[var(--br-accent)] text-white"
+                    ? "bg-[var(--br-accent)] text-[#080D1A] font-semibold"
                     : "text-[var(--br-text-secondary)] hover:text-[var(--br-text)]"
                 }`}
               >
@@ -84,7 +84,7 @@ function ProjectsContent() {
                 aria-label="Grid view"
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                   viewMode === "grid"
-                    ? "bg-[var(--br-accent)] text-white"
+                    ? "bg-[var(--br-accent)] text-[#080D1A] font-semibold"
                     : "text-[var(--br-text-secondary)] hover:text-[var(--br-text)]"
                 }`}
               >

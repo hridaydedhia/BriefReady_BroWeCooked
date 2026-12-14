@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -15,6 +16,18 @@ import {
 } from "lucide-react";
 import { DeveloperAppShell } from "@/components/layout/DeveloperAppShell";
 import { ProgressRing } from "@/components/dashboard/ProgressRing";
+import { ParticleChart } from "@/components/ui/particle-chart";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  buildAggregateParticleItems,
+  buildParticleChartItemsFromProject,
+} from "@/lib/domainWorkflows";
 import {
   CustomizeDashboardPanel,
   DashboardWidget,
@@ -37,6 +50,13 @@ const DEFAULT_DEV_WIDGETS: WidgetLayoutConfig[] = [
     id: "work-overview",
     title: "Work Overview",
     subtitle: "Completion ratio, invitations, proposals & milestones",
+    visible: true,
+    span: 2,
+  },
+  {
+    id: "domain-particles",
+    title: "Project Workflow Progress (Live Particle Flow)",
+    subtitle: "Active project sections tailored to each brief — click any tube to open its workflow",
     visible: true,
     span: 2,
   },
@@ -92,6 +112,7 @@ const DEFAULT_DEV_WIDGETS: WidgetLayoutConfig[] = [
 ];
 
 export default function DeveloperDashboardPage() {
+  const router = useRouter();
   const { profile, invitations, proposals, projects, activityLog } =
     useDeveloperStore();
   const userKey = (profile.contactEmail || profile.id || "dev").toLowerCase();
@@ -101,6 +122,7 @@ export default function DeveloperDashboardPage() {
 
   const [widgets, setWidgets] = useState<WidgetLayoutConfig[]>(DEFAULT_DEV_WIDGETS);
   const [loadedLayoutKey, setLoadedLayoutKey] = useState("");
+  const [particleProjectId, setParticleProjectId] = useState<string>("all");
 
   const displayName =
     profile.fullName?.trim() ||
@@ -110,8 +132,14 @@ export default function DeveloperDashboardPage() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(layoutStorageKey);
-      if (saved) setWidgets(JSON.parse(saved));
-      else setWidgets(DEFAULT_DEV_WIDGETS);
+      if (saved) {
+        const parsed = JSON.parse(saved) as WidgetLayoutConfig[];
+        const savedIds = new Set(parsed.map((w) => w.id));
+        const missing = DEFAULT_DEV_WIDGETS.filter((w) => !savedIds.has(w.id));
+        setWidgets(missing.length > 0 ? [parsed[0], ...missing, ...parsed.slice(1)].filter(Boolean) : parsed);
+      } else {
+        setWidgets(DEFAULT_DEV_WIDGETS);
+      }
     } catch {
       setWidgets(DEFAULT_DEV_WIDGETS);
     } finally {
@@ -298,6 +326,61 @@ export default function DeveloperDashboardPage() {
             })}
           </div>
         );
+
+      case "domain-particles": {
+        const selectedProj =
+          particleProjectId !== "all"
+            ? projects.find((p) => p.id === particleProjectId)
+            : undefined;
+        const particleItems = selectedProj
+          ? buildParticleChartItemsFromProject(selectedProj)
+          : buildAggregateParticleItems(projects);
+        const targetId = selectedProj?.id || projects[0]?.id;
+
+        return projects.length === 0 ? (
+          renderEmptyStateBox(
+            "No active domain workflows yet",
+            "Accept a project to activate live domain particle tubes."
+          )
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[var(--br-muted)]">
+                Live domain sand tubes — click any section to open its Pipeline workflow
+              </span>
+              <div className="w-64">
+                <Select
+                  value={particleProjectId}
+                  onValueChange={setParticleProjectId}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Filter project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      All Projects ({projects.length})
+                    </SelectItem>
+                    {projects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <ParticleChart
+              items={particleItems}
+              height={230}
+              onBarClick={(item) => {
+                if (targetId) {
+                  router.push(`/projects/${targetId}?domain=${item.key}`);
+                }
+              }}
+            />
+          </div>
+        );
+      }
 
       case "workload":
         return workloadData.length > 0

@@ -204,8 +204,8 @@ export function StickyNotesBoard({
                 className={cn(
                   "h-4 w-4 rounded-full border transition-transform",
                   newColor === c
-                    ? "scale-120 border-[#202B3C] ring-1 ring-[#202B3C]/20"
-                    : "border-black/15 opacity-80 hover:opacity-100"
+                    ? "scale-120 border-[var(--br-text)] ring-1 ring-[var(--br-text)]/35"
+                    : "border-white/25 opacity-80 hover:opacity-100"
                 )}
                 style={{ backgroundColor: swatch.bg }}
               />

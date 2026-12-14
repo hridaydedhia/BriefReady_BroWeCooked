@@ -42,7 +42,41 @@ export const PROJECT_CATEGORIES = [
   "API & Infrastructure",
 ] as const;
 
+export const SKILL_PROFICIENCY_LEVELS = ["Expert", "Advanced", "Intermediate"] as const;
+
+export const AVAILABILITY_OPTIONS = [
+  "Available Now",
+  "Available in 1-2 Weeks",
+  "Limited Capacity",
+] as const;
+
+export const DOMAIN_INDUSTRIES = [
+  "B2B SaaS & Operations",
+  "FinTech & Financial Systems",
+  "Travel & Hospitality",
+  "E-Commerce & Retail",
+  "Healthcare & Life Sciences",
+  "AI & Workflow Automation",
+  "Media & Creative Tech",
+] as const;
+
+export const PREFERRED_PROJECT_TYPES = [
+  "Full-Stack End-to-End",
+  "MVP & Rapid Launch",
+  "Design System & UI Overhaul",
+  "Enterprise & Regulated",
+  "Interactive 3D & Motion",
+  "API & Data Architecture",
+] as const;
+
 export const SUPPORTED_CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"] as const;
+
+export const skillDetailSchema = z.object({
+  name: z.string().trim().min(1),
+  level: z.enum(SKILL_PROFICIENCY_LEVELS).default("Advanced"),
+  years: z.coerce.number().min(0).max(40).optional(),
+  isPrimary: z.boolean().optional().default(false),
+});
 
 const optionalUrlSchema = z
   .string()
@@ -84,6 +118,7 @@ export const projectExperienceSchema = z.object({
   role: z.string().trim().min(2, "Specify your role on this project").max(100),
   category: z.string().trim().min(2, "Select a project category").max(80),
   clientOrOrganization: z.string().trim().max(120).optional().default(""),
+  outcomeImpact: z.string().trim().max(240).optional().default(""),
   liveUrl: optionalUrlSchema.optional().default(""),
   repositoryUrl: optionalUrlSchema.optional().default(""),
   screenshots: z.array(projectScreenshotSchema).optional().default([]),
@@ -100,6 +135,12 @@ export const freelancerDraftSchema = z.object({
   currentRoleTitle: z.string().trim().max(120).optional().default(""),
   skills: z.array(z.string().trim().min(1)).default([]),
   skillCategories: z.array(z.string().trim().min(1)).default([]),
+  skillDetails: z.array(skillDetailSchema).optional().default([]),
+  availabilityStatus: z.enum(AVAILABILITY_OPTIONS).optional().default("Available Now"),
+  weeklyHours: z.coerce.number().int().min(5).max(70).optional().default(30),
+  preferredProjectTypes: z.array(z.string().trim().min(1)).optional().default([]),
+  domainIndustries: z.array(z.string().trim().min(1)).optional().default([]),
+  deliveryApproach: z.string().trim().max(600).optional().default(""),
   resumeUrl: z.string().optional(),
   resumePath: z.string().optional(),
   resumeFilename: z.string().optional(),
@@ -129,8 +170,8 @@ export const freelancerSubmitSchema = freelancerDraftSchema
     skillCategories: z
       .array(z.string().trim().min(1))
       .min(1, "Select at least one skill category"),
-    resumePath: z.string().trim().min(1, "Upload your PDF resume before submitting"),
-    resumeFilename: z.string().trim().min(1),
+    resumePath: z.string().trim().optional().default(""),
+    resumeFilename: z.string().trim().optional().default(""),
     projects: z
       .array(projectExperienceSchema)
       .min(1, "Add at least one project experience entry"),
@@ -142,10 +183,22 @@ export const freelancerSubmitSchema = freelancerDraftSchema
     ),
   })
   .refine(
-    (data) =>
-      Boolean(data.githubUrl?.trim() || data.portfolioUrl?.trim() || data.linkedinUrl?.trim()),
+    (data) => Boolean(data.resumePath?.trim() || data.resumeUrl?.trim()),
     {
-      message: "Provide at least one portfolio, GitHub, or LinkedIn URL",
+      message: "Upload your PDF resume before submitting",
+      path: ["resumePath"],
+    }
+  )
+  .refine(
+    (data) =>
+      Boolean(
+        data.githubUrl?.trim() ||
+          data.portfolioUrl?.trim() ||
+          data.linkedinUrl?.trim() ||
+          (data.otherLinks?.length || 0) > 0
+      ),
+    {
+      message: "Provide at least one portfolio, GitHub, LinkedIn, or reference URL",
       path: ["portfolioUrl"],
     }
   );
@@ -173,17 +226,22 @@ export function computeFreelancerCompletion(
   const skills = Boolean(
     (profile.skills?.length || 0) >= 1 && (profile.skillCategories?.length || 0) >= 1
   );
-  const resume = Boolean(profile.resumePath?.trim() && profile.resumeFilename?.trim());
+  const resume = Boolean(
+    (profile.resumePath?.trim() && profile.resumeFilename?.trim()) ||
+      profile.resumeUrl?.trim()
+  );
   const portfolio = Boolean(
     profile.githubUrl?.trim() ||
       profile.portfolioUrl?.trim() ||
-      profile.linkedinUrl?.trim()
+      profile.linkedinUrl?.trim() ||
+      (profile.otherLinks?.length || 0) >= 1
   );
   const projects = Boolean((profile.projects?.length || 0) >= 1);
   const rate = Boolean(
     profile.pricingType &&
-      typeof profile.startingRate === "number" &&
-      profile.startingRate > 0 &&
+      profile.startingRate !== null &&
+      profile.startingRate !== undefined &&
+      Number(profile.startingRate) > 0 &&
       profile.currency?.trim()
   );
 
@@ -222,6 +280,13 @@ export function createEmptyOnboardingProfile(
     currentRoleTitle,
     skills: [],
     skillCategories: [],
+    skillDetails: [],
+    availabilityStatus: "Available Now",
+    weeklyHours: 30,
+    preferredProjectTypes: [],
+    domainIndustries: [],
+    deliveryApproach: "",
+    tailoredProjectPitches: {},
     otherLinks: [],
     projects: [],
     pricingType: "Hourly",

@@ -2,14 +2,21 @@
 
 import React, { useState } from "react";
 import {
-  CheckCircle2,
   ExternalLink,
   Globe,
   Image as ImageIcon,
   ShieldAlert,
 } from "lucide-react";
+import { AnnotationPin } from "@/components/annotations/AnnotationPin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  MediaPreviewSurface,
+  WebsiteViewportMode,
+  getMediaKindLabel,
+  isPdfMedia,
+  isVideoMedia,
+} from "@/components/annotations/MediaPreviewSurface";
 import { ReviewScreenshot, VisualAnnotation } from "@/types";
 import { cn, validateLivePreviewUrl } from "@/lib/utils";
 
@@ -18,6 +25,13 @@ interface FreelancerAnnotationViewerProps {
   annotations: VisualAnnotation[];
   selectedAnnotationId: string | null;
   onSelectAnnotation: (id: string) => void;
+  activePage?: number;
+  onPageChange?: (page: number) => void;
+  currentTimeSec?: number;
+  onTimeChange?: (sec: number) => void;
+  websiteViewport?: WebsiteViewportMode;
+  onWebsiteViewportChange?: (viewport: WebsiteViewportMode) => void;
+  websiteScrollTop?: number;
 }
 
 export function FreelancerAnnotationViewer({
@@ -25,14 +39,43 @@ export function FreelancerAnnotationViewer({
   annotations,
   selectedAnnotationId,
   onSelectAnnotation,
+  activePage: controlledPage,
+  onPageChange: controlledOnPageChange,
+  currentTimeSec: controlledTimeSec,
+  onTimeChange: controlledOnTimeChange,
+  websiteViewport: controlledWebsiteViewport,
+  onWebsiteViewportChange: controlledOnWebsiteViewportChange,
+  websiteScrollTop,
 }: FreelancerAnnotationViewerProps) {
-  const [viewMode, setViewMode] = useState<"screenshot" | "live">("screenshot");
+  const [viewMode, setViewMode] = useState<"media" | "live">("media");
+  const [internalPage, setInternalPage] = useState(1);
+  const [internalTimeSec, setInternalTimeSec] = useState(0);
+  const [internalWebsiteViewport, setInternalWebsiteViewport] =
+    useState<WebsiteViewportMode>("desktop");
+  const [overlayInteractive, setOverlayInteractive] = useState(false);
+
+  const activePage = controlledPage ?? internalPage;
+  const setActivePage = controlledOnPageChange ?? setInternalPage;
+  const currentTimeSec = controlledTimeSec ?? internalTimeSec;
+  const setCurrentTimeSec = controlledOnTimeChange ?? setInternalTimeSec;
+  const websiteViewport = controlledWebsiteViewport ?? internalWebsiteViewport;
+  const setWebsiteViewport =
+    controlledOnWebsiteViewportChange ?? setInternalWebsiteViewport;
+
+  const isPdf = isPdfMedia(preview);
+  const isVideo = isVideoMedia(preview);
 
   const urlCheck = preview.livePreviewUrl
     ? validateLivePreviewUrl(preview.livePreviewUrl)
     : { valid: false, reason: "No live preview URL attached." };
 
   const hasValidLiveUrl = Boolean(preview.livePreviewUrl && urlCheck.valid);
+
+  const visibleAnnotations = isPdf
+    ? annotations.filter(
+        (ann) => ann.pageNumber === undefined || ann.pageNumber === activePage
+      )
+    : annotations;
 
   return (
     <div className="space-y-3">
@@ -41,13 +84,15 @@ export function FreelancerAnnotationViewer({
           <Button
             type="button"
             size="sm"
-            variant={viewMode === "screenshot" ? "default" : "outline"}
-            onClick={() => setViewMode("screenshot")}
+            variant={viewMode === "media" ? "default" : "outline"}
+            onClick={() => setViewMode("media")}
           >
             <ImageIcon className="h-3.5 w-3.5" />
-            <span>Annotated Screenshot ({preview.version})</span>
+            <span>
+              Annotated {getMediaKindLabel(preview.kind).split(" ")[0]} ({preview.version})
+            </span>
           </Button>
-          {preview.livePreviewUrl && (
+          {preview.livePreviewUrl && preview.kind !== "website" && (
             <Button
               type="button"
               size="sm"
@@ -61,8 +106,9 @@ export function FreelancerAnnotationViewer({
         </div>
 
         <div className="flex items-center gap-2 text-xs text-[var(--br-text-secondary)]">
+          <Badge variant="outline">{getMediaKindLabel(preview.kind)}</Badge>
           <Badge variant="secondary">{preview.viewport}</Badge>
-          <span>Click any numbered pin to inspect client feedback</span>
+          <span className="hidden sm:inline">Click any numbered pin to inspect feedback</span>
         </div>
       </div>
 
@@ -95,10 +141,10 @@ export function FreelancerAnnotationViewer({
                 (CSP / X-Frame-Options). Switch back to{" "}
                 <button
                   type="button"
-                  onClick={() => setViewMode("screenshot")}
+                  onClick={() => setViewMode("media")}
                   className="font-semibold text-[var(--br-accent)] hover:underline"
                 >
-                  Annotated Screenshot
+                  Annotated Deliverable
                 </button>{" "}
                 to inspect pinned client feedback directly on the visual deliverable.
               </div>
@@ -114,77 +160,44 @@ export function FreelancerAnnotationViewer({
           )}
         </div>
       ) : (
-        <div className="relative w-full overflow-hidden rounded-xl border border-[var(--br-border)] bg-[#1E293B] select-none shadow-exec">
-          <img
-            src={preview.imageUrl}
-            alt={preview.title}
-            draggable={false}
-            className="block w-full h-auto"
-          />
-
-          {annotations.map((ann) => {
+        <MediaPreviewSurface
+          media={preview}
+          annotations={annotations}
+          activePage={activePage}
+          onPageChange={setActivePage}
+          currentTimeSec={currentTimeSec}
+          onTimeChange={setCurrentTimeSec}
+          websiteViewport={websiteViewport}
+          onWebsiteViewportChange={setWebsiteViewport}
+          websiteScrollTop={websiteScrollTop}
+          overlayInteractive={overlayInteractive}
+          onToggleOverlayInteractive={setOverlayInteractive}
+        >
+          {visibleAnnotations.map((ann) => {
             const isSelected = selectedAnnotationId === ann.id;
-            const isResolved = ann.status === "Resolved";
-
-            if (ann.shape === "region" && ann.width && ann.height) {
-              return (
-                <button
-                  key={ann.id}
-                  type="button"
-                  onClick={() => onSelectAnnotation(ann.id)}
-                  style={{
-                    left: `${ann.x}%`,
-                    top: `${ann.y}%`,
-                    width: `${ann.width}%`,
-                    height: `${ann.height}%`,
-                  }}
-                  aria-label={`Inspect client annotation #${ann.indexNumber}`}
-                  className={cn(
-                    "absolute rounded-full border-2 transition-all cursor-pointer",
-                    isResolved
-                      ? "border-[#5DAA79] bg-[#5DAA79]/18"
-                      : isSelected
-                        ? "border-[#49A8CF] bg-[#49A8CF]/22 ring-4 ring-[#49A8CF]/30"
-                        : "border-[#3478C8] bg-[#3478C8]/18 hover:bg-[#3478C8]/28"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute -top-3 -left-3 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-md tabular-nums",
-                      isResolved
-                        ? "bg-[#5DAA79]"
-                        : isSelected
-                          ? "bg-[#49A8CF]"
-                          : "bg-[#3478C8]"
-                    )}
-                  >
-                    {isResolved ? <CheckCircle2 className="h-3.5 w-3.5" /> : ann.indexNumber}
-                  </span>
-                </button>
-              );
-            }
+            const dimmedVideoPin =
+              isVideo &&
+              typeof ann.timestampSec === "number" &&
+              !isSelected &&
+              Math.abs(ann.timestampSec - currentTimeSec) > 5;
 
             return (
-              <button
+              <div
                 key={ann.id}
-                type="button"
-                onClick={() => onSelectAnnotation(ann.id)}
-                style={{ left: `${ann.x}%`, top: `${ann.y}%` }}
-                aria-label={`Inspect client annotation #${ann.indexNumber}`}
                 className={cn(
-                  "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white shadow-md transition-transform cursor-pointer tabular-nums",
-                  isResolved
-                    ? "bg-[#5DAA79] ring-2 ring-[#5DAA79]/40"
-                    : isSelected
-                      ? "scale-115 bg-[#49A8CF] ring-4 ring-[#49A8CF]/35"
-                      : "bg-[#3478C8] ring-2 ring-[#3478C8]/40 hover:scale-110"
+                  "transition-opacity duration-200",
+                  dimmedVideoPin ? "opacity-45 hover:opacity-100" : "opacity-100"
                 )}
               >
-                {isResolved ? <CheckCircle2 className="h-3.5 w-3.5" /> : ann.indexNumber}
-              </button>
+                <AnnotationPin
+                  annotation={ann}
+                  selected={isSelected}
+                  onSelect={onSelectAnnotation}
+                />
+              </div>
             );
           })}
-        </div>
+        </MediaPreviewSurface>
       )}
     </div>
   );

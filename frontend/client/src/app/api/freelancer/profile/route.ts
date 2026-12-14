@@ -25,15 +25,18 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { data: profileRow, error: profileErr } = await db
-    .from("freelancer_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: profileRow, error: profileErr }, { data: baseProfileRow }] =
+    await Promise.all([
+      db.from("freelancer_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      db.from("profiles").select("metadata").eq("id", user.id).maybeSingle(),
+    ]);
 
   if (profileErr) {
     return NextResponse.json({ error: profileErr.message }, { status: 500 });
   }
+
+  const profileMetadata =
+    (baseProfileRow?.metadata as Record<string, unknown> | undefined) || null;
 
   if (!profileRow) {
     const empty = createEmptyOnboardingProfile(
@@ -63,12 +66,49 @@ export async function GET(req: NextRequest) {
     profileRow.resume_path as string | null
   );
 
+  const mappedProfile = mapDbRowsToOnboardingProfile(
+    profileRow,
+    projectRows || [],
+    signedResumeUrl,
+    profileMetadata
+  );
+  const liveCompletion = computeFreelancerCompletion(mappedProfile);
+  mappedProfile.profileCompletion = liveCompletion.percentage;
+
+  // If a previously submitted profile is actually 100% complete and stuck in pending_review,
+  // auto-verify it cleanly when service_role is available (and not rejected/suspended).
+  if (
+    adminClient &&
+    mappedProfile.status === "pending_review" &&
+    liveCompletion.percentage === 100
+  ) {
+    const nowIso = new Date().toISOString();
+    await adminClient
+      .from("freelancer_profiles")
+      .update({
+        status: "approved",
+        profile_completion: 100,
+        reviewed_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq("user_id", user.id);
+    await adminClient
+      .from("profiles")
+      .update({ onboarded: true, updated_at: nowIso })
+      .eq("id", user.id);
+    mappedProfile.status = "approved";
+    mappedProfile.reviewedAt = nowIso;
+  } else if (
+    Number(profileRow.profile_completion ?? 0) !== liveCompletion.percentage
+  ) {
+    await db
+      .from("freelancer_profiles")
+      .update({ profile_completion: liveCompletion.percentage })
+      .eq("user_id", user.id);
+  }
+
   return NextResponse.json({
-    profile: mapDbRowsToOnboardingProfile(
-      profileRow,
-      projectRows || [],
-      signedResumeUrl
-    ),
+    profile: mappedProfile,
   });
 }
 
@@ -123,12 +163,28 @@ export async function PUT(req: NextRequest) {
   }
 
   const data = parsed.data;
-  const nextStatus = action === "submit_review" ? "pending_review" : "draft";
   const completion = computeFreelancerCompletion({
     ...data,
     userId: user.id,
-    status: nextStatus,
   });
+
+  const canAutoApprove =
+    Boolean(adminClient) &&
+    completion.percentage === 100 &&
+    existingRow?.status !== "rejected" &&
+    existingRow?.status !== "suspended";
+
+  const keepApproved =
+    Boolean(adminClient) &&
+    existingRow?.status === "approved" &&
+    completion.percentage === 100;
+
+  const nextStatus =
+    keepApproved || (action === "submit_review" && canAutoApprove)
+      ? "approved"
+      : action === "submit_review"
+        ? "pending_review"
+        : "draft";
 
   const nowIso = new Date().toISOString();
 
@@ -136,7 +192,7 @@ export async function PUT(req: NextRequest) {
     user_id: user.id,
     full_name: data.fullName,
     professional_headline: data.professionalHeadline,
-    // avatar_url: data.avatarUrl || null,
+    avatar_url: data.avatarUrl || null,
     avatar_path: data.avatarPath || null,
     contact_email: data.contactEmail,
     short_bio: data.shortBio,
@@ -157,11 +213,13 @@ export async function PUT(req: NextRequest) {
     status: nextStatus,
     profile_completion: completion.percentage,
     submitted_at: action === "submit_review" ? nowIso : undefined,
+    reviewed_at: nextStatus === "approved" ? nowIso : undefined,
     updated_at: nowIso,
   };
 
-  // Use user-scoped client so RLS + DB governance triggers always apply
-  const { error: upsertErr } = await userClient
+  // Use adminClient when setting approved status (trigger allows service_role); otherwise userClient
+  const writeClient = nextStatus === "approved" && adminClient ? adminClient : userClient;
+  const { error: upsertErr } = await writeClient
     .from("freelancer_profiles")
     .upsert(upsertPayload, { onConflict: "user_id" });
 
@@ -170,7 +228,7 @@ export async function PUT(req: NextRequest) {
   }
 
   // Sync projects (replace owner's project list atomically)
-  const { error: delProjErr } = await userClient
+  const { error: delProjErr } = await writeClient
     .from("freelancer_projects")
     .delete()
     .eq("freelancer_user_id", user.id);
@@ -195,7 +253,7 @@ export async function PUT(req: NextRequest) {
       display_order: index,
     }));
 
-    const { error: insProjErr } = await userClient
+    const { error: insProjErr } = await writeClient
       .from("freelancer_projects")
       .insert(projectInserts);
 
@@ -204,14 +262,46 @@ export async function PUT(req: NextRequest) {
     }
   }
 
-  // Keep top-level public.profiles metadata synced (onboarded remains false until admin approves)
-  await userClient
+  // Keep top-level public.profiles metadata synced (including rich skill-tailoring details)
+  const { data: existingMetaRow } = await db
+    .from("profiles")
+    .select("metadata")
+    .eq("id", user.id)
+    .maybeSingle();
+  const prevMetadata =
+    (existingMetaRow?.metadata as Record<string, unknown> | undefined) || {};
+  const prevTailoring =
+    (prevMetadata.freelancerTailoring as Record<string, unknown> | undefined) || {};
+
+  const projectOutcomesById: Record<string, string> = {};
+  for (const p of data.projects) {
+    if (p.outcomeImpact?.trim()) {
+      projectOutcomesById[p.id] = p.outcomeImpact.trim();
+    }
+  }
+
+  const nextMetadata = {
+    ...prevMetadata,
+    freelancerTailoring: {
+      ...prevTailoring,
+      skillDetails: data.skillDetails || [],
+      availabilityStatus: data.availabilityStatus || "Available Now",
+      weeklyHours: data.weeklyHours ?? 30,
+      preferredProjectTypes: data.preferredProjectTypes || [],
+      domainIndustries: data.domainIndustries || [],
+      deliveryApproach: data.deliveryApproach || "",
+      projectOutcomesById,
+    },
+  };
+
+  await writeClient
     .from("profiles")
     .update({
       full_name: data.fullName,
       professional_title: data.professionalHeadline || data.currentRoleTitle || null,
       bio: data.shortBio,
-      onboarded: false,
+      onboarded: nextStatus === "approved",
+      metadata: nextMetadata,
       updated_at: nowIso,
     })
     .eq("id", user.id);
@@ -238,7 +328,8 @@ export async function PUT(req: NextRequest) {
     profile: mapDbRowsToOnboardingProfile(
       refreshedRow || upsertPayload,
       refreshedProjects || [],
-      signedResumeUrl
+      signedResumeUrl,
+      nextMetadata
     ),
   });
 }

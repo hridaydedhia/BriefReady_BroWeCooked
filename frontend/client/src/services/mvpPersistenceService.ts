@@ -3,19 +3,29 @@ import {
   createEmptyClientProfile,
   createEmptyFreelancerProfile,
 } from "@/services/clientWorkspaceService";
-import { getSupabaseClient } from "@/services/supabaseClient";
+import { getSupabaseClient, supabaseGetAccessToken } from "@/services/supabaseClient";
 import {
   ActivityEvent,
   AnnotationAIInterpretation,
+  AppointmentStatus,
   AppNotification,
+  ChatContact,
+  ChatMessage,
   ClientProfile,
   Conversation,
+  DomainWorkflowState,
   FreelancerCandidate,
   FreelancerProfile,
+  FreelancerProgressUpdate,
   Milestone,
   MilestoneStatus,
+  ProgressHealth,
   Project,
+  ProjectDomainKey,
+  ReviewMediaKind,
+  ReviewPdfPage,
   ReviewScreenshot,
+  ReviewVideoChapter,
   UserRole,
   VisualAnnotation,
 } from "@/types";
@@ -30,6 +40,7 @@ export interface DynamicWorkspaceSlice {
   notifications: AppNotification[];
   activityFeed: ActivityEvent[];
   conversations: Conversation[];
+  chatContacts: ChatContact[];
 }
 
 export type PersistenceBackend = "supabase" | "local";
@@ -82,6 +93,7 @@ export async function fetchDynamicWorkspaceFromSupabase(
     notifications: [],
     activityFeed: [],
     conversations: [],
+    chatContacts: [],
   };
 
   const client = getSupabaseClient();
@@ -193,57 +205,146 @@ export async function fetchDynamicWorkspaceFromSupabase(
       });
     }
 
-    // 2. Map real approved freelancers for Client matching/shortlist
-    const freelancers: FreelancerCandidate[] = Array.isArray(approvedFreelancersRes.data)
-      ? approvedFreelancersRes.data.map((row: Record<string, unknown>, idx: number) => {
-          const skills = Array.isArray(row.skills) ? (row.skills as string[]) : [];
-          const categories = Array.isArray(row.skill_categories)
-            ? (row.skill_categories as string[])
-            : [];
-          const years = Number(row.years_of_experience || 0);
-          return {
-            id: String(row.user_id),
-            name: String(row.full_name || "Freelancer"),
-            title: String(row.professional_headline || row.current_role_title || "Specialist"),
-            avatarColor:
-              idx % 2 === 0
-                ? "from-indigo-400 to-violet-500"
-                : "from-violet-400 to-emerald-400",
-            location: "Remote",
-            timezone: "UTC",
-            skills,
-            rating: 5.0,
-            ratingCount: 0,
-            completionRatio: 100,
-            projectsCompleted: 0,
-            shortIntro: String(row.short_bio || ""),
-            availability: "Available",
-            responseTime: "Verified Specialist",
-            matchScore: Math.min(99, 82 + Math.min(years, 10) + Math.min(skills.length, 6)),
-            matchExplanation:
-              categories.length > 0
-                ? `Approved specialist in ${categories.slice(0, 3).join(", ")}.`
-                : "Admin-approved BriefReady specialist.",
-            tailoredProposal: {
-              summary:
-                (row.short_bio as string) ||
-                "Ready to align on confirmed requirements and milestone previews.",
-              proposedApproach:
-                categories.length > 0
-                  ? categories.slice(0, 3)
-                  : ["Requirement alignment", "Milestone preview delivery", "Visual QA"],
-              estimatedTimeline:
-                row.starting_rate && row.currency
-                  ? `${row.pricing_type || "Hourly"} from ${row.currency} ${row.starting_rate}`
-                  : "Flexible sprint cadence",
-              firstMilestoneFocus: "Architecture & confirmed brief foundation",
-            },
-            invitationStatus: "pending",
-          };
-        })
-      : [];
+    // 2. Map ALL registered freelancers for Client matching/shortlist via server API (with fallback)
+    let freelancers: FreelancerCandidate[] = [];
+    if (role === "client" || role === "admin") {
+      try {
+        const token = await supabaseGetAccessToken();
+        if (token && typeof window !== "undefined") {
+          const resp = await fetch("/api/client/freelancers", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          if (resp.ok) {
+            const payload = (await resp.json()) as {
+              freelancers?: FreelancerCandidate[];
+            };
+            if (Array.isArray(payload.freelancers)) {
+              freelancers = payload.freelancers;
+            }
+          }
+        }
+      } catch {
+        // fall back to direct query below
+      }
+    }
 
-    // 3. Map projects + milestones + previews + annotations ONLY for real owned projects
+    if (freelancers.length === 0 && Array.isArray(approvedFreelancersRes.data)) {
+      freelancers = approvedFreelancersRes.data.map((row: Record<string, unknown>, idx: number) => {
+        const skills = Array.isArray(row.skills) ? (row.skills as string[]) : [];
+        const categories = Array.isArray(row.skill_categories)
+          ? (row.skill_categories as string[])
+          : [];
+        const years = Number(row.years_of_experience || 0);
+        return {
+          id: String(row.user_id),
+          name: String(row.full_name || "Freelancer"),
+          email: row.contact_email ? String(row.contact_email) : undefined,
+          title: String(row.professional_headline || row.current_role_title || "Specialist"),
+          avatarColor:
+            idx % 2 === 0
+              ? "from-indigo-400 to-violet-500"
+              : "from-violet-400 to-emerald-400",
+          location: "Remote",
+          timezone: "UTC",
+          skills,
+          skillCategories: categories,
+          rating: 5.0,
+          ratingCount: 0,
+          completionRatio: 100,
+          projectsCompleted: 0,
+          shortIntro: String(row.short_bio || ""),
+          availability: "Available",
+          responseTime: "Verified Specialist",
+          matchScore: Math.min(99, 82 + Math.min(years, 10) + Math.min(skills.length, 6)),
+          matchExplanation:
+            categories.length > 0
+              ? `Approved specialist in ${categories.slice(0, 3).join(", ")}.`
+              : "Admin-approved BriefReady specialist.",
+          profileStatus: "approved",
+          yearsOfExperience: years,
+          pricingType: row.pricing_type === "Fixed Project" ? "Fixed Project" : "Hourly",
+          startingRate:
+            row.starting_rate !== null && row.starting_rate !== undefined
+              ? Number(row.starting_rate)
+              : null,
+          currency: String(row.currency || "USD"),
+          tailoredProposal: {
+            summary:
+              (row.short_bio as string) ||
+              "Ready to align on confirmed requirements and milestone previews.",
+            proposedApproach:
+              categories.length > 0
+                ? categories.slice(0, 3)
+                : ["Requirement alignment", "Milestone preview delivery", "Visual QA"],
+            estimatedTimeline:
+              row.starting_rate && row.currency
+                ? `${row.pricing_type || "Hourly"} from ${row.currency} ${row.starting_rate}`
+                : "Flexible sprint cadence",
+            firstMilestoneFocus: "Architecture & confirmed brief foundation",
+          },
+          invitationStatus: "pending",
+        };
+      });
+    }
+
+    // 3. Map projects + milestones + previews + annotations
+    // For freelancers, also load via /api/freelancer/appointments so client profiles &
+    // appointments are guaranteed to resolve even across RLS/extended_data edge cases.
+    type ApiFreelancerSlice = {
+      projects: Project[];
+      screenshots: ReviewScreenshot[];
+      annotations: VisualAnnotation[];
+    };
+    let apiFreelancerSlice: ApiFreelancerSlice | null = null;
+    let apiConversations: Conversation[] | null = null;
+    let apiChatContacts: ChatContact[] = [];
+
+    if (typeof window !== "undefined") {
+      try {
+        const token = await supabaseGetAccessToken();
+        if (token) {
+          const [freelancerData, messagesData] = await Promise.all([
+            role === "freelancer"
+              ? fetch("/api/freelancer/appointments", {
+                  headers: { Authorization: `Bearer ${token}` },
+                  cache: "no-store",
+                })
+                  .then(async (r) =>
+                    r.ok ? ((await r.json()) as ApiFreelancerSlice) : null
+                  )
+                  .catch(() => null)
+              : Promise.resolve(null),
+            fetch("/api/messages", {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: "no-store",
+            })
+              .then(async (r) => {
+                if (!r.ok) return null;
+                const payload = (await r.json()) as {
+                  conversations?: Conversation[];
+                  contacts?: ChatContact[];
+                };
+                return {
+                  conversations: Array.isArray(payload.conversations)
+                    ? payload.conversations
+                    : null,
+                  contacts: Array.isArray(payload.contacts)
+                    ? payload.contacts
+                    : [],
+                };
+              })
+              .catch(() => null),
+          ]);
+          apiFreelancerSlice = freelancerData;
+          apiConversations = messagesData?.conversations ?? null;
+          apiChatContacts = messagesData?.contacts ?? [];
+        }
+      } catch {
+        // fall back to direct client queries
+      }
+    }
+
     const projectRows = Array.isArray(projRes.data) ? projRes.data : [];
     const projectIds = projectRows.map((p) => String(p.id));
 
@@ -321,11 +422,26 @@ export async function fetchDynamicWorkspaceFromSupabase(
             expectedDeliverables,
           });
 
+      const selectedFreelancerId =
+        (row.lead_freelancer_id as string | null) ||
+        (ext.selectedFreelancerId as string | undefined);
+      const rawApptStatus = ext.appointmentStatus as AppointmentStatus | undefined;
+      const derivedApptStatus: AppointmentStatus = rawApptStatus
+        ? rawApptStatus
+        : selectedFreelancerId
+          ? row.status === "in_progress" ||
+            row.status === "awaiting_approval" ||
+            row.status === "completed"
+            ? "approved"
+            : "pending_freelancer_approval"
+          : "none";
+
       return {
         id: pid,
         title: String(row.title || "Untitled Project"),
         category: String(row.category || "Web Application"),
         status: (row.status as Project["status"]) || "brief_analysis",
+        clientId: row.client_id ? String(row.client_id) : undefined,
         clientName: String(row.client_name || resolvedFullName),
         clientCompany: String(row.client_company || resolvedClientProfile?.company || ""),
         briefVersion: String(row.brief_version || "v1.0"),
@@ -356,9 +472,28 @@ export async function fetchDynamicWorkspaceFromSupabase(
         shortlistedFreelancerIds: Array.isArray(ext.shortlistedFreelancerIds)
           ? (ext.shortlistedFreelancerIds as string[])
           : [],
-        selectedFreelancerId:
-          (row.lead_freelancer_id as string | null) ||
-          (ext.selectedFreelancerId as string | undefined),
+        selectedFreelancerId,
+        appointmentStatus: derivedApptStatus,
+        appointedAt: (ext.appointedAt as string | undefined) || undefined,
+        appointmentNote: (ext.appointmentNote as string | undefined) || undefined,
+        freelancerRespondedAt:
+          (ext.freelancerRespondedAt as string | undefined) || undefined,
+        freelancerResponseNote:
+          (ext.freelancerResponseNote as string | undefined) || undefined,
+        freelancerProgress:
+          ext.freelancerProgress !== undefined
+            ? Number(ext.freelancerProgress)
+            : undefined,
+        progressUpdates: Array.isArray(ext.progressUpdates)
+          ? (ext.progressUpdates as FreelancerProgressUpdate[])
+          : [],
+        domainSectionOrder: Array.isArray(ext.domainSectionOrder)
+          ? (ext.domainSectionOrder as ProjectDomainKey[])
+          : undefined,
+        domainWorkflows:
+          ext.domainWorkflows && typeof ext.domainWorkflows === "object"
+            ? (ext.domainWorkflows as Record<string, DomainWorkflowState>)
+            : undefined,
         teamRoster: Array.isArray(ext.teamRoster)
           ? (ext.teamRoster as Project["teamRoster"])
           : [],
@@ -369,44 +504,121 @@ export async function fetchDynamicWorkspaceFromSupabase(
       };
     });
 
-    const screenshots: ReviewScreenshot[] = prevRows.map((row) => ({
-      id: String(row.id),
-      projectId: String(row.project_id),
-      milestoneId: String(row.milestone_id),
-      title: String(row.title),
-      version: String(row.version),
-      imageUrl: String(row.image_url),
-      livePreviewUrl: (row.live_preview_url as string | null) || undefined,
-      viewport: String(row.viewport || "1440 × 900 Desktop"),
-      kind: (row.kind as ReviewScreenshot["kind"]) || "screenshot",
-      uploadedBy: String(row.uploaded_by || ""),
-      uploadedAt: String(row.uploaded_at || new Date().toISOString()),
-    }));
+    const screenshots: ReviewScreenshot[] = prevRows.map((row) => {
+      const rawViewport = String(row.viewport || "1440 × 900 Desktop");
+      const marker = "::BRMETA::";
+      const markerIdx = rawViewport.indexOf(marker);
+      let viewportLabel = rawViewport;
+      let meta: {
+        kind?: ReviewMediaKind;
+        mediaUrl?: string;
+        durationSec?: number;
+        pageCount?: number;
+        pdfPages?: ReviewPdfPage[];
+        videoChapters?: ReviewVideoChapter[];
+      } = {};
+      if (markerIdx >= 0) {
+        viewportLabel = rawViewport.slice(0, markerIdx).trim() || "1440 × 900 Desktop";
+        try {
+          meta = JSON.parse(rawViewport.slice(markerIdx + marker.length));
+        } catch {
+          meta = {};
+        }
+      }
+      return {
+        id: String(row.id),
+        projectId: String(row.project_id),
+        milestoneId: String(row.milestone_id),
+        title: String(row.title),
+        version: String(row.version),
+        imageUrl: String(row.image_url),
+        mediaUrl: meta.mediaUrl,
+        livePreviewUrl: (row.live_preview_url as string | null) || undefined,
+        viewport: viewportLabel,
+        kind: meta.kind || (row.kind as ReviewScreenshot["kind"]) || "screenshot",
+        durationSec: meta.durationSec,
+        pageCount: meta.pageCount,
+        pdfPages: meta.pdfPages,
+        videoChapters: meta.videoChapters,
+        uploadedBy: String(row.uploaded_by || ""),
+        uploadedAt: String(row.uploaded_at || new Date().toISOString()),
+      };
+    });
 
-    const annotations: VisualAnnotation[] = annRows.map((row) => ({
-      id: String(row.id),
-      screenshotId: String(row.screenshot_id),
-      projectId: String(row.project_id),
-      milestoneId: String(row.milestone_id),
-      indexNumber: Number(row.index_number || 1),
-      shape: (row.shape as VisualAnnotation["shape"]) || "pin",
-      x: Number(row.x || 0),
-      y: Number(row.y || 0),
-      width: row.width != null ? Number(row.width) : undefined,
-      height: row.height != null ? Number(row.height) : undefined,
-      authorName: String(row.author_name || ""),
-      authorRole: (row.author_role as VisualAnnotation["authorRole"]) || "Client",
-      comment: String(row.comment || ""),
-      createdAt: String(row.created_at || new Date().toISOString()),
-      status: (row.status as VisualAnnotation["status"]) || "Open",
-      aiInterpretation:
-        (row.ai_interpretation as AnnotationAIInterpretation | null) || undefined,
-    }));
+    const annotations: VisualAnnotation[] = annRows.map((row) => {
+      const rawAi = row.ai_interpretation as
+        | (AnnotationAIInterpretation & {
+            _mediaAnchor?: {
+              timestampSec?: number;
+              pageNumber?: number;
+              websiteUrl?: string;
+              websiteViewport?: "desktop" | "tablet" | "mobile";
+              scrollX?: number;
+              scrollY?: number;
+              regionStyle?: VisualAnnotation["regionStyle"];
+              pinColor?: string;
+              priority?: VisualAnnotation["priority"];
+              categoryTag?: string;
+            };
+          })
+        | null;
+      const anchor = rawAi?._mediaAnchor;
+      let cleanAi: AnnotationAIInterpretation | undefined = undefined;
+      if (rawAi && rawAi.summary) {
+        const rest = { ...rawAi };
+        delete rest._mediaAnchor;
+        cleanAi = rest as AnnotationAIInterpretation;
+      }
+      return {
+        id: String(row.id),
+        screenshotId: String(row.screenshot_id),
+        projectId: String(row.project_id),
+        milestoneId: String(row.milestone_id),
+        indexNumber: Number(row.index_number || 1),
+        shape: (row.shape as VisualAnnotation["shape"]) || "pin",
+        regionStyle: anchor?.regionStyle,
+        pinColor: anchor?.pinColor,
+        priority: anchor?.priority,
+        categoryTag: anchor?.categoryTag,
+        x: Number(row.x || 0),
+        y: Number(row.y || 0),
+        width: row.width != null ? Number(row.width) : undefined,
+        height: row.height != null ? Number(row.height) : undefined,
+        timestampSec: anchor?.timestampSec,
+        pageNumber: anchor?.pageNumber,
+        websiteUrl: anchor?.websiteUrl,
+        websiteViewport: anchor?.websiteViewport,
+        scrollX: anchor?.scrollX,
+        scrollY: anchor?.scrollY,
+        authorName: String(row.author_name || ""),
+        authorRole: (row.author_role as VisualAnnotation["authorRole"]) || "Client",
+        comment: String(row.comment || ""),
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: (row.updated_at as string | null) || undefined,
+        status: (row.status as VisualAnnotation["status"]) || "Open",
+        aiInterpretation: cleanAi,
+      };
+    });
 
     // 4. Optional dynamic tables (notifications, activity, conversations)
     let notifications: AppNotification[] = [];
     let activityFeed: ActivityEvent[] = [];
     let conversations: Conversation[] = [];
+
+    const activityQuery =
+      projectIds.length > 0
+        ? client
+            .from("workspace_activity")
+            .select("*")
+            .or(`user_id.eq.${userId},project_id.in.(${projectIds.join(",")})`)
+            .order("created_at", { ascending: false })
+            .limit(50)
+        : client
+            .from("workspace_activity")
+            .select("*")
+            .eq("user_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(50);
 
     const [notifRes, actRes, convRes] = await Promise.all([
       client
@@ -415,15 +627,11 @@ export async function fetchDynamicWorkspaceFromSupabase(
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
+      activityQuery,
       client
-        .from("workspace_activity")
+        .from("conversations")
         .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(50),
-      client
-        .from("workspace_conversations")
-        .select("*")
+        .eq("is_demo", false)
         .or(`client_id.eq.${userId},freelancer_id.eq.${userId}`)
         .order("last_message_at", { ascending: false }),
     ]);
@@ -459,7 +667,7 @@ export async function fetchDynamicWorkspaceFromSupabase(
     if (!convRes.error && Array.isArray(convRes.data) && convRes.data.length > 0) {
       const convIds = convRes.data.map((c: Record<string, unknown>) => String(c.id));
       const { data: msgData } = await client
-        .from("workspace_messages")
+        .from("messages")
         .select("*")
         .in("conversation_id", convIds)
         .order("created_at", { ascending: true });
@@ -480,20 +688,31 @@ export async function fetchDynamicWorkspaceFromSupabase(
         msgsByConv.set(cid, list);
       }
 
-      conversations = convRes.data.map((row: Record<string, unknown>) => ({
-        id: String(row.id),
-        projectId: String(row.project_id),
-        projectTitle: String(row.project_title),
-        participantName: String(row.participant_name),
-        participantTitle: String(row.participant_title || ""),
-        participantAvatarColor: String(
-          row.participant_avatar_color || "from-indigo-400 to-violet-500"
-        ),
-        participantOnline: true,
-        unreadCount: Number(row.unread_count || 0),
-        lastMessageAt: String(row.last_message_at || new Date().toISOString()),
-        messages: msgsByConv.get(String(row.id)) || [],
-      }));
+      conversations = convRes.data.map((row: Record<string, unknown>) => {
+        const isClientViewer = String(row.client_id || "") === userId;
+        return {
+          id: String(row.id),
+          projectId: String(row.project_id || ""),
+          projectTitle: String(row.project_title || "Direct Collaboration"),
+          clientId: row.client_id ? String(row.client_id) : undefined,
+          freelancerId: row.freelancer_id ? String(row.freelancer_id) : undefined,
+          participantName: isClientViewer
+            ? String(row.freelancer_name || "Freelancer")
+            : String(row.client_name || "Client"),
+          participantTitle: isClientViewer
+            ? String(row.freelancer_title || "Specialist")
+            : "Client",
+          participantAvatarColor: String(
+            row.avatar_color || "from-indigo-400 to-violet-500"
+          ),
+          participantOnline: true,
+          unreadCount: isClientViewer
+            ? Number(row.client_unread_count || 0)
+            : Number(row.freelancer_unread_count || 0),
+          lastMessageAt: String(row.last_message_at || new Date().toISOString()),
+          messages: msgsByConv.get(String(row.id)) || [],
+        };
+      });
     }
 
     const firstError =
@@ -501,17 +720,33 @@ export async function fetchDynamicWorkspaceFromSupabase(
         ? projRes.error.message
         : undefined) || undefined;
 
+    const finalProjects =
+      apiFreelancerSlice?.projects && apiFreelancerSlice.projects.length > 0
+        ? apiFreelancerSlice.projects
+        : projects;
+    const finalScreenshots =
+      apiFreelancerSlice?.screenshots && apiFreelancerSlice.screenshots.length > 0
+        ? apiFreelancerSlice.screenshots
+        : screenshots;
+    const finalAnnotations =
+      apiFreelancerSlice?.annotations && apiFreelancerSlice.annotations.length > 0
+        ? apiFreelancerSlice.annotations
+        : annotations;
+    const finalConversations =
+      apiConversations !== null ? apiConversations : conversations;
+
     return {
       slice: {
         profile: resolvedClientProfile,
         freelancerProfile: resolvedFreelancerProfile,
-        projects,
+        projects: finalProjects,
         freelancers,
-        screenshots,
-        annotations,
+        screenshots: finalScreenshots,
+        annotations: finalAnnotations,
         notifications,
         activityFeed,
-        conversations,
+        conversations: finalConversations,
+        chatContacts: apiChatContacts,
       },
       backend: "supabase",
       error: firstError,
@@ -585,6 +820,15 @@ export async function syncProjectToSupabase(
       deliverablesChecklist: project.deliverablesChecklist || [],
       shortlistedFreelancerIds: project.shortlistedFreelancerIds,
       selectedFreelancerId: project.selectedFreelancerId,
+      appointmentStatus: project.appointmentStatus || "none",
+      appointedAt: project.appointedAt,
+      appointmentNote: project.appointmentNote,
+      freelancerRespondedAt: project.freelancerRespondedAt,
+      freelancerResponseNote: project.freelancerResponseNote,
+      freelancerProgress: project.freelancerProgress,
+      progressUpdates: project.progressUpdates || [],
+      domainSectionOrder: project.domainSectionOrder,
+      domainWorkflows: project.domainWorkflows || {},
       teamRoster: project.teamRoster,
       scopeChangeRequests: project.scopeChangeRequests,
       isMockedAiAnalysis: project.isMockedAiAnalysis,
@@ -632,6 +876,28 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
   const client = getSupabaseClient();
   if (!client) return;
 
+  const dbKind: "screenshot" | "image" | "preview-file" =
+    preview.kind === "screenshot" || preview.kind === "image" || preview.kind === "preview-file"
+      ? preview.kind
+      : "preview-file";
+  const hasExtendedMeta =
+    Boolean(preview.mediaUrl) ||
+    Boolean(preview.durationSec) ||
+    Boolean(preview.pageCount) ||
+    Boolean(preview.pdfPages?.length) ||
+    Boolean(preview.videoChapters?.length) ||
+    (preview.kind !== undefined && preview.kind !== dbKind);
+  const packedViewport = hasExtendedMeta
+    ? `${preview.viewport} ::BRMETA::${JSON.stringify({
+        kind: preview.kind,
+        mediaUrl: preview.mediaUrl,
+        durationSec: preview.durationSec,
+        pageCount: preview.pageCount,
+        pdfPages: preview.pdfPages,
+        videoChapters: preview.videoChapters,
+      })}`
+    : preview.viewport;
+
   await client.from("review_previews").upsert({
     id: preview.id,
     project_id: preview.projectId,
@@ -640,8 +906,8 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
     version: preview.version,
     image_url: preview.imageUrl,
     live_preview_url: preview.livePreviewUrl || null,
-    viewport: preview.viewport,
-    kind: preview.kind || "screenshot",
+    viewport: packedViewport,
+    kind: dbKind,
     uploaded_by: preview.uploadedBy,
     uploaded_at: preview.uploadedAt,
   });
@@ -650,6 +916,41 @@ export async function syncPreviewToSupabase(preview: ReviewScreenshot): Promise<
 export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
+
+  const hasAnchor =
+    annotation.timestampSec !== undefined ||
+    annotation.pageNumber !== undefined ||
+    annotation.websiteUrl !== undefined ||
+    annotation.websiteViewport !== undefined ||
+    annotation.scrollX !== undefined ||
+    annotation.scrollY !== undefined ||
+    annotation.regionStyle !== undefined ||
+    annotation.pinColor !== undefined ||
+    annotation.priority !== undefined ||
+    annotation.categoryTag !== undefined;
+
+  const aiPayload =
+    annotation.aiInterpretation || hasAnchor
+      ? {
+          ...(annotation.aiInterpretation || {}),
+          ...(hasAnchor
+            ? {
+                _mediaAnchor: {
+                  timestampSec: annotation.timestampSec,
+                  pageNumber: annotation.pageNumber,
+                  websiteUrl: annotation.websiteUrl,
+                  websiteViewport: annotation.websiteViewport,
+                  scrollX: annotation.scrollX,
+                  scrollY: annotation.scrollY,
+                  regionStyle: annotation.regionStyle,
+                  pinColor: annotation.pinColor,
+                  priority: annotation.priority,
+                  categoryTag: annotation.categoryTag,
+                },
+              }
+            : {}),
+        }
+      : null;
 
   await client.from("visual_annotations").upsert({
     id: annotation.id,
@@ -666,9 +967,9 @@ export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Pr
     author_role: annotation.authorRole,
     comment: annotation.comment,
     status: annotation.status,
-    ai_interpretation: annotation.aiInterpretation || null,
+    ai_interpretation: aiPayload,
     created_at: annotation.createdAt,
-    updated_at: new Date().toISOString(),
+    updated_at: annotation.updatedAt || new Date().toISOString(),
   });
 }
 
@@ -731,18 +1032,19 @@ export async function syncConversationToSupabase(
   freelancerId?: string
 ): Promise<void> {
   const client = getSupabaseClient();
-  if (!client) return;
-  await client.from("workspace_conversations").upsert({
+  if (!client || !clientId || !freelancerId) return;
+  await client.from("conversations").upsert({
     id: conv.id,
-    project_id: conv.projectId,
-    project_title: conv.projectTitle,
-    client_id: clientId || null,
-    freelancer_id: freelancerId || null,
-    participant_name: conv.participantName,
-    participant_title: conv.participantTitle,
-    participant_avatar_color: conv.participantAvatarColor,
-    unread_count: conv.unreadCount,
+    project_id: conv.projectId || null,
+    project_title: conv.projectTitle || "Direct Collaboration",
+    client_id: clientId,
+    freelancer_id: freelancerId,
+    freelancer_name: conv.participantName,
+    freelancer_title: conv.participantTitle,
+    avatar_color: conv.participantAvatarColor,
+    client_unread_count: conv.unreadCount,
     last_message_at: conv.lastMessageAt,
+    is_demo: false,
   });
 }
 
@@ -752,7 +1054,7 @@ export async function syncMessageToSupabase(
 ): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
-  await client.from("workspace_messages").upsert({
+  await client.from("messages").upsert({
     id: msg.id,
     conversation_id: conversationId,
     sender_id: msg.senderId,
@@ -810,4 +1112,303 @@ export async function syncWorkspaceNotesToSupabase(
       updated_at: new Date().toISOString(),
     }))
   );
+}
+
+export async function apiFetchRegisteredFreelancers(): Promise<FreelancerCandidate[] | null> {
+  const token = await supabaseGetAccessToken();
+  if (!token || typeof window === "undefined") return null;
+  try {
+    const res = await fetch("/api/client/freelancers", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { freelancers?: FreelancerCandidate[] };
+    return Array.isArray(data.freelancers) ? data.freelancers : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function apiToggleShortlist(
+  projectId: string,
+  freelancerId: string,
+  shortlisted: boolean,
+  projectSnapshot?: Project
+): Promise<boolean> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return false;
+  const res = await fetch("/api/projects/appointment", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "shortlist",
+      projectId,
+      freelancerId,
+      shortlisted,
+      projectSnapshot,
+    }),
+  });
+  return res.ok;
+}
+
+export async function apiAppointFreelancer(
+  projectId: string,
+  freelancerId: string,
+  appointmentNote?: string,
+  projectSnapshot?: Project
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/projects/appointment", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "appoint",
+      projectId,
+      freelancerId,
+      appointmentNote,
+      projectSnapshot,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, error: err.error || "Failed to appoint freelancer" };
+  }
+  return { ok: true };
+}
+
+export async function apiFetchMessagesAndContacts(): Promise<{
+  conversations?: Conversation[];
+  contacts?: ChatContact[];
+  error?: string;
+}> {
+  const token = await supabaseGetAccessToken();
+  if (!token || typeof window === "undefined") {
+    return { error: "Not authenticated" };
+  }
+  try {
+    const res = await fetch("/api/messages", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { error: data.error || "Unable to load messages" };
+    }
+    return {
+      conversations: Array.isArray(data.conversations)
+        ? (data.conversations as Conversation[])
+        : [],
+      contacts: Array.isArray(data.contacts)
+        ? (data.contacts as ChatContact[])
+        : [],
+    };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Unable to load messages",
+    };
+  }
+}
+
+export async function apiEnsureConversation(
+  projectId?: string,
+  freelancerId?: string,
+  clientId?: string
+): Promise<{
+  conversationId?: string;
+  conversations?: Conversation[];
+  contacts?: ChatContact[];
+  error?: string;
+}> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { error: "Not authenticated" };
+  const res = await fetch("/api/messages", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "ensure_conversation",
+      projectId,
+      freelancerId,
+      clientId,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { error: data.error || "Unable to open conversation" };
+  }
+  return {
+    conversationId: data.conversationId as string | undefined,
+    conversations: Array.isArray(data.conversations)
+      ? (data.conversations as Conversation[])
+      : undefined,
+    contacts: Array.isArray(data.contacts)
+      ? (data.contacts as ChatContact[])
+      : undefined,
+  };
+}
+
+export async function apiSendMessage(
+  conversationId: string,
+  content: string,
+  attachmentName?: string
+): Promise<{ ok: boolean; message?: ChatMessage; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/messages", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "send_message",
+      conversationId,
+      content,
+      attachmentName,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { ok: false, error: data.error || "Failed to send message" };
+  }
+  return { ok: true, message: data.message as ChatMessage };
+}
+
+export async function apiMarkConversationRead(conversationId: string): Promise<void> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return;
+  await fetch("/api/messages", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "mark_read",
+      conversationId,
+    }),
+  }).catch(() => {});
+}
+
+export async function apiMessageAction(
+  action: "vote_poll" | "react_message" | "pin_message",
+  payload: {
+    conversationId: string;
+    messageId: string;
+    optionId?: string;
+    emoji?: string;
+  }
+): Promise<{ ok: boolean; message?: ChatMessage; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/messages", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action,
+      ...payload,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { ok: false, error: data.error || "Failed to update message" };
+  }
+  return { ok: true, message: data.message as ChatMessage };
+}
+
+export async function apiRespondToAppointment(
+  projectId: string,
+  decision: "approved" | "declined",
+  responseNote?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/projects/appointment", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      action: "respond",
+      projectId,
+      decision,
+      responseNote,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, error: err.error || "Failed to submit decision" };
+  }
+  return { ok: true };
+}
+
+export async function apiLogFreelancerProgress(input: {
+  projectId: string;
+  progressPercent: number;
+  hoursSpent?: number;
+  milestoneId?: string;
+  milestoneTitle?: string;
+  summary: string;
+  deliverableInputUrl?: string;
+  deliverableInputNote?: string;
+  clientInputNeeded?: string;
+  health: ProgressHealth;
+}): Promise<{ ok: boolean; update?: FreelancerProgressUpdate; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/projects/progress", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { ok: false, error: data.error || "Failed to log progress" };
+  }
+  return { ok: true, update: data.update as FreelancerProgressUpdate };
+}
+
+export async function apiSaveDomainWorkflows(
+  projectId: string,
+  domainWorkflows: Record<string, DomainWorkflowState>,
+  summary?: string,
+  domainSectionOrder?: ProjectDomainKey[]
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/projects/domain-workflow", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      projectId,
+      domainSectionOrder,
+      domainWorkflows,
+      summary,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, error: err.error || "Failed to save domain workflow" };
+  }
+  return { ok: true };
 }

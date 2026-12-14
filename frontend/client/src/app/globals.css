@@ -4,13 +4,38 @@
 
 @layer base {
   :root {
-    /* Executive Workspace — Soft Slate & Blue */
-    --br-bg: #f3f5f7;
-    --br-surface: #ffffff;
-    --br-surface-alt: #f8fafc;
+    --br-bg: #080d1a;
+    --br-sidebar: #0d1425;
+    --br-sidebar-text: #f4f8ff;
+    --br-sidebar-muted: #929db3;
+    --br-sidebar-border: rgba(255, 255, 255, 0.1);
+    --br-surface: #111b30;
+    --br-surface-alt: rgba(255, 255, 255, 0.04);
     --br-card-rgb: 255, 255, 255;
-    --br-card-alpha: 1;
-    --br-card-bg: #ffffff;
+    --br-card-alpha: 0.06;
+    --br-card-bg: rgba(255, 255, 255, 0.06);
+    --br-border: rgba(255, 255, 255, 0.1);
+    --br-border-strong: rgba(255, 255, 255, 0.18);
+    --br-accent: #8b9cff;
+    --br-accent-2: #a78bfa;
+    --br-accent-soft: rgba(139, 156, 255, 0.16);
+    --br-text: #f4f6fc;
+    --br-text-secondary: #929db3;
+    --br-muted: #929db3;
+    --br-success: #34d399;
+    --br-warning: #fbbf24;
+    --br-danger: #fb7185;
+    --br-info: #49a8cf;
+    --br-shadow-elevated: 0 12px 32px rgba(2, 6, 23, 0.55), 0 2px 6px rgba(2, 6, 23, 0.35);
+    --br-gradient:
+      radial-gradient(ellipse 65% 45% at 15% -5%, rgba(139, 156, 255, 0.13), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 88% 8%, rgba(167, 139, 250, 0.10), transparent 70%),
+      radial-gradient(ellipse 40% 35% at 50% 100%, rgba(139, 156, 255, 0.05), transparent 70%);
+    --br-shadow: 0 8px 32px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --br-chart-1: #8b9cff;
+    --br-chart-2: #a78bfa;
+    --br-chart-3: #34d399;
+    --br-chart-4: #fbbf24;
 
     --br-sidebar: #3e4a5b;
     --br-sidebar-active: #53657c;
@@ -120,6 +145,16 @@
     background-image:
       linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 28%),
       radial-gradient(circle at 85% 90%, rgba(32, 43, 60, 0.04), transparent 55%);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .postit-paper {
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 28%),
+      radial-gradient(circle at 85% 90%, rgba(2, 6, 23, 0.12), transparent 55%);
   }
 }
 

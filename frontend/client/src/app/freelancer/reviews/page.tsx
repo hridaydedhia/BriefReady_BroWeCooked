@@ -14,6 +14,10 @@ import { FreelancerAppShell } from "@/components/freelancer/FreelancerAppShell";
 import { FreelancerAnnotationViewer } from "@/components/freelancer/FreelancerAnnotationViewer";
 import { FreelancerAIInterpretationPanel } from "@/components/freelancer/FreelancerAIInterpretationPanel";
 import { AttachPreviewModal } from "@/components/freelancer/AttachPreviewModal";
+import {
+  WebsiteViewportMode,
+  getMediaKindLabel,
+} from "@/components/annotations/MediaPreviewSurface";
 import { MilestoneStatusBadge } from "@/components/shared/ProjectStatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,11 +51,19 @@ function FreelancerReviewsContent() {
     requestedScreen || screenshots[0]?.id || ""
   );
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState(1);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [websiteViewport, setWebsiteViewport] = useState<WebsiteViewportMode>("desktop");
+  const [websiteScrollTop, setWebsiteScrollTop] = useState(0);
   const [attachModalOpen, setAttachModalOpen] = useState(false);
 
   useEffect(() => {
     if (requestedScreen && screenshots.some((s) => s.id === requestedScreen)) {
       setSelectedScreenId(requestedScreen);
+      setActivePage(1);
+      setCurrentTimeSec(0);
+      setWebsiteViewport("desktop");
+      setWebsiteScrollTop(0);
     }
   }, [requestedScreen, screenshots]);
 
@@ -63,9 +75,47 @@ function FreelancerReviewsContent() {
   );
 
   const screenAnnotations = useMemo(
-    () => annotations.filter((a) => a.screenshotId === activeScreen?.id),
-    [annotations, activeScreen?.id]
+    () =>
+      annotations.filter((a) => {
+        if (a.screenshotId !== activeScreen?.id) return false;
+        if (
+          activeScreen?.kind === "website" &&
+          activeScreen.livePreviewUrl &&
+          a.websiteUrl &&
+          a.websiteUrl !== activeScreen.livePreviewUrl
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [annotations, activeScreen?.id, activeScreen?.kind, activeScreen?.livePreviewUrl]
   );
+
+  const handleScreenChange = (nextId: string) => {
+    setSelectedScreenId(nextId);
+    setSelectedAnnotationId(null);
+    setActivePage(1);
+    setCurrentTimeSec(0);
+    setWebsiteViewport("desktop");
+    setWebsiteScrollTop(0);
+  };
+
+  const handleSelectAnnotation = (annId: string) => {
+    setSelectedAnnotationId(annId);
+    const ann = screenAnnotations.find((item) => item.id === annId);
+    if (ann && typeof ann.pageNumber === "number") {
+      setActivePage(ann.pageNumber);
+    }
+    if (ann && typeof ann.timestampSec === "number") {
+      setCurrentTimeSec(ann.timestampSec);
+    }
+    if (ann?.websiteViewport) {
+      setWebsiteViewport(ann.websiteViewport);
+    }
+    if (ann && typeof ann.scrollY === "number") {
+      setWebsiteScrollTop(ann.scrollY);
+    }
+  };
 
   if (!activeScreen) {
     return (
@@ -94,15 +144,15 @@ function FreelancerReviewsContent() {
       <div className="space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-72 sm:w-80">
-              <Select value={activeScreen.id} onValueChange={setSelectedScreenId}>
+            <div className="w-72 sm:w-88">
+              <Select value={activeScreen.id} onValueChange={handleScreenChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {screenshots.map((scr) => (
                     <SelectItem key={scr.id} value={scr.id}>
-                      {scr.title} ({scr.version})
+                      [{getMediaKindLabel(scr.kind).split(" ")[0]}] {scr.title} ({scr.version})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -180,10 +230,18 @@ function FreelancerReviewsContent() {
 
         <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr] items-start">
           <FreelancerAnnotationViewer
+            key={`${activeScreen.id}:${activeScreen.livePreviewUrl || ""}`}
             preview={activeScreen}
             annotations={screenAnnotations}
             selectedAnnotationId={selectedAnnotationId}
-            onSelectAnnotation={setSelectedAnnotationId}
+            onSelectAnnotation={handleSelectAnnotation}
+            activePage={activePage}
+            onPageChange={setActivePage}
+            currentTimeSec={currentTimeSec}
+            onTimeChange={setCurrentTimeSec}
+            websiteViewport={websiteViewport}
+            onWebsiteViewportChange={setWebsiteViewport}
+            websiteScrollTop={websiteScrollTop}
           />
 
           <div className="space-y-3">
@@ -208,7 +266,7 @@ function FreelancerReviewsContent() {
                     key={ann.id}
                     annotation={ann}
                     selected={selectedAnnotationId === ann.id}
-                    onSelect={() => setSelectedAnnotationId(ann.id)}
+                    onSelect={() => handleSelectAnnotation(ann.id)}
                     onReviewInterpretation={(action, editedSummary) => {
                       reviewAnnotationInterpretation(ann.id, action, editedSummary);
                       notify({
@@ -240,7 +298,7 @@ function FreelancerReviewsContent() {
           onOpenChange={setAttachModalOpen}
           project={activeProject}
           initialMilestone={activeMilestone}
-          onAttached={(created) => setSelectedScreenId(created.id)}
+          onAttached={(created) => handleScreenChange(created.id)}
         />
       )}
     </FreelancerAppShell>
