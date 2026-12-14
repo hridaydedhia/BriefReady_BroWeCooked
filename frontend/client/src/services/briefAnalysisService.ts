@@ -1444,26 +1444,60 @@ export function generateMockAnnotationInterpretation(
   comment: string
 ): AnnotationAIInterpretation {
   const trimmed = comment.trim();
-  const isContrastOrColor = /contrast|border|color|dark|bright|opacity|faint/i.test(trimmed);
-  const isInteraction = /click|hover|tooltip|filter|modal|dropdown|button|redirect/i.test(trimmed);
-  const isScopeRisk = /real-time|live feed|payment|billing|stripe|bloomberg|ai chat/i.test(trimmed);
+  const excerpt = `${trimmed.slice(0, 110)}${trimmed.length > 110 ? "..." : ""}`;
+  const isContrastOrColor =
+    /contrast|border|color|dark|bright|opacity|faint|theme|background|shadow/i.test(
+      trimmed
+    );
+  const isTypographyOrCopy =
+    /font|text|copy|heading|title|label|wording|typo|spelling|readability|size/i.test(
+      trimmed
+    );
+  const isSpacingOrLayout =
+    /padding|margin|spacing|align|alignment|overlap|width|height|responsive|mobile|grid|center/i.test(
+      trimmed
+    );
+  const isInteraction =
+    /click|hover|tooltip|filter|modal|dropdown|button|redirect|submit|form|scroll/i.test(
+      trimmed
+    );
+  const isMediaOrAsset =
+    /image|logo|icon|svg|video|audio|chart|graph|pdf|animation/i.test(trimmed);
+  const isScopeRisk =
+    /real-time|live feed|payment|billing|stripe|bloomberg|ai chat|integration|database/i.test(
+      trimmed
+    );
+
+  let summary = `Address client feedback: "${excerpt}"`;
+  let proposedAction = `Implement the specific change requested ("${excerpt}") on the pinned element and verify the updated state.`;
+  let affectedComponent = "Annotated Section";
+
+  if (isContrastOrColor) {
+    summary = `Adjust color, border, or contrast styling per feedback: "${excerpt}"`;
+    proposedAction = `Update foreground/background contrast and border tokens for "${excerpt}", checking both light and dark surface legibility.`;
+    affectedComponent = "Visual Styling & Contrast";
+  } else if (isSpacingOrLayout) {
+    summary = `Refine layout alignment and spacing: "${excerpt}"`;
+    proposedAction = `Adjust padding, grid/flex alignment, and responsive breakpoints to resolve "${excerpt}" across desktop and mobile.`;
+    affectedComponent = "Layout & Spacing";
+  } else if (isTypographyOrCopy) {
+    summary = `Update typography or copy content: "${excerpt}"`;
+    proposedAction = `Revise the targeted copy, font sizing, or hierarchy to satisfy "${excerpt}" without truncating adjacent labels.`;
+    affectedComponent = "Typography & Copy";
+  } else if (isInteraction) {
+    summary = `Update interactive behavior for the annotated control: "${excerpt}"`;
+    proposedAction = `Wire or refine the requested click/hover/form behavior ("${excerpt}") and verify keyboard focus and state transitions.`;
+    affectedComponent = "Interactive Control";
+  } else if (isMediaOrAsset) {
+    summary = `Update visual media or data asset: "${excerpt}"`;
+    proposedAction = `Replace, resize, or adjust the pinned media/chart/document asset to resolve "${excerpt}".`;
+    affectedComponent = "Media & Visual Asset";
+  }
 
   return {
-    summary: isContrastOrColor
-      ? "Adjust visual contrast and border visibility for this element."
-      : isInteraction
-        ? "Add interactive hover or click behavior to the highlighted area."
-        : `Apply requested update: "${trimmed.slice(0, 90)}${trimmed.length > 90 ? "..." : ""}"`,
-    proposedAction: isContrastOrColor
-      ? "Refine surface and border contrast so labels remain easy to read."
-      : isInteraction
-        ? "Connect the requested click or hover action and verify keyboard accessibility."
-        : "Update layout and copy in the next preview version.",
-    affectedComponent: isContrastOrColor
-      ? "Visual Styling & Contrast"
-      : isInteraction
-        ? "Interactive Section"
-        : "Page Section",
+    summary,
+    proposedAction,
+    affectedComponent,
     impactLevel: isScopeRisk ? "High" : isInteraction ? "Medium" : "Low",
     isAiSuggestion: true,
     specialistReviewState: "pending_specialist",

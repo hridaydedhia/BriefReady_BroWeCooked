@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -27,6 +28,14 @@ import {
   ProjectProgressBarChart,
   StatusDonutChart,
 } from "@/components/dashboard/AnalyticsCharts";
+import { ParticleChart } from "@/components/ui/particle-chart";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +43,10 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useUnifiedWorkspace } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
+import {
+  buildAggregateParticleItems,
+  buildParticleChartItemsFromProject,
+} from "@/lib/domainWorkflows";
 import {
   buildSharedProgressTrend,
   computeProjectLiveProgress,
@@ -43,6 +56,7 @@ import { formatRelativeDate, formatShortDate, getGreeting, getInitials } from "@
 import { Project } from "@/types";
 
 export default function FreelancerDashboardPage() {
+  const router = useRouter();
   const {
     authSession,
     freelancerProfile,
@@ -61,6 +75,7 @@ export default function FreelancerDashboardPage() {
   const [responseNotes, setResponseNotes] = useState<Record<string, string>>({});
   const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
   const [progressModalProject, setProgressModalProject] = useState<Project | null>(null);
+  const [particleProjectId, setParticleProjectId] = useState<string>("all");
 
   const pendingApprovals = projects.filter(
     (p) => p.appointmentStatus === "pending_freelancer_approval"
@@ -469,6 +484,73 @@ export default function FreelancerDashboardPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Active Full-Stack Domain Progress Particle Chart */}
+        <Card className="border-[#8B9CFF]/25">
+          <CardHeader className="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base font-semibold">
+                Project Workflow Progress (Live Particle Flow)
+              </CardTitle>
+              <p className="text-xs text-[var(--br-muted)]">
+                Active project sections tailored to each project&apos;s discipline — click any tube to open its workflow &amp; add reviews
+              </p>
+            </div>
+            {activeProjects.length > 0 && (
+              <div className="w-full sm:w-64">
+                <Select
+                  value={particleProjectId}
+                  onValueChange={setParticleProjectId}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Filter project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      All Active Projects ({activeProjects.length})
+                    </SelectItem>
+                    {activeProjects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </CardHeader>
+          <CardContent>
+            {activeProjects.length === 0 ? (
+              <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-[var(--br-border)] text-xs text-[var(--br-muted)]">
+                Approve a client project to activate live domain particle tubes.
+              </div>
+            ) : (
+              (() => {
+                const selectedProj =
+                  particleProjectId !== "all"
+                    ? activeProjects.find((p) => p.id === particleProjectId)
+                    : undefined;
+                const items = selectedProj
+                  ? buildParticleChartItemsFromProject(selectedProj)
+                  : buildAggregateParticleItems(activeProjects);
+                const targetProjectId = selectedProj?.id || activeProjects[0]?.id;
+                return (
+                  <ParticleChart
+                    items={items}
+                    height={230}
+                    onBarClick={(item) => {
+                      if (targetProjectId) {
+                        router.push(
+                          `/freelancer/projects/${targetProjectId}?domain=${item.key}`
+                        );
+                      }
+                    }}
+                  />
+                );
+              })()
+            )}
+          </CardContent>
+        </Card>
 
         {/* Synchronized Freelancer Dashboard Graphs */}
         <div className="grid gap-5 lg:grid-cols-3">

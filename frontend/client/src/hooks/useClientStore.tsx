@@ -30,6 +30,7 @@ import {
   apiMarkConversationRead,
   apiMessageAction,
   apiRespondToAppointment,
+  apiSaveDomainWorkflows,
   apiSendMessage,
   apiToggleShortlist,
   fetchDynamicWorkspaceFromSupabase,
@@ -44,6 +45,12 @@ import {
   syncPreviewToSupabase,
   syncProjectToSupabase,
 } from "@/services/mvpPersistenceService";
+import {
+  buildSeededStepsForSection,
+  getEffectiveDomainWorkflows,
+  getSectionDisplayMeta,
+  resolveProjectDomainKeys,
+} from "@/lib/domainWorkflows";
 import {
   getSupabaseClient,
   isSupabaseConfigured,
@@ -61,6 +68,11 @@ import {
   ChatMessage,
   ClientProfile,
   Conversation,
+  DomainFeedbackItem,
+  DomainReviewItem,
+  DomainStepStatus,
+  DomainWorkflowState,
+  DomainWorkflowStep,
   FreelancerCandidate,
   FreelancerProfile,
   FreelancerProgressUpdate,
@@ -69,6 +81,7 @@ import {
   ProgressHealth,
   Project,
   ProjectAttachment,
+  ProjectDomainKey,
   ProjectReference,
   ReviewMediaKind,
   ReviewPdfPage,
@@ -182,6 +195,61 @@ interface ClientStoreContextValue {
     clientInputNeeded?: string;
     health: ProgressHealth;
   }) => Promise<void>;
+  updateDomainStepStatus: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => Promise<void>;
+  addDomainReview: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => Promise<void>;
+  addDomainFeedback: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => Promise<void>;
+  addDomainSection: (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ) => Promise<ProjectDomainKey>;
+  updateDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => Promise<void>;
+  removeDomainSection: (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
 
   createMilestone: (projectId: string, input: CreateMilestoneInput) => Milestone;
@@ -205,6 +273,10 @@ interface ClientStoreContextValue {
     projectId: string;
     milestoneId: string;
     shape: AnnotationShape;
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
@@ -1363,6 +1435,441 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const updateDomainStepStatus = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    stepId: string,
+    status: DomainStepStatus,
+    progress: number
+  ) => {
+    const actorName =
+      freelancerProfile.fullName ||
+      profile.name ||
+      authSession?.displayName ||
+      "Specialist";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let stepTitle = stepId;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps = targetDomain.steps.map((s) => {
+          if (s.id !== stepId) return s;
+          stepTitle = s.title;
+          return {
+            ...s,
+            status,
+            progress: Math.max(0, Math.min(100, Math.round(progress))),
+            owner: actorName,
+            updatedAt: nowIso,
+          };
+        });
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} updated ${sectionLabel} · "${stepTitle}" to ${status.replace("_", " ")} (${progress}%)`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainReview = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      title: string;
+      summary: string;
+      status: DomainReviewItem["status"];
+      progressPercent: number;
+      previewUrl?: string;
+    }
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    const clampedPct = Math.max(0, Math.min(100, Math.round(input.progressPercent)));
+
+    const newReview: DomainReviewItem = {
+      id: `drev-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: actorName,
+      authorRole: "freelancer",
+      title: input.title.trim(),
+      summary: input.summary.trim(),
+      status: input.status,
+      progressPercent: clampedPct,
+      previewUrl: input.previewUrl?.trim() || undefined,
+      createdAt: nowIso,
+    };
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps = input.stepId
+          ? targetDomain.steps.map((s) =>
+              s.id === input.stepId
+                ? {
+                    ...s,
+                    progress: clampedPct,
+                    status:
+                      input.status === "Completed"
+                        ? ("completed" as const)
+                        : input.status === "Ready for Review"
+                          ? ("in_review" as const)
+                          : ("active" as const),
+                    owner: actorName,
+                    updatedAt: nowIso,
+                  }
+                : s
+            )
+          : targetDomain.steps;
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            reviews: [newReview, ...targetDomain.reviews],
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} added ${sectionLabel} review: "${newReview.title}"`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainFeedback = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      stepId?: string;
+      stepTitle?: string;
+      comment: string;
+      decision: DomainFeedbackItem["decision"];
+    }
+  ) => {
+    const actorName = profile.name || authSession?.displayName || "Client";
+    const nowIso = new Date().toISOString();
+
+    const newFeedback: DomainFeedbackItem = {
+      id: `dfb-${Date.now().toString(36)}`,
+      domain: domainKey,
+      stepId: input.stepId,
+      stepTitle: input.stepTitle,
+      authorName: actorName,
+      authorRole: "client",
+      comment: input.comment.trim(),
+      decision: input.decision,
+      createdAt: nowIso,
+    };
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] | undefined;
+    let sectionLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const targetDomain = effective[domainKey];
+        if (!targetDomain) return proj;
+        sectionLabel = getSectionDisplayMeta(domainKey, targetDomain).label;
+        const nextSteps =
+          input.stepId && input.decision !== "Comment"
+            ? targetDomain.steps.map((s) =>
+                s.id === input.stepId
+                  ? {
+                      ...s,
+                      status:
+                        input.decision === "Approved"
+                          ? ("completed" as const)
+                          : ("blocked" as const),
+                      progress:
+                        input.decision === "Approved" ? 100 : s.progress,
+                      updatedAt: nowIso,
+                    }
+                  : s
+              )
+            : targetDomain.steps;
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...targetDomain,
+            steps: nextSteps,
+            feedbacks: [newFeedback, ...targetDomain.feedbacks],
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} posted ${sectionLabel} feedback (${input.decision})`,
+        updatedOrder
+      );
+    }
+  };
+
+  const addDomainSection = async (
+    projectId: string,
+    input: {
+      key?: ProjectDomainKey;
+      label: string;
+      tagline: string;
+      color: string;
+      iconKey?: string;
+      stepTitles: string[];
+    }
+  ): Promise<ProjectDomainKey> => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    const slug = input.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 24);
+    const newKey: ProjectDomainKey =
+      input.key || `sec-${slug || "custom"}-${Date.now().toString(36)}`;
+
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const nextOrder = order.includes(newKey) ? order : [...order, newKey];
+        const cleanSteps = input.stepTitles.map((t) => t.trim()).filter(Boolean);
+        const meta = getSectionDisplayMeta(newKey, {
+          key: newKey,
+          label: input.label.trim(),
+          tagline: input.tagline.trim(),
+          color: input.color,
+          iconKey: input.iconKey,
+          steps: [],
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        });
+        const newSection: DomainWorkflowState = {
+          key: newKey,
+          label: meta.label,
+          tagline: meta.tagline,
+          color: meta.color,
+          iconKey: meta.iconKey,
+          steps: buildSeededStepsForSection(
+            newKey,
+            0,
+            cleanSteps.length > 0 ? cleanSteps : undefined
+          ),
+          reviews: [],
+          feedbacks: [],
+          updatedAt: nowIso,
+        };
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [newKey]: newSection,
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = nextOrder;
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} added "${input.label.trim()}" workflow section`,
+        updatedOrder
+      );
+    }
+
+    return newKey;
+  };
+
+  const updateDomainSection = async (
+    projectId: string,
+    domainKey: ProjectDomainKey,
+    input: {
+      label: string;
+      tagline: string;
+      color: string;
+      steps: DomainWorkflowStep[];
+    }
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        const target = effective[domainKey];
+        if (!target) return proj;
+        const normalizedSteps = input.steps
+          .filter((s) => s.title.trim().length > 0)
+          .map((s, idx) => ({
+            ...s,
+            stepNumber: idx + 1,
+            title: s.title.trim(),
+            description:
+              s.description.trim() || `Complete ${s.title.trim()} deliverables`,
+            updatedAt: nowIso,
+          }));
+        const nextMap: Record<string, DomainWorkflowState> = {
+          ...effective,
+          [domainKey]: {
+            ...target,
+            label: input.label.trim() || target.label,
+            tagline: input.tagline.trim() || target.tagline,
+            color: input.color || target.color,
+            steps: normalizedSteps.length > 0 ? normalizedSteps : target.steps,
+            updatedAt: nowIso,
+          },
+        };
+        updatedWorkflows = nextMap;
+        updatedOrder = order;
+        return {
+          ...proj,
+          domainSectionOrder: order,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} edited "${input.label.trim()}" workflow section`,
+        updatedOrder
+      );
+    }
+  };
+
+  const removeDomainSection = async (
+    projectId: string,
+    domainKey: ProjectDomainKey
+  ) => {
+    const actorName =
+      freelancerProfile.fullName || authSession?.displayName || "Freelancer";
+    const nowIso = new Date().toISOString();
+    let updatedWorkflows: Record<string, DomainWorkflowState> | null = null;
+    let updatedOrder: ProjectDomainKey[] = [];
+    let removedLabel = getSectionDisplayMeta(domainKey).label;
+
+    setProjects((prev) =>
+      prev.map((proj) => {
+        if (proj.id !== projectId) return proj;
+        const effective = getEffectiveDomainWorkflows(proj);
+        const order = resolveProjectDomainKeys(proj);
+        if (order.length <= 1) return proj;
+        removedLabel = getSectionDisplayMeta(domainKey, effective[domainKey]).label;
+        const nextOrder = order.filter((k) => k !== domainKey);
+        const nextMap = { ...effective };
+        delete nextMap[domainKey];
+        updatedWorkflows = nextMap;
+        updatedOrder = nextOrder;
+        return {
+          ...proj,
+          domainSectionOrder: nextOrder,
+          domainWorkflows: nextMap,
+          updatedAt: nowIso,
+        };
+      })
+    );
+
+    if (updatedWorkflows && supabaseConfigured && authSession?.mode === "supabase") {
+      await apiSaveDomainWorkflows(
+        projectId,
+        updatedWorkflows,
+        `${actorName} removed "${removedLabel}" workflow section`,
+        updatedOrder
+      );
+    }
+  };
+
   const createMilestone = (projectId: string, input: CreateMilestoneInput): Milestone => {
     const newMs: Milestone = {
       id: `ms-${Date.now().toString(36)}`,
@@ -1710,6 +2217,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     projectId: string;
     milestoneId: string;
     shape: AnnotationShape;
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
@@ -1735,6 +2246,10 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       milestoneId: input.milestoneId,
       indexNumber: existingForScreen.length + 1,
       shape: input.shape,
+      regionStyle: input.regionStyle,
+      pinColor: input.pinColor,
+      priority: input.priority,
+      categoryTag: input.categoryTag,
       x: Number(input.x.toFixed(1)),
       y: Number(input.y.toFixed(1)),
       width: input.width ? Number(input.width.toFixed(1)) : undefined,
@@ -1762,6 +2277,52 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
     void syncAnnotationToSupabase(newAnn);
 
     const proj = projects.find((p) => p.id === input.projectId);
+    const screen = screenshots.find((s) => s.id === input.screenshotId);
+
+    // Upgrade annotation AI interpretation asynchronously with live Gemini API
+    if (typeof window !== "undefined") {
+      void fetch("/api/annotations/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          comment: input.comment,
+          projectTitle: proj?.title,
+          projectCategory: proj?.category,
+          screenshotTitle: screen?.title,
+          mediaKind: screen?.kind,
+          shape: input.shape,
+          x: newAnn.x,
+          y: newAnn.y,
+          pageNumber: input.pageNumber,
+          timestampSec: input.timestampSec,
+          websiteUrl: input.websiteUrl,
+          websiteViewport: input.websiteViewport,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const payload = (await res.json()) as {
+            interpretation?: VisualAnnotation["aiInterpretation"];
+          };
+          if (!payload.interpretation) return;
+          const aiInterp = payload.interpretation;
+          let updatedForSync: VisualAnnotation | null = null;
+          setAnnotations((prev) =>
+            prev.map((a) => {
+              if (a.id !== newAnn.id) return a;
+              updatedForSync = { ...a, aiInterpretation: aiInterp };
+              return updatedForSync;
+            })
+          );
+          if (updatedForSync) {
+            void syncAnnotationToSupabase(updatedForSync);
+          }
+        })
+        .catch(() => {
+          // Keep local interpretation if Gemini endpoint is unreachable
+        });
+    }
+
     if (proj) {
       pushActivity({
         projectId: proj.id,
@@ -1813,6 +2374,52 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
       const synced = updatedAnn as VisualAnnotation;
       void syncAnnotationToSupabase(synced);
       const proj = projects.find((p) => p.id === synced.projectId);
+      const screen = screenshots.find((s) => s.id === synced.screenshotId);
+
+      if (typeof window !== "undefined") {
+        void fetch("/api/annotations/interpret", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            comment: trimmed,
+            projectTitle: proj?.title,
+            projectCategory: proj?.category,
+            screenshotTitle: screen?.title,
+            mediaKind: screen?.kind,
+            shape: synced.shape,
+            x: synced.x,
+            y: synced.y,
+            pageNumber: synced.pageNumber,
+            timestampSec: synced.timestampSec,
+            websiteUrl: synced.websiteUrl,
+            websiteViewport: synced.websiteViewport,
+          }),
+        })
+          .then(async (res) => {
+            if (!res.ok) return;
+            const payload = (await res.json()) as {
+              interpretation?: VisualAnnotation["aiInterpretation"];
+            };
+            if (!payload.interpretation) return;
+            const aiInterp = {
+              ...payload.interpretation,
+              specialistReviewState: "pending_specialist" as const,
+            };
+            let refreshedAnn: VisualAnnotation | null = null;
+            setAnnotations((prev) =>
+              prev.map((a) => {
+                if (a.id !== synced.id) return a;
+                refreshedAnn = { ...a, aiInterpretation: aiInterp };
+                return refreshedAnn;
+              })
+            );
+            if (refreshedAnn) {
+              void syncAnnotationToSupabase(refreshedAnn);
+            }
+          })
+          .catch(() => {});
+      }
+
       if (proj) {
         pushActivity({
           projectId: proj.id,
@@ -2148,6 +2755,12 @@ export function ClientStoreProvider({ children }: { children: React.ReactNode })
         selectFreelancerForProject,
         respondToProjectAppointment,
         submitFreelancerProgress,
+        updateDomainStepStatus,
+        addDomainReview,
+        addDomainFeedback,
+        addDomainSection,
+        updateDomainSection,
+        removeDomainSection,
         refreshWorkspace,
         createMilestone,
         toggleDeliverable,

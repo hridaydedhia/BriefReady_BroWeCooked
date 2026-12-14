@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   Eye,
   FileText,
   FolderKanban,
+  GitBranch,
   MessageSquare,
   TrendingUp,
   UploadCloud,
@@ -20,6 +21,7 @@ import { FreelancerMilestoneCard } from "@/components/freelancer/FreelancerMiles
 import { AttachPreviewModal } from "@/components/freelancer/AttachPreviewModal";
 import { LogProgressModal } from "@/components/freelancer/LogProgressModal";
 import { ProgressFeedCard } from "@/components/projects/ProgressFeedCard";
+import { ProjectDomainWorkflowHub } from "@/components/projects/ProjectDomainWorkflowHub";
 import { MilestoneTimeline } from "@/components/milestones/MilestoneTimeline";
 import { BriefRequirementCard } from "@/components/brief/BriefRequirementCard";
 import { ProjectStatusBadge } from "@/components/shared/ProjectStatusBadge";
@@ -31,9 +33,10 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUnifiedWorkspace } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
+import { DOMAIN_METADATA } from "@/lib/domainWorkflows";
 import { computeProjectLiveProgress } from "@/lib/projectMetrics";
 import { formatShortDate } from "@/lib/utils";
-import { Milestone } from "@/types";
+import { Milestone, ProjectDomainKey } from "@/types";
 
 export default function FreelancerProjectWorkspacePage({
   params,
@@ -42,12 +45,20 @@ export default function FreelancerProjectWorkspacePage({
 }) {
   const { id } = use(params);
   const {
+    authSession,
+    freelancerProfile,
     projects,
     screenshots,
     annotations,
     toggleDeliverable,
     updateMilestoneStatus,
     respondToProjectAppointment,
+    updateDomainStepStatus,
+    addDomainReview,
+    addDomainFeedback,
+    addDomainSection,
+    updateDomainSection,
+    removeDomainSection,
   } = useUnifiedWorkspace();
   const { notify } = useMidnightToast();
 
@@ -57,6 +68,19 @@ export default function FreelancerProjectWorkspacePage({
     useState<Milestone | null>(null);
   const [responseNote, setResponseNote] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("workflow");
+  const [initialDomain, setInitialDomain] = useState<ProjectDomainKey | undefined>(
+    undefined
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("domain");
+    if (param && param in DOMAIN_METADATA) {
+      setInitialDomain(param as ProjectDomainKey);
+      setActiveTab("workflow");
+    }
+  }, []);
 
   const project = projects.find((p) => p.id === id);
 
@@ -255,8 +279,12 @@ export default function FreelancerProjectWorkspacePage({
         </Card>
 
         {/* Tabs */}
-        <Tabs defaultValue={isPendingApproval ? "brief" : "progress"}>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="workflow">
+              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
+              Domain Workflow &amp; Pipeline
+            </TabsTrigger>
             <TabsTrigger value="progress">
               <TrendingUp className="mr-1.5 h-3.5 w-3.5" />
               Progress &amp; Inputs ({progressUpdates.length})
@@ -268,6 +296,35 @@ export default function FreelancerProjectWorkspacePage({
               Client Brief &amp; Requirements ({confirmedReqs.length})
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="workflow" className="space-y-4">
+            <ProjectDomainWorkflowHub
+              project={project}
+              viewerRole="freelancer"
+              initialDomain={initialDomain}
+              authorName={
+                freelancerProfile.fullName?.trim() ||
+                authSession?.displayName?.trim() ||
+                "Freelancer"
+              }
+              onUpdateStep={(domainKey, stepId, status, progress) =>
+                updateDomainStepStatus(project.id, domainKey, stepId, status, progress)
+              }
+              onAddReview={(domainKey, input) =>
+                addDomainReview(project.id, domainKey, input)
+              }
+              onAddFeedback={(domainKey, input) =>
+                addDomainFeedback(project.id, domainKey, input)
+              }
+              onAddSection={(input) => addDomainSection(project.id, input)}
+              onUpdateSection={(domainKey, input) =>
+                updateDomainSection(project.id, domainKey, input)
+              }
+              onRemoveSection={(domainKey) =>
+                removeDomainSection(project.id, domainKey)
+              }
+            />
+          </TabsContent>
 
           <TabsContent value="progress" className="space-y-4">
             {!isPendingApproval && !isDeclined && (

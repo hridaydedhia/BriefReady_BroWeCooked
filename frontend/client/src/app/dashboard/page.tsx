@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { ClientAppShell } from "@/components/layout/ClientAppShell";
 import { ProgressRing } from "@/components/dashboard/ProgressRing";
+import { ParticleChart } from "@/components/ui/particle-chart";
 import {
   CustomizeDashboardPanel,
   DashboardWidget,
@@ -42,6 +44,10 @@ import {
 } from "@/components/ui/select";
 import { useClientStore } from "@/hooks/useClientStore";
 import {
+  buildAggregateParticleItems,
+  buildParticleChartItemsFromProject,
+} from "@/lib/domainWorkflows";
+import {
   buildSharedProgressTrend,
   computeProjectLiveProgress,
   computeTotalLoggedHours,
@@ -53,6 +59,13 @@ const DEFAULT_CLIENT_WIDGETS: WidgetLayoutConfig[] = [
     id: "overview",
     title: "Project Pulse",
     subtitle: "Active, completed, awaiting approval & clarifications",
+    visible: true,
+    span: 2,
+  },
+  {
+    id: "domain-particles",
+    title: "Project Workflow Progress (Live Particle Flow)",
+    subtitle: "Active project sections tailored to each brief — click any tube to open its workflow",
     visible: true,
     span: 2,
   },
@@ -122,6 +135,7 @@ const DEFAULT_CLIENT_WIDGETS: WidgetLayoutConfig[] = [
 ];
 
 export default function ClientDashboardPage() {
+  const router = useRouter();
   const { authSession, profile, projects, freelancers, notifications } =
     useClientStore();
   const userKey = (authSession?.userId || profile.email || profile.id || "client").toLowerCase();
@@ -131,6 +145,7 @@ export default function ClientDashboardPage() {
   const [widgets, setWidgets] = useState<WidgetLayoutConfig[]>(DEFAULT_CLIENT_WIDGETS);
   const [loadedLayoutKey, setLoadedLayoutKey] = useState("");
   const [timelineProjectId, setTimelineProjectId] = useState(projects[0]?.id || "");
+  const [particleProjectId, setParticleProjectId] = useState<string>("all");
 
   const displayName =
     profile.name?.trim() ||
@@ -141,8 +156,14 @@ export default function ClientDashboardPage() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(layoutStorageKey);
-      if (saved) setWidgets(JSON.parse(saved));
-      else setWidgets(DEFAULT_CLIENT_WIDGETS);
+      if (saved) {
+        const parsed = JSON.parse(saved) as WidgetLayoutConfig[];
+        const savedIds = new Set(parsed.map((w) => w.id));
+        const missing = DEFAULT_CLIENT_WIDGETS.filter((w) => !savedIds.has(w.id));
+        setWidgets(missing.length > 0 ? [parsed[0], ...missing, ...parsed.slice(1)].filter(Boolean) : parsed);
+      } else {
+        setWidgets(DEFAULT_CLIENT_WIDGETS);
+      }
     } catch {
       setWidgets(DEFAULT_CLIENT_WIDGETS);
     } finally {
@@ -366,6 +387,58 @@ export default function ClientDashboardPage() {
             })}
           </div>
         );
+
+      case "domain-particles": {
+        const selectedProj =
+          particleProjectId !== "all"
+            ? projects.find((p) => p.id === particleProjectId)
+            : undefined;
+        const particleItems = selectedProj
+          ? buildParticleChartItemsFromProject(selectedProj)
+          : buildAggregateParticleItems(projects);
+        const jumpTargetId = selectedProj?.id || projects[0]?.id;
+
+        return projects.length === 0 ? (
+          renderEmptyChart("No active domain workflows yet")
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-[var(--br-muted)]">
+                Live domain sand tubes — click any section to open its Pipeline workflow
+              </span>
+              <div className="w-64">
+                <Select
+                  value={particleProjectId}
+                  onValueChange={setParticleProjectId}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Filter project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      All Projects ({projects.length})
+                    </SelectItem>
+                    {projects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <ParticleChart
+              items={particleItems}
+              height={230}
+              onBarClick={(item) => {
+                if (jumpTargetId) {
+                  router.push(`/client/projects/${jumpTargetId}?domain=${item.key}`);
+                }
+              }}
+            />
+          </div>
+        );
+      }
 
       case "timeline":
         return timelineProject ? (

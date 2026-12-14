@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { generateGeminiJson } from "@/lib/geminiServer";
 import {
   ExternalAiBriefPayload,
   groundExternalBriefAnalysis,
@@ -12,13 +13,6 @@ async function runGeminiBriefAnalysis(input: {
   expectedDeliverables: string[];
   technicalConstraints: string[];
 }): Promise<ExternalAiBriefPayload | null> {
-  const apiKey = (
-    process.env.GEMINI_API_KEY ||
-    process.env.GOOGLE_API_KEY ||
-    ""
-  ).trim();
-  if (!apiKey) return null;
-
   const systemPrompt = `You are BriefReady's AI Scope Architect. Analyze a client's natural-language project brief into:
 1. "requirements": array of { title, description, category ("confirmed"|"unclear"|"missing"), supportingQuote, clarificationNote, aiSuggestion, domainTag }.
    - CRITICAL RULE: A requirement may ONLY have category="confirmed" if "supportingQuote" is an EXACT verbatim substring copied character-for-character from the client's brief text.
@@ -36,52 +30,11 @@ ${input.originalBriefText}
 Expected Deliverables: ${input.expectedDeliverables.join(", ") || "None specified"}
 Technical Preferences: ${input.technicalConstraints.join(", ") || "None specified"}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-          },
-        }),
-      }
-    );
-
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
-
-    const cleanedJson = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/```$/i, "")
-      .trim();
-
-    return JSON.parse(cleanedJson) as ExternalAiBriefPayload;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  return generateGeminiJson<ExternalAiBriefPayload>({
+    prompt: `${systemPrompt}\n\n${userPrompt}`,
+    temperature: 0.2,
+    timeoutMs: 8000,
+  });
 }
 
 export async function POST(req: NextRequest) {

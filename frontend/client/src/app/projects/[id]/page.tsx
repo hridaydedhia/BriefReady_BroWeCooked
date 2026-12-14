@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Eye,
   FileText,
   FolderKanban,
+  GitBranch,
   MessageSquare,
   Paperclip,
   Send,
@@ -29,6 +30,7 @@ import { MilestoneTimeline } from "@/components/milestones/MilestoneTimeline";
 import { TeamMemberCard } from "@/components/projects/TeamMemberCard";
 import { ScopeChangeAlertCard } from "@/components/projects/ScopeChangeAlertCard";
 import { ProgressFeedCard } from "@/components/projects/ProgressFeedCard";
+import { ProjectDomainWorkflowHub } from "@/components/projects/ProjectDomainWorkflowHub";
 import { MessageBubble } from "@/components/shared/MessageBubble";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,9 +40,11 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClientStore } from "@/hooks/useClientStore";
 import { deriveDeliverablesChecklist } from "@/services/briefAnalysisService";
+import { DOMAIN_METADATA } from "@/lib/domainWorkflows";
 import { computeProjectLiveProgress } from "@/lib/projectMetrics";
 import { useMidnightToast } from "@/components/ui/toast";
 import { formatRelativeDate, formatShortDate } from "@/lib/utils";
+import { ProjectDomainKey } from "@/types";
 
 export default function ProjectWorkspacePage({
   params,
@@ -49,6 +53,8 @@ export default function ProjectWorkspacePage({
 }) {
   const { id } = use(params);
   const {
+    profile,
+    authSession,
     projects,
     freelancers,
     conversations,
@@ -57,10 +63,26 @@ export default function ProjectWorkspacePage({
     updateMilestoneStatus,
     respondToScopeChange,
     sendMessage,
+    updateDomainStepStatus,
+    addDomainReview,
+    addDomainFeedback,
   } = useClientStore();
   const { notify } = useMidnightToast();
 
   const [quickMessage, setQuickMessage] = useState("");
+  const [activeTab, setActiveTab] = useState("workflow");
+  const [initialDomain, setInitialDomain] = useState<ProjectDomainKey | undefined>(
+    undefined
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("domain");
+    if (param && param in DOMAIN_METADATA) {
+      setInitialDomain(param as ProjectDomainKey);
+      setActiveTab("workflow");
+    }
+  }, []);
 
   const project = projects.find((p) => p.id === id);
 
@@ -236,8 +258,12 @@ export default function ProjectWorkspacePage({
         )}
 
         {/* Workspace Tabs */}
-        <Tabs defaultValue={project.appointmentStatus === "approved" ? "progress" : "milestones"}>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="workflow">
+              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
+              Domain Workflow &amp; Pipeline
+            </TabsTrigger>
             <TabsTrigger value="progress">
               <TrendingUp className="mr-1.5 h-3.5 w-3.5" />
               Progress &amp; Inputs ({progressUpdates.length})
@@ -258,6 +284,27 @@ export default function ProjectWorkspacePage({
               Messages &amp; Activity
             </TabsTrigger>
           </TabsList>
+
+          {/* Full-Stack Domain Workflow Pipeline Tab */}
+          <TabsContent value="workflow" className="space-y-4">
+            <ProjectDomainWorkflowHub
+              project={project}
+              viewerRole="client"
+              initialDomain={initialDomain}
+              authorName={
+                profile.name?.trim() || authSession?.displayName?.trim() || "Client"
+              }
+              onUpdateStep={(domainKey, stepId, status, progress) =>
+                updateDomainStepStatus(project.id, domainKey, stepId, status, progress)
+              }
+              onAddReview={(domainKey, input) =>
+                addDomainReview(project.id, domainKey, input)
+              }
+              onAddFeedback={(domainKey, input) =>
+                addDomainFeedback(project.id, domainKey, input)
+              }
+            />
+          </TabsContent>
 
           {/* Freelancer Progress & Inputs Tab */}
           <TabsContent value="progress" className="space-y-4">

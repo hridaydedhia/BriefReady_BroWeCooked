@@ -270,14 +270,29 @@ export default function CreateProjectWizardPage() {
                           <SelectItem value="Web Application · B2B SaaS">
                             Web Application · B2B SaaS
                           </SelectItem>
+                          <SelectItem value="Content Writing · Editorial & Copy">
+                            Content Writing · Editorial &amp; Copy
+                          </SelectItem>
+                          <SelectItem value="UI/UX Design · Brand & Product">
+                            UI/UX Design · Brand &amp; Product
+                          </SelectItem>
                           <SelectItem value="Design System · UI Engineering">
                             Design System · UI Engineering
+                          </SelectItem>
+                          <SelectItem value="Marketing & SEO · Growth">
+                            Marketing &amp; SEO · Growth
+                          </SelectItem>
+                          <SelectItem value="Video & Motion Production">
+                            Video &amp; Motion Production
                           </SelectItem>
                           <SelectItem value="FinTech Portal · Analytics">
                             FinTech Portal · Analytics
                           </SelectItem>
                           <SelectItem value="AI Workflow Interface">
                             AI Workflow Interface
+                          </SelectItem>
+                          <SelectItem value="Backend API & Data Engineering">
+                            Backend API &amp; Data Engineering
                           </SelectItem>
                           <SelectItem value="Customer Onboarding Experience">
                             Customer Onboarding Experience
@@ -328,6 +343,19 @@ export default function CreateProjectWizardPage() {
                           className="font-medium text-[#34D399] hover:underline"
                         >
                           AI Copilot
+                        </button>
+                        <span className="text-white/20">·</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategory("Content Writing · Editorial & Copy");
+                            setOriginalBriefText(
+                              "We need 6 long-form SEO blog articles (1,800 words each) and product landing page copy for our B2B sustainability platform. Deliver clear outlines first, include credible citations, meta titles/descriptions, and clean editorial proofreading ready for Notion/CMS publishing."
+                            );
+                          }}
+                          className="font-medium text-[#FBBF24] hover:underline"
+                        >
+                          Content Writing
                         </button>
                       </div>
                     </div>

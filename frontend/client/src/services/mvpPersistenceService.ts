@@ -13,6 +13,7 @@ import {
   ChatMessage,
   ClientProfile,
   Conversation,
+  DomainWorkflowState,
   FreelancerCandidate,
   FreelancerProfile,
   FreelancerProgressUpdate,
@@ -20,6 +21,7 @@ import {
   MilestoneStatus,
   ProgressHealth,
   Project,
+  ProjectDomainKey,
   ReviewMediaKind,
   ReviewPdfPage,
   ReviewScreenshot,
@@ -485,6 +487,13 @@ export async function fetchDynamicWorkspaceFromSupabase(
         progressUpdates: Array.isArray(ext.progressUpdates)
           ? (ext.progressUpdates as FreelancerProgressUpdate[])
           : [],
+        domainSectionOrder: Array.isArray(ext.domainSectionOrder)
+          ? (ext.domainSectionOrder as ProjectDomainKey[])
+          : undefined,
+        domainWorkflows:
+          ext.domainWorkflows && typeof ext.domainWorkflows === "object"
+            ? (ext.domainWorkflows as Record<string, DomainWorkflowState>)
+            : undefined,
         teamRoster: Array.isArray(ext.teamRoster)
           ? (ext.teamRoster as Project["teamRoster"])
           : [],
@@ -546,6 +555,10 @@ export async function fetchDynamicWorkspaceFromSupabase(
               websiteViewport?: "desktop" | "tablet" | "mobile";
               scrollX?: number;
               scrollY?: number;
+              regionStyle?: VisualAnnotation["regionStyle"];
+              pinColor?: string;
+              priority?: VisualAnnotation["priority"];
+              categoryTag?: string;
             };
           })
         | null;
@@ -563,6 +576,10 @@ export async function fetchDynamicWorkspaceFromSupabase(
         milestoneId: String(row.milestone_id),
         indexNumber: Number(row.index_number || 1),
         shape: (row.shape as VisualAnnotation["shape"]) || "pin",
+        regionStyle: anchor?.regionStyle,
+        pinColor: anchor?.pinColor,
+        priority: anchor?.priority,
+        categoryTag: anchor?.categoryTag,
         x: Number(row.x || 0),
         y: Number(row.y || 0),
         width: row.width != null ? Number(row.width) : undefined,
@@ -810,6 +827,8 @@ export async function syncProjectToSupabase(
       freelancerResponseNote: project.freelancerResponseNote,
       freelancerProgress: project.freelancerProgress,
       progressUpdates: project.progressUpdates || [],
+      domainSectionOrder: project.domainSectionOrder,
+      domainWorkflows: project.domainWorkflows || {},
       teamRoster: project.teamRoster,
       scopeChangeRequests: project.scopeChangeRequests,
       isMockedAiAnalysis: project.isMockedAiAnalysis,
@@ -904,7 +923,11 @@ export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Pr
     annotation.websiteUrl !== undefined ||
     annotation.websiteViewport !== undefined ||
     annotation.scrollX !== undefined ||
-    annotation.scrollY !== undefined;
+    annotation.scrollY !== undefined ||
+    annotation.regionStyle !== undefined ||
+    annotation.pinColor !== undefined ||
+    annotation.priority !== undefined ||
+    annotation.categoryTag !== undefined;
 
   const aiPayload =
     annotation.aiInterpretation || hasAnchor
@@ -919,6 +942,10 @@ export async function syncAnnotationToSupabase(annotation: VisualAnnotation): Pr
                   websiteViewport: annotation.websiteViewport,
                   scrollX: annotation.scrollX,
                   scrollY: annotation.scrollY,
+                  regionStyle: annotation.regionStyle,
+                  pinColor: annotation.pinColor,
+                  priority: annotation.priority,
+                  categoryTag: annotation.categoryTag,
                 },
               }
             : {}),
@@ -1356,4 +1383,32 @@ export async function apiLogFreelancerProgress(input: {
     return { ok: false, error: data.error || "Failed to log progress" };
   }
   return { ok: true, update: data.update as FreelancerProgressUpdate };
+}
+
+export async function apiSaveDomainWorkflows(
+  projectId: string,
+  domainWorkflows: Record<string, DomainWorkflowState>,
+  summary?: string,
+  domainSectionOrder?: ProjectDomainKey[]
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await supabaseGetAccessToken();
+  if (!token) return { ok: false, error: "Not authenticated" };
+  const res = await fetch("/api/projects/domain-workflow", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      projectId,
+      domainSectionOrder,
+      domainWorkflows,
+      summary,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, error: err.error || "Failed to save domain workflow" };
+  }
+  return { ok: true };
 }

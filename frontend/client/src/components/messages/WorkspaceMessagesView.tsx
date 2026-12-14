@@ -811,7 +811,6 @@ export function WorkspaceMessagesView({
                       {activeConversation.participantName}
                     </h2>
                     <Badge variant="violet">{activeConversation.projectTitle}</Badge>
-                    <Badge variant="success">Persisted</Badge>
                   </div>
                   <p className="truncate text-xs text-[#929DB3]">
                     {activeConversation.participantTitle}
@@ -1341,7 +1340,7 @@ export function WorkspaceMessagesView({
   return (
     <ClientAppShell
       title="Messages"
-      subtitle="Persistent conversations, polls & collaboration with project freelancers"
+      subtitle="Real-time socket conversations, polls & collaboration with project freelancers"
     >
       {content}
     </ClientAppShell>

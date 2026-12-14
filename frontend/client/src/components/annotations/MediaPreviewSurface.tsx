@@ -89,6 +89,8 @@ interface MediaPreviewSurfaceProps {
   /** Controlled website preview container scroll offset (px) */
   websiteScrollTop?: number;
   onWebsiteScrollChange?: (scroll: { scrollX: number; scrollY: number }) => void;
+  /** Zoom percentage (75–150) for image & structured PDF stages */
+  zoomPercent?: number;
   /** True = Annotation Mode (overlay intercepts clicks); False = Browse Mode (interact with embedded page/PDF) */
   overlayInteractive?: boolean;
   onToggleOverlayInteractive?: (interactive: boolean) => void;
@@ -113,7 +115,8 @@ export function MediaPreviewSurface({
   onWebsiteViewportChange,
   websiteScrollTop,
   onWebsiteScrollChange,
-  overlayInteractive = true,
+  zoomPercent = 100,
+  overlayInteractive = false,
   onToggleOverlayInteractive,
   onWebsiteEmbedStateChange,
   stageRef,
@@ -456,8 +459,17 @@ export function MediaPreviewSurface({
                 onClick={() => onToggleOverlayInteractive(!overlayInteractive)}
                 className="h-7 px-2.5 text-xs"
               >
-                <MousePointerClick className="h-3.5 w-3.5" />
-                <span>{overlayInteractive ? "Annotate Layer On" : "Scroll PDF"}</span>
+                {overlayInteractive ? (
+                  <>
+                    <MousePointerClick className="h-3.5 w-3.5" />
+                    <span>Annotate Active · Click Done to Scroll</span>
+                  </>
+                ) : (
+                  <>
+                    <Hand className="h-3.5 w-3.5" />
+                    <span>Scroll PDF Mode</span>
+                  </>
+                )}
               </Button>
             )}
           </div>
@@ -804,7 +816,14 @@ export function MediaPreviewSurface({
                     />
 
                     {/* Annotation pins / regions overlay — stays aligned over the website stage */}
-                    {children}
+                    <div
+                      className={cn(
+                        "absolute inset-0",
+                        overlayInteractive ? "pointer-events-auto" : "pointer-events-none"
+                      )}
+                    >
+                      {children}
+                    </div>
                   </div>
                 </div>
 
@@ -834,28 +853,39 @@ export function MediaPreviewSurface({
           </div>
         </div>
       ) : (
-        /* Image, PDF, and Video interactive annotation stage (preserved intact) */
+        /* Image, PDF, and Video interactive annotation stage (scroll-safe & zoomable) */
         <div className="rounded-xl border border-[var(--br-border)] bg-[#0F172A] p-0 shadow-exec overflow-hidden">
-          <div
-            ref={stageRef}
-            onPointerDown={overlayInteractive ? onStagePointerDown : undefined}
-            onPointerMove={overlayInteractive ? onStagePointerMove : undefined}
-            onPointerUp={overlayInteractive ? onStagePointerUp : undefined}
-            className={cn("relative w-full overflow-hidden select-none", stageClassName)}
-          >
-            {/* PDF renderer */}
-            {isPdf ? (
-              hasUploadedPdf ? (
-                <div className="relative h-[580px] w-full bg-white">
-                  <iframe
-                    src={media.mediaUrl}
-                    title={media.title}
-                    className={cn(
-                      "h-full w-full border-0",
-                      overlayInteractive && "pointer-events-none"
-                    )}
-                  />
-                </div>
+          <div className="max-h-[680px] w-full overflow-auto">
+            <div
+              ref={stageRef}
+              onPointerDown={overlayInteractive ? onStagePointerDown : undefined}
+              onPointerMove={overlayInteractive ? onStagePointerMove : undefined}
+              onPointerUp={overlayInteractive ? onStagePointerUp : undefined}
+              style={
+                !hasUploadedPdf && !hasNativeVideo && zoomPercent !== 100
+                  ? { width: `${zoomPercent}%`, minWidth: "100%" }
+                  : undefined
+              }
+              className={cn("relative w-full select-none", stageClassName)}
+            >
+              {/* PDF renderer */}
+              {isPdf ? (
+                hasUploadedPdf ? (
+                  <div className="relative h-[580px] w-full bg-white">
+                    <iframe
+                      key={`${media.id}-p-${clampedPage}`}
+                      src={
+                        media.mediaUrl && !media.mediaUrl.includes("#")
+                          ? `${media.mediaUrl}#page=${clampedPage}&view=FitH`
+                          : media.mediaUrl
+                      }
+                      title={media.title}
+                      className={cn(
+                        "h-full w-full border-0",
+                        overlayInteractive && "pointer-events-none"
+                      )}
+                    />
+                  </div>
               ) : currentPdfPage ? (
                 <div className="bg-[#F8FAFC] text-[#0F172A] p-5 sm:p-7 space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
@@ -1001,7 +1031,15 @@ export function MediaPreviewSurface({
             )}
 
             {/* Annotation pins / regions overlay */}
-            {children}
+            <div
+              className={cn(
+                "absolute inset-0",
+                overlayInteractive ? "pointer-events-auto" : "pointer-events-none"
+              )}
+            >
+              {children}
+            </div>
+          </div>
           </div>
         </div>
       )}

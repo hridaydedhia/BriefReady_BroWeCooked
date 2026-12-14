@@ -5,10 +5,12 @@ import {
   AnnotationAIInterpretation,
   AppointmentStatus,
   ClientSummary,
+  DomainWorkflowState,
   FreelancerProgressUpdate,
   Milestone,
   MilestoneStatus,
   Project,
+  ProjectDomainKey,
   ReviewScreenshot,
   VisualAnnotation,
 } from "@/types";
@@ -229,6 +231,13 @@ export async function GET(req: NextRequest) {
       progressUpdates: Array.isArray(ext.progressUpdates)
         ? (ext.progressUpdates as FreelancerProgressUpdate[])
         : [],
+      domainSectionOrder: Array.isArray(ext.domainSectionOrder)
+        ? (ext.domainSectionOrder as ProjectDomainKey[])
+        : undefined,
+      domainWorkflows:
+        ext.domainWorkflows && typeof ext.domainWorkflows === "object"
+          ? (ext.domainWorkflows as Record<string, DomainWorkflowState>)
+          : undefined,
       teamRoster: Array.isArray(ext.teamRoster)
         ? (ext.teamRoster as Project["teamRoster"])
         : [],

@@ -10,6 +10,8 @@ import {
   Globe,
   MapPin,
   RotateCcw,
+  Square,
+  Tag,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -96,11 +98,39 @@ export function AnnotationComment({
             <span className="inline-flex items-center gap-1 text-[11px] text-[var(--br-muted)]">
               {annotation.shape === "pin" ? (
                 <MapPin className="h-3 w-3" />
+              ) : annotation.regionStyle === "box" ? (
+                <Square className="h-3 w-3" />
               ) : (
                 <CircleDot className="h-3 w-3" />
               )}
-              {annotation.shape === "pin" ? "Pin" : "Region"}
+              {annotation.shape === "pin"
+                ? "Pin"
+                : annotation.regionStyle === "box"
+                  ? "Box"
+                  : "Circle"}
             </span>
+
+            {annotation.categoryTag && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-[#C7D2FE]">
+                <Tag className="h-2.5 w-2.5 text-[#8B9CFF]" />
+                {annotation.categoryTag}
+              </span>
+            )}
+
+            {annotation.priority && (
+              <Badge
+                variant={
+                  annotation.priority === "high"
+                    ? "destructive"
+                    : annotation.priority === "medium"
+                      ? "warning"
+                      : "success"
+                }
+                className="text-[9px] uppercase px-1.5 py-0"
+              >
+                {annotation.priority}
+              </Badge>
+            )}
 
             {typeof annotation.timestampSec === "number" && (
               <button

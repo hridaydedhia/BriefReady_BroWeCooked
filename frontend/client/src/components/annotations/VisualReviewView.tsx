@@ -42,7 +42,8 @@ import {
 import { useClientStore } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 import { validateLivePreviewUrl } from "@/lib/utils";
-import { VisualAnnotation } from "@/types";
+import { AnnotationStatus, VisualAnnotation } from "@/types";
+import { cn } from "@/lib/utils";
 
 export function VisualReviewView({ projectId }: { projectId?: string }) {
   const {
@@ -69,6 +70,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
   const [changeDialogOpen, setChangeDialogOpen] = useState(false);
   const [changeNote, setChangeNote] = useState("");
   const [scopeWarningDetected, setScopeWarningDetected] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"All" | AnnotationStatus>("All");
 
   const activeScreen =
     screenshots.find((s) => s.id === selectedScreenId) || defaultScreen;
@@ -125,6 +127,14 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
     syncAnchorForAnnotation(ann);
   };
 
+  const filteredSidebarAnnotations = useMemo(
+    () =>
+      statusFilter === "All"
+        ? screenAnnotations
+        : screenAnnotations.filter((a) => a.status === statusFilter),
+    [screenAnnotations, statusFilter]
+  );
+
   if (!activeScreen) {
     return (
       <ClientAppShell title="Visual Review & Annotation">
@@ -139,6 +149,10 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
 
   const handleCreateAnnotation = (draft: {
     shape: "pin" | "region";
+    regionStyle?: VisualAnnotation["regionStyle"];
+    pinColor?: string;
+    priority?: VisualAnnotation["priority"];
+    categoryTag?: string;
     x: number;
     y: number;
     width?: number;
@@ -301,7 +315,7 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
           />
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <h3 className="text-sm font-semibold text-[var(--br-text)] flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#49A8CF]" />
                 <span>Annotations &amp; AI Interpretations ({screenAnnotations.length})</span>
@@ -309,15 +323,51 @@ export function VisualReviewView({ projectId }: { projectId?: string }) {
               <span className="text-xs text-[var(--br-muted)]">Click a pin to highlight</span>
             </div>
 
-            {screenAnnotations.length === 0 ? (
+            {screenAnnotations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 px-1">
+                {(["All", "Open", "Interpreted", "Accepted", "Resolved"] as const).map(
+                  (st) => {
+                    const count =
+                      st === "All"
+                        ? screenAnnotations.length
+                        : screenAnnotations.filter((a) => a.status === st).length;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatusFilter(st)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                          statusFilter === st
+                            ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-text)]"
+                            : "border-[var(--br-border)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                        )}
+                      >
+                        {st} ({count})
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            )}
+
+            {filteredSidebarAnnotations.length === 0 ? (
               <EmptyState
                 icon={Eye}
-                title="No annotations on this deliverable yet"
-                description="Use Pin Point or Draw Circle / Region on the preview canvas to add feedback."
+                title={
+                  screenAnnotations.length === 0
+                    ? "No annotations on this deliverable yet"
+                    : `No ${statusFilter.toLowerCase()} annotations`
+                }
+                description={
+                  screenAnnotations.length === 0
+                    ? "Click Pin Point, Highlight Box, or Draw Circle above the preview to place feedback."
+                    : "Switch filter above to view annotations in other states."
+                }
               />
             ) : (
               <div className="space-y-3 max-h-[760px] overflow-y-auto pr-1">
-                {screenAnnotations.map((ann) => (
+                {filteredSidebarAnnotations.map((ann) => (
                   <AnnotationComment
                     key={ann.id}
                     annotation={ann}

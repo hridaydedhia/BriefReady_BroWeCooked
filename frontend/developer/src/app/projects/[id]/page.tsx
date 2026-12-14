@@ -1,11 +1,12 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
   Eye,
   FolderKanban,
+  GitBranch,
   MessageSquare,
   ShieldAlert,
   Users,
@@ -13,6 +14,7 @@ import {
 import { DeveloperAppShell } from "@/components/layout/DeveloperAppShell";
 import { BriefBreakdownCard } from "@/components/invitations/BriefBreakdownCard";
 import { MilestoneBoardCard } from "@/components/milestones/MilestoneBoardCard";
+import { ProjectDomainWorkflowHub } from "@/components/projects/ProjectDomainWorkflowHub";
 import { ScopeWatchCard } from "@/components/scope-watch/ScopeWatchCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDeveloperStore } from "@/hooks/useDeveloperStore";
 import { useMidnightToast } from "@/components/ui/toast";
+import { DOMAIN_METADATA } from "@/lib/domainWorkflows";
 import { formatRelativeDate, getInitials } from "@/lib/utils";
+import { ProjectDomainKey } from "@/types";
 
 export default function ActiveProjectWorkspacePage({
   params,
@@ -30,6 +34,7 @@ export default function ActiveProjectWorkspacePage({
 }) {
   const { id } = use(params);
   const {
+    profile,
     projects,
     annotations,
     scopeWatch,
@@ -39,8 +44,28 @@ export default function ActiveProjectWorkspacePage({
     updateMilestoneStatus,
     overrideScopeClassification,
     decideScopeChangeRequest,
+    updateDomainStepStatus,
+    addDomainReview,
+    addDomainFeedback,
+    addDomainSection,
+    updateDomainSection,
+    removeDomainSection,
   } = useDeveloperStore();
   const { notify } = useMidnightToast();
+
+  const [activeTab, setActiveTab] = useState("workflow");
+  const [initialDomain, setInitialDomain] = useState<ProjectDomainKey | undefined>(
+    undefined
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("domain");
+    if (param && param in DOMAIN_METADATA) {
+      setInitialDomain(param as ProjectDomainKey);
+      setActiveTab("workflow");
+    }
+  }, []);
 
   const project = projects.find((p) => p.id === id);
 
@@ -101,8 +126,12 @@ export default function ActiveProjectWorkspacePage({
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="milestones">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
+            <TabsTrigger value="workflow">
+              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
+              Domain Workflow &amp; Pipeline
+            </TabsTrigger>
             <TabsTrigger value="milestones">
               Milestone Board ({project.milestones.length})
             </TabsTrigger>
@@ -119,6 +148,31 @@ export default function ActiveProjectWorkspacePage({
               Threads &amp; Activity
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="workflow" className="space-y-4">
+            <ProjectDomainWorkflowHub
+              project={project}
+              viewerRole="freelancer"
+              initialDomain={initialDomain}
+              authorName={profile.fullName || "Specialist"}
+              onUpdateStep={(domainKey, stepId, status, progress) =>
+                updateDomainStepStatus(project.id, domainKey, stepId, status, progress)
+              }
+              onAddReview={(domainKey, input) =>
+                addDomainReview(project.id, domainKey, input)
+              }
+              onAddFeedback={(domainKey, input) =>
+                addDomainFeedback(project.id, domainKey, input)
+              }
+              onAddSection={(input) => addDomainSection(project.id, input)}
+              onUpdateSection={(domainKey, input) =>
+                updateDomainSection(project.id, domainKey, input)
+              }
+              onRemoveSection={(domainKey) =>
+                removeDomainSection(project.id, domainKey)
+              }
+            />
+          </TabsContent>
 
           <TabsContent value="milestones" className="space-y-4">
             {project.milestones.map((ms, idx) => {
