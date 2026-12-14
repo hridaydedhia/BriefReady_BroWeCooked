@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PdfCanvasRenderer } from "@/components/annotations/PdfCanvasRenderer";
 import { ReviewMediaKind, ReviewScreenshot, VisualAnnotation } from "@/types";
 import { cn, formatTimestamp } from "@/lib/utils";
 import {
@@ -141,6 +142,8 @@ export function MediaPreviewSurface({
   );
   const [embedRetryCount, setEmbedRetryCount] = useState(0);
   const [forceAttemptDirectEmbed, setForceAttemptDirectEmbed] = useState(false);
+  const [detectedPdfPages, setDetectedPdfPages] = useState<number | null>(null);
+  const [websiteCanvasHeight, setWebsiteCanvasHeight] = useState<number>(2200);
 
   const isPdf = isPdfMedia(media);
   const isVideo = isVideoMedia(media);
@@ -158,7 +161,10 @@ export function MediaPreviewSurface({
         /\.(mp4|webm)(\?|$)/i.test(media.mediaUrl))
   );
 
-  const totalPages = Math.max(1, media.pdfPages?.length || media.pageCount || 1);
+  const totalPages = Math.max(
+    1,
+    detectedPdfPages || media.pdfPages?.length || media.pageCount || 1
+  );
   const clampedPage = Math.min(Math.max(1, activePage), totalPages);
   const currentPdfPage =
     media.pdfPages?.find((p) => p.pageNumber === clampedPage) ||
@@ -220,6 +226,8 @@ export function MediaPreviewSurface({
       videoRef.current.playbackRate = 1;
     }
     setForceAttemptDirectEmbed(false);
+    setDetectedPdfPages(null);
+    setWebsiteCanvasHeight(2200);
     if (websiteScrollContainerRef.current) {
       websiteScrollContainerRef.current.scrollTop = 0;
       websiteScrollContainerRef.current.scrollLeft = 0;
@@ -552,6 +560,25 @@ export function MediaPreviewSurface({
               </div>
             )}
 
+              <div className="flex items-center gap-1 rounded-md border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-1.5 py-0.5 text-[10px]">
+                <span className="text-[var(--br-muted)]">Height:</span>
+                {[900, 1800, 2800, 4000].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setWebsiteCanvasHeight(h)}
+                    className={cn(
+                      "rounded px-1.5 py-0.5 font-mono transition-colors",
+                      websiteCanvasHeight === h
+                        ? "bg-[var(--br-surface)] text-[var(--br-text)] font-semibold"
+                        : "text-[var(--br-muted)] hover:text-[var(--br-text)]"
+                    )}
+                  >
+                    {h}px
+                  </button>
+                ))}
+              </div>
+
             {websiteUrlCheck.valid && validatedWebsiteUrl && (
               <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-[11px]">
                 <a
@@ -798,8 +825,9 @@ export function MediaPreviewSurface({
                     onPointerDown={overlayInteractive ? onStagePointerDown : undefined}
                     onPointerMove={overlayInteractive ? onStagePointerMove : undefined}
                     onPointerUp={overlayInteractive ? onStagePointerUp : undefined}
+                    style={{ height: `${websiteCanvasHeight}px` }}
                     className={cn(
-                      "relative min-h-[820px] w-full select-none",
+                      "relative w-full select-none",
                       stageClassName
                     )}
                   >
@@ -807,10 +835,24 @@ export function MediaPreviewSurface({
                       key={`${media.id}:${validatedWebsiteUrl}`}
                       src={validatedWebsiteUrl}
                       title={`${media.title} — ${validatedWebsiteUrl}`}
+                      scrolling="no"
                       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                       referrerPolicy="no-referrer-when-downgrade"
+                      onLoad={(e) => {
+                        try {
+                          const docHeight =
+                            e.currentTarget.contentDocument?.documentElement
+                              ?.scrollHeight;
+                          if (docHeight && docHeight > 600) {
+                            setWebsiteCanvasHeight(Math.min(5000, docHeight));
+                          }
+                        } catch {
+                          // Cross-origin iframe; outer container scroll & Height selector keep pins aligned
+                        }
+                      }}
+                      style={{ height: `${websiteCanvasHeight}px` }}
                       className={cn(
-                        "block h-[820px] w-full border-0 bg-white",
+                        "block w-full border-0 bg-white",
                         overlayInteractive && "pointer-events-none"
                       )}
                     />
@@ -862,7 +904,7 @@ export function MediaPreviewSurface({
               onPointerMove={overlayInteractive ? onStagePointerMove : undefined}
               onPointerUp={overlayInteractive ? onStagePointerUp : undefined}
               style={
-                !hasUploadedPdf && !hasNativeVideo && zoomPercent !== 100
+                !hasNativeVideo && zoomPercent !== 100
                   ? { width: `${zoomPercent}%`, minWidth: "100%" }
                   : undefined
               }
@@ -870,22 +912,15 @@ export function MediaPreviewSurface({
             >
               {/* PDF renderer */}
               {isPdf ? (
-                hasUploadedPdf ? (
-                  <div className="relative h-[580px] w-full bg-white">
-                    <iframe
-                      key={`${media.id}-p-${clampedPage}`}
-                      src={
-                        media.mediaUrl && !media.mediaUrl.includes("#")
-                          ? `${media.mediaUrl}#page=${clampedPage}&view=FitH`
-                          : media.mediaUrl
-                      }
-                      title={media.title}
-                      className={cn(
-                        "h-full w-full border-0",
-                        overlayInteractive && "pointer-events-none"
-                      )}
-                    />
-                  </div>
+                hasUploadedPdf && media.mediaUrl ? (
+                  <PdfCanvasRenderer
+                    pdfUrl={media.mediaUrl}
+                    title={media.title}
+                    activePage={clampedPage}
+                    zoomPercent={zoomPercent}
+                    onPageCountDetected={setDetectedPdfPages}
+                    overlayInteractive={overlayInteractive}
+                  />
               ) : currentPdfPage ? (
                 <div className="bg-[#F8FAFC] text-[#0F172A] p-5 sm:p-7 space-y-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">

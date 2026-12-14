@@ -145,12 +145,21 @@ export function AnnotationCanvas({
   const isPdf = isPdfMedia(screenshot);
   const isVideo = isVideoMedia(screenshot);
   const isWebsite = isWebsiteMedia(screenshot);
-  const hasUploadedPdf = Boolean(
-    screenshot.mediaUrl &&
-      (screenshot.mediaUrl.startsWith("data:application/pdf") ||
-        screenshot.mediaUrl.toLowerCase().endsWith(".pdf"))
-  );
-  const supportsZoom = !isWebsite && !hasUploadedPdf;
+  const supportsZoom = !isWebsite && !isVideo;
+
+  // Scroll selected pin smoothly into center of viewport whenever selectedAnnotationId changes
+  useEffect(() => {
+    if (!selectedAnnotationId) return;
+    const timer = window.setTimeout(() => {
+      const el = containerRef.current?.querySelector(
+        `[data-annotation-id="${selectedAnnotationId}"]`
+      );
+      if (el instanceof HTMLElement) {
+        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [selectedAnnotationId, activePage]);
 
   // Annotation capture is ONLY active when user explicitly chooses Pin / Box / Circle
   const overlayInteractive = tool !== "browse";
@@ -433,13 +442,65 @@ export function AnnotationCanvas({
             </>
           ) : (
             <>
-              <strong className="text-[#8B9CFF]">
+          <strong className="text-[#8B9CFF]">
                 {tool === "box" ? "Box Highlight" : "Circle Callout"} Mode Active:
               </strong>{" "}
               Click and drag across the target area to highlight it (press <kbd className="rounded bg-white/10 px-1">Esc</kbd> to cancel).
             </>
           )}
         </p>
+
+        {annotations.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--br-border)] pt-2">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--br-muted)] mr-1">
+              Jump to pin:
+            </span>
+            {annotations.map((ann) => {
+              const isSel = selectedAnnotationId === ann.id;
+              return (
+                <button
+                  key={ann.id}
+                  type="button"
+                  onClick={() => {
+                    if (typeof ann.pageNumber === "number") {
+                      setActivePage(ann.pageNumber);
+                    }
+                    if (typeof ann.timestampSec === "number") {
+                      setCurrentTimeSec(ann.timestampSec);
+                    }
+                    onSelectAnnotation(ann.id);
+                    window.setTimeout(() => {
+                      const el = containerRef.current?.querySelector(
+                        `[data-annotation-id="${ann.id}"]`
+                      );
+                      if (el instanceof HTMLElement) {
+                        el.scrollIntoView({
+                          behavior: "smooth",
+                          block: "center",
+                          inline: "center",
+                        });
+                      }
+                    }, 80);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums transition-colors",
+                    isSel
+                      ? "border-[#8B9CFF] bg-[#8B9CFF]/20 text-[#F4F6FC]"
+                      : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-text-secondary)] hover:border-[#8B9CFF]/50 hover:text-[var(--br-text)]"
+                  )}
+                >
+                  <span>#{ann.indexNumber}</span>
+                  {typeof ann.pageNumber === "number" && (
+                    <span className="opacity-75">· P{ann.pageNumber}</span>
+                  )}
+                  {typeof ann.timestampSec === "number" && (
+                    <span className="opacity-75">· {formatTimestamp(ann.timestampSec)}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <MediaPreviewSurface

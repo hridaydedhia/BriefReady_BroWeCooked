@@ -76,6 +76,7 @@ export function AnnotationPin({
     return (
       <button
         type="button"
+        data-annotation-id={annotation.id}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(annotation.id);
@@ -115,6 +116,7 @@ export function AnnotationPin({
   return (
     <button
       type="button"
+      data-annotation-id={annotation.id}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(annotation.id);
