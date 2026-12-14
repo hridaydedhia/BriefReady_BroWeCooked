@@ -140,8 +140,8 @@ export function FreelancerAIInterpretationPanel({
             className="rounded-lg border border-[#49A8CF]/30 bg-[#49A8CF]/[0.06] p-3.5 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D8C7FF]">
-                <Sparkles className="h-3.5 w-3.5 text-[#A78BFA]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#267B9E]">
+                <Sparkles className="h-3.5 w-3.5 text-[#49A8CF]" />
                 <span>AI Interpretation Suggestion</span>
               </div>
               <div className="flex items-center gap-1.5">

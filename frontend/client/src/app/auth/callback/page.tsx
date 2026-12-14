@@ -78,16 +78,16 @@ function AuthCallbackContent() {
 
   if (errorMsg) {
     return (
-      <div className="flex min-h-screen items-center justify-center midnight-ambient px-4">
-        <Card className="w-full max-w-md">
+      <div className="flex min-h-screen items-center justify-center bg-[#080D1A] px-4 text-[#F4F6FC]">
+        <Card className="w-full max-w-md border-white/[0.10] bg-[#0D1425]/90 text-[#F4F6FC]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-base text-[#F4F6FC]">
               <AlertCircle className="h-4 w-4 text-[#FB7185]" />
               <span>Email Verification Notice</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-xs text-[var(--br-muted)] leading-relaxed">{errorMsg}</p>
+            <p className="text-xs text-[#929DB3] leading-relaxed">{errorMsg}</p>
             <Button asChild className="w-full">
               <Link href="/login">Continue to Sign In</Link>
             </Button>
@@ -98,7 +98,7 @@ function AuthCallbackContent() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center midnight-ambient px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#080D1A] px-4 text-[#F4F6FC]">
       <div className="w-full max-w-md">
         <LoadingState label="Verifying your email and preparing your workspace..." rows={2} />
       </div>

@@ -6,11 +6,11 @@
     "frontend/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=frontend/client",
-    "dev:developer": "npm run dev --workspace=frontend/developer",
-    "build": "npm run build --workspace=frontend/client",
-    "start": "npm run start --workspace=frontend/client",
-    "lint": "npm run lint --workspace=frontend/client",
-    "typecheck": "npm run typecheck --workspace=frontend/client"
+    "dev": "npm --prefix frontend/client run dev",
+    "dev:developer": "npm --prefix frontend/developer run dev",
+    "build": "npm --prefix frontend/client run build",
+    "start": "npm --prefix frontend/client run start",
+    "lint": "npm --prefix frontend/client run lint",
+    "typecheck": "npm --prefix frontend/client run typecheck"
   }
 }

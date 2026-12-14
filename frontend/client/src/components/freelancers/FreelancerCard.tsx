@@ -97,8 +97,7 @@ export function FreelancerCard({
         isShortlisted && !isAppointedForProject && "border-[#8B9CFF]/40"
       )}
     >
-      <CardContent className="p-5 sm:p-6 space-y-4">
-        {/* Header */}
+      <CardContent className="p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div
@@ -120,10 +119,10 @@ export function FreelancerCard({
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-[#F4F6FC]">
+                <h3 className="text-base font-semibold text-[var(--br-text)]">
                   {freelancer.name}
                 </h3>
-                <Badge variant="violet">
+                <Badge variant="default" className="tabular-nums">
                   <Sparkles className="h-3 w-3" />
                   <span>{freelancer.matchScore}% Fit</span>
                 </Badge>
@@ -194,7 +193,7 @@ export function FreelancerCard({
             )}
             <Button
               type="button"
-              variant={isCompared ? "default" : "glass"}
+              variant={isCompared ? "default" : "outline"}
               size="sm"
               onClick={() => onToggleCompare(freelancer.id)}
             >
@@ -204,8 +203,7 @@ export function FreelancerCard({
           </div>
         </div>
 
-        {/* Metrics row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 text-xs tabular-nums">
           <div>
             <p className="text-[#929DB3] flex items-center gap-1">
               <Briefcase className="h-3 w-3 text-[#8B9CFF]" />
@@ -414,7 +412,7 @@ export function FreelancerCard({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={() => onPreviewProfile(freelancer)}
             >

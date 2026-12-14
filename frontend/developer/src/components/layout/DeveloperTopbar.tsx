@@ -78,33 +78,33 @@ export function DeveloperTopbar({
     <header
       style={{
         borderColor: "var(--br-border)",
-        backgroundColor: "var(--br-bg)",
+        backgroundColor: "var(--br-surface)",
       }}
-      className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b px-4 sm:px-6 lg:px-8 backdrop-blur-xl bg-opacity-80 transition-colors"
+      className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 sm:px-6 lg:px-8 transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0">
         <Button
-          variant="glass"
+          variant="outline"
           size="icon"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden shrink-0"
+          className="lg:hidden shrink-0 h-8 w-8"
         >
           <Menu className="h-4 w-4" />
         </Button>
 
         <div className="min-w-0">
-          <h1 className="truncate text-sm sm:text-base font-semibold text-[var(--br-text)]">
+          <h1 className="truncate text-sm font-semibold text-[var(--br-text)]">
             {title || `${getGreeting()}, ${displayName}`}
           </h1>
-          <p className="hidden sm:block truncate text-xs text-[var(--br-muted)]">
+          <p className="hidden sm:block truncate text-xs text-[var(--br-text-secondary)]">
             {subtitle || (profile.title ? `${profile.title} · Specialist Workspace` : "Specialist Workspace")}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <Badge variant="success" className="hidden xl:inline-flex">
+      <div className="flex items-center gap-2">
+        <Badge variant="success" className="hidden xl:inline-flex tabular-nums">
           <CheckCircle2 className="h-3 w-3" />
           <span>Profile {completionPct}%</span>
         </Badge>
@@ -113,13 +113,10 @@ export function DeveloperTopbar({
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="glass" size="icon" aria-label="Notifications" className="relative">
-              <Bell className="h-4 w-4" />
+            <Button variant="outline" size="icon" aria-label="Notifications" className="relative h-8 w-8">
+              <Bell className="h-4 w-4 text-[var(--br-text-secondary)]" />
               {unreadCount > 0 && (
-                <span
-                  style={{ backgroundColor: "var(--br-accent)" }}
-                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[#080D1A]"
-                >
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--br-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
                   {unreadCount}
                 </span>
               )}
@@ -132,7 +129,7 @@ export function DeveloperTopbar({
             >
               <div>
                 <p className="text-sm font-semibold text-[var(--br-text)]">Notifications</p>
-                <p className="text-xs text-[var(--br-muted)]">{unreadCount} unread</p>
+                <p className="text-xs text-[var(--br-text-secondary)] tabular-nums">{unreadCount} unread</p>
               </div>
               {unreadCount > 0 && (
                 <button
@@ -145,7 +142,7 @@ export function DeveloperTopbar({
             </div>
             <div className="max-h-72 divide-y divide-[var(--br-border)] overflow-y-auto">
               {notifications.length === 0 ? (
-                <div className="px-4 py-6 text-center text-xs text-[var(--br-muted)]">
+                <div className="px-4 py-6 text-center text-xs text-[var(--br-text-secondary)]">
                   No notifications yet.
                 </div>
               ) : (
@@ -154,7 +151,7 @@ export function DeveloperTopbar({
                     key={n.id}
                     href={n.href}
                     onClick={() => markNotificationRead(n.id)}
-                    className="flex items-start gap-3 px-4 py-3 hover:bg-[var(--br-accent-soft)]"
+                    className="flex items-start gap-3 px-4 py-3 hover:bg-[var(--br-surface-alt)]"
                   >
                     <span
                       className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
@@ -162,10 +159,10 @@ export function DeveloperTopbar({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-[var(--br-text)]">{n.title}</p>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-[var(--br-muted)]">
+                      <p className="mt-0.5 line-clamp-2 text-xs text-[var(--br-text-secondary)]">
                         {n.description}
                       </p>
-                      <p className="mt-1 text-[10px] text-[var(--br-muted)] opacity-75">
+                      <p className="mt-1 text-[10px] text-[var(--br-muted)] tabular-nums">
                         {formatRelativeDate(n.timestamp)}
                       </p>
                     </div>
@@ -183,16 +180,11 @@ export function DeveloperTopbar({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="glass" size="sm" className="gap-2 pl-2 pr-3">
-              <span
-                style={{
-                  background: "linear-gradient(135deg, var(--br-accent), var(--br-accent-2))",
-                }}
-                className="flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold text-[#080D1A]"
-              >
+            <Button variant="outline" size="sm" className="gap-2 pl-1.5 pr-2.5 h-8">
+              <span className="flex h-5.5 w-5.5 items-center justify-center rounded bg-[var(--br-accent)] text-[10px] font-semibold text-white">
                 {getInitials(displayName)}
               </span>
-              <span className="hidden md:inline max-w-[140px] truncate text-xs font-medium">
+              <span className="hidden md:inline max-w-[130px] truncate text-xs font-medium">
                 {displayName}
               </span>
             </Button>
@@ -200,7 +192,7 @@ export function DeveloperTopbar({
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel>
               <p className="text-xs font-semibold text-[var(--br-text)]">{displayName}</p>
-              <p className="text-[11px] font-normal text-[var(--br-muted)]">
+              <p className="text-[11px] font-normal text-[var(--br-text-secondary)]">
                 Mode: {profile.activeRole === "freelancer" ? "Freelancer" : "Client"}
               </p>
             </DropdownMenuLabel>
@@ -210,7 +202,7 @@ export function DeveloperTopbar({
               <span>Public Profile &amp; Reputation</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/settings")}>
-              <Settings className="h-4 w-4 text-[var(--br-muted)]" />
+              <Settings className="h-4 w-4 text-[var(--br-text-secondary)]" />
               <span>Appearance &amp; Settings</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -223,7 +215,7 @@ export function DeveloperTopbar({
                 });
               }}
             >
-              <ArrowLeftRight className="h-4 w-4 text-[var(--br-accent-2)]" />
+              <ArrowLeftRight className="h-4 w-4 text-[var(--br-accent)]" />
               <span>
                 Switch to {profile.activeRole === "freelancer" ? "Client" : "Freelancer"} Mode
               </span>
@@ -234,7 +226,7 @@ export function DeveloperTopbar({
                 logoutFreelancer();
                 router.push("/login");
               }}
-              className="text-[#FB7185] focus:text-[#FB7185]"
+              className="text-[#D85C57] focus:text-[#D85C57]"
             >
               <span>Sign Out</span>
             </DropdownMenuItem>

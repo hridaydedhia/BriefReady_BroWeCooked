@@ -229,7 +229,7 @@ export default function FreelancerProjectWorkspacePage({
                     </span>
                   </Badge>
                 </div>
-                <p className="text-sm text-[#929DB3] max-w-3xl leading-relaxed">
+                <p className="text-sm text-[var(--br-text-secondary)] max-w-3xl leading-relaxed">
                   {project.summary}
                 </p>
               </div>
@@ -406,12 +406,12 @@ export default function FreelancerProjectWorkspacePage({
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#8B9CFF]" />
+                  <FileText className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Confirmed Scope &amp; Deliverables</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-4 text-sm text-[#F4F6FC] leading-relaxed">
+                <p className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 text-sm text-[var(--br-text)] leading-relaxed">
                   {project.originalBriefText}
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">

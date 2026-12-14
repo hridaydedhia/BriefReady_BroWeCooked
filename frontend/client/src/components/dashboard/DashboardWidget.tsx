@@ -64,22 +64,22 @@ export function DashboardWidget({
     <>
       <motion.div
         layout
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
+        transition={{ duration: 0.18 }}
         className={cn(
           config.span === 2 ? "lg:col-span-2" : "lg:col-span-1",
           "min-w-0"
         )}
       >
         <Card className="h-full flex flex-col">
-          <CardHeader className="pb-2 flex flex-row items-start justify-between gap-2 space-y-0">
+          <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2 space-y-0 border-b border-[var(--br-border)]">
             <div className="min-w-0">
-              <CardTitle className="text-sm sm:text-base truncate">
+              <CardTitle className="text-sm font-semibold truncate">
                 {config.title}
               </CardTitle>
               {config.subtitle && (
-                <p className="text-[11px] text-[var(--br-muted)] truncate mt-0.5">
+                <p className="text-[11px] text-[var(--br-text-secondary)] truncate mt-0.5">
                   {config.subtitle}
                 </p>
               )}
@@ -119,18 +119,18 @@ export function DashboardWidget({
                 )}
                 <DropdownMenuItem
                   onClick={() => onHide(config.id)}
-                  className="text-[#FB7185] focus:text-[#FB7185]"
+                  className="text-[#D85C57] focus:text-[#D85C57]"
                 >
                   <EyeOff className="h-3.5 w-3.5" />
-                  <span>Hide Widget</span>
+                  <span>Hide Section</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </CardHeader>
 
-          <CardContent className="flex-1 pt-2">
+          <CardContent className="flex-1 pt-4">
             {loading ? (
-              <div className="h-36 rounded-xl bg-white/[0.05] animate-pulse" />
+              <div className="h-36 rounded-lg bg-[var(--br-surface-alt)] animate-pulse" />
             ) : (
               children
             )}
@@ -170,34 +170,30 @@ export function CustomizeDashboardPanel({
     <>
       <Button variant="glass" size="sm" onClick={() => setOpen(true)}>
         <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--br-accent)]" />
-        <span>Customize Dashboard</span>
+        <span>Customize Layout</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Customize Dashboard Layout</DialogTitle>
+            <DialogTitle>Customize Workspace Layout</DialogTitle>
             <DialogDescription>
-              Show, hide, resize, or reorder widgets. Saved independently for your account.
+              Show, hide, resize, or reorder sections. Saved independently for your account.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2.5 py-2">
+          <div className="space-y-2 py-2">
             {widgets.map((w, idx) => (
               <div
                 key={w.id}
-                style={{
-                  borderColor: "var(--br-border)",
-                  backgroundColor: "var(--br-card-bg)",
-                }}
-                className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-[var(--br-text)] truncate">
                     {w.title}
                   </p>
-                  <p className="text-[11px] text-[var(--br-muted)]">
-                    Width: {w.span === 2 ? "Wide (2 cols)" : "Standard (1 col)"}
+                  <p className="text-[11px] text-[var(--br-text-secondary)]">
+                    Width: {w.span === 2 ? "Full Width (2 cols)" : "Half Width (1 col)"}
                   </p>
                 </div>
 

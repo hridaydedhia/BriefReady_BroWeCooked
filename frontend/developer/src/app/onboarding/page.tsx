@@ -88,33 +88,33 @@ export default function DeveloperOnboardingPage() {
   };
 
   const avatarOptions = [
-    "from-indigo-400 to-violet-500",
-    "from-emerald-400 to-teal-500",
-    "from-sky-400 to-indigo-500",
-    "from-amber-400 to-rose-500",
+    "from-[#3478C8] to-[#5A9BE0]",
+    "from-[#5DAA79] to-[#49A8CF]",
+    "from-[#3E4A5B] to-[#53657C]",
+    "from-[#E7AD42] to-[#D85C57]",
   ];
 
   return (
-    <div className="min-h-screen bg-[#080D1A] midnight-ambient px-4 py-10">
+    <div className="min-h-screen bg-[var(--br-bg)] px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B9CFF] to-[#A78BFA] text-[#080D1A]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--br-accent)] text-white">
               <Briefcase className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-[#F4F6FC]">
+                <h1 className="text-lg font-bold text-[var(--br-text)]">
                   Specialist Onboarding &amp; Profile Setup
                 </h1>
-                <Badge variant="violet">Freelancer Profile</Badge>
+                <Badge variant="outline">Freelancer Profile</Badge>
               </div>
-              <p className="text-xs text-[#929DB3]">
+              <p className="text-xs text-[var(--br-text-secondary)]">
                 Complete your profile so BriefReady matches you to high-clarity client briefs.
               </p>
             </div>
           </div>
-          <Badge variant="success">{completionPct}% Complete</Badge>
+          <Badge variant="success" className="tabular-nums">{completionPct}% Complete</Badge>
         </div>
 
         <Progress value={completionPct} />
@@ -139,7 +139,7 @@ export default function DeveloperOnboardingPage() {
                       onClick={() => setAvatarColor(grad)}
                       className={`h-11 w-11 rounded-xl bg-gradient-to-br ${grad} border-2 transition-transform ${
                         avatarColor === grad
-                          ? "border-[#F4F6FC] scale-105"
+                          ? "border-[var(--br-text)] scale-105 shadow-sm"
                           : "border-transparent opacity-65"
                       }`}
                     />
@@ -217,7 +217,7 @@ export default function DeveloperOnboardingPage() {
                     />
                     <Button
                       type="button"
-                      variant="glass"
+                      variant="outline"
                       onClick={() => {
                         if (!skillInput.trim()) return;
                         setSkills((prev) => [...prev, skillInput.trim()]);
@@ -254,7 +254,7 @@ export default function DeveloperOnboardingPage() {
                     />
                     <Button
                       type="button"
-                      variant="glass"
+                      variant="outline"
                       onClick={() => {
                         if (!specInput.trim()) return;
                         setSpecializations((prev) => [...prev, specInput.trim()]);
@@ -266,7 +266,7 @@ export default function DeveloperOnboardingPage() {
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {specializations.map((sp, idx) => (
-                      <Badge key={idx} variant="violet" className="gap-1.5">
+                      <Badge key={idx} variant="default" className="gap-1.5">
                         {sp}
                         <button
                           type="button"
@@ -320,10 +320,10 @@ export default function DeveloperOnboardingPage() {
                               active ? prev.filter((c) => c !== cat) : [...prev, cat]
                             )
                           }
-                          className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                          className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             active
-                              ? "border-[#8B9CFF]/50 bg-[#8B9CFF]/15 text-[#F4F6FC]"
-                              : "border-white/[0.10] text-[#929DB3]"
+                              ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-accent)]"
+                              : "border-[var(--br-border)] bg-[var(--br-surface)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
                           }`}
                         >
                           {cat}
@@ -350,7 +350,7 @@ export default function DeveloperOnboardingPage() {
                   />
                   <Button
                     type="button"
-                    variant="glass"
+                    variant="outline"
                     onClick={() => {
                       if (!pfTitle.trim() || !pfUrl.trim()) return;
                       setPortfolioLinks((prev) => [
@@ -373,18 +373,18 @@ export default function DeveloperOnboardingPage() {
                   {portfolioLinks.map((pf) => (
                     <div
                       key={pf.id}
-                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3 py-2 text-xs"
                     >
-                      <span className="inline-flex items-center gap-2 text-[#F4F6FC]">
-                        <Link2 className="h-3.5 w-3.5 text-[#8B9CFF]" />
-                        {pf.title} — <span className="text-[#929DB3]">{pf.url}</span>
+                      <span className="inline-flex items-center gap-2 text-[var(--br-text)]">
+                        <Link2 className="h-3.5 w-3.5 text-[var(--br-accent)]" />
+                        {pf.title} — <span className="text-[var(--br-muted)]">{pf.url}</span>
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           setPortfolioLinks((prev) => prev.filter((x) => x.id !== pf.id))
                         }
-                        className="text-[#929DB3] hover:text-[#FB7185]"
+                        className="text-[var(--br-muted)] hover:text-[#D85C57]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

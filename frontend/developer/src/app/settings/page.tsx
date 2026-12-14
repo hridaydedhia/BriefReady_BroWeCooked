@@ -210,7 +210,7 @@ export default function DeveloperSettingsPage() {
           <TabsContent value="appearance">
             <Card>
               <CardHeader>
-                <CardTitle>Appearance &amp; Glassmorphism Themes</CardTitle>
+                <CardTitle>Appearance &amp; Workspace Themes</CardTitle>
                 <CardDescription>
                   Customize your workspace theme independently of other accounts.
                 </CardDescription>
@@ -241,7 +241,7 @@ export default function DeveloperSettingsPage() {
                     />
                     <Button
                       type="button"
-                      variant="glass"
+                      variant="outline"
                       onClick={() => {
                         if (!skillInput.trim()) return;
                         setSkills((prev) => [...prev, skillInput.trim()]);
@@ -283,7 +283,7 @@ export default function DeveloperSettingsPage() {
                     />
                     <Button
                       type="button"
-                      variant="glass"
+                      variant="outline"
                       onClick={() => {
                         if (!pfTitle.trim() || !pfUrl.trim()) return;
                         setPortfolioLinks((prev) => [
@@ -306,18 +306,18 @@ export default function DeveloperSettingsPage() {
                     {portfolioLinks.map((pf) => (
                       <div
                         key={pf.id}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3.5 py-2.5 text-xs"
                       >
                         <span>
-                          <strong className="text-[#F4F6FC]">{pf.title}</strong> —{" "}
-                          <span className="text-[#929DB3]">{pf.url}</span>
+                          <strong className="text-[var(--br-text)]">{pf.title}</strong> —{" "}
+                          <span className="text-[var(--br-muted)]">{pf.url}</span>
                         </span>
                         <button
                           type="button"
                           onClick={() =>
                             setPortfolioLinks((prev) => prev.filter((x) => x.id !== pf.id))
                           }
-                          className="text-[#929DB3] hover:text-[#FB7185]"
+                          className="text-[var(--br-muted)] hover:text-[#D85C57]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -353,9 +353,9 @@ export default function DeveloperSettingsPage() {
                 ).map(([key, label]) => (
                   <div
                     key={key}
-                    className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-4"
+                    className="flex items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4"
                   >
-                    <span className="text-sm text-[#F4F6FC]">{label}</span>
+                    <span className="text-sm text-[var(--br-text)]">{label}</span>
                     <Switch
                       checked={profile.notificationPreferences[key]}
                       onCheckedChange={(checked) => {
@@ -399,9 +399,9 @@ export default function DeveloperSettingsPage() {
                 ).map(([key, label]) => (
                   <div
                     key={key}
-                    className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-4"
+                    className="flex items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4"
                   >
-                    <span className="text-sm text-[#F4F6FC]">{label}</span>
+                    <span className="text-sm text-[var(--br-text)]">{label}</span>
                     <Switch
                       checked={profile.privacySettings[key]}
                       onCheckedChange={(checked) => {
@@ -430,18 +430,18 @@ export default function DeveloperSettingsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.10] bg-[#0D1425]/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4">
                   <div>
-                    <p className="text-sm font-semibold text-[#F4F6FC]">
+                    <p className="text-sm font-semibold text-[var(--br-text)]">
                       Active Role: {profile.activeRole === "freelancer" ? "Freelancer" : "Client"}
                     </p>
-                    <p className="text-xs text-[#929DB3]">
+                    <p className="text-xs text-[var(--br-muted)]">
                       Switch modes to test project acceptance gating.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    variant="glass"
+                    variant="outline"
                     onClick={() => {
                       const next =
                         profile.activeRole === "freelancer" ? "client" : "freelancer";
@@ -501,11 +501,11 @@ export default function DeveloperSettingsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-[#FB7185]/25">
+            <Card className="border-[#D85C57]/30">
               <CardContent className="p-5 flex flex-wrap items-center gap-3">
                 <Button
                   type="button"
-                  variant="glass"
+                  variant="outline"
                   onClick={() => {
                     resetDemoWorkspace();
                     notify({ title: "Local cache cleared", variant: "success" });

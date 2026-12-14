@@ -51,41 +51,41 @@ export function MidnightToastProvider({ children }: { children: React.ReactNode 
                 if (!open) remove(item.id);
               }}
               className={cn(
-                "group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-2xl border p-4 shadow-glass-lg backdrop-blur-2xl transition-all",
+                "group pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-xl border bg-[var(--br-surface)] p-4 text-[var(--br-text)] shadow-exec-md transition-all",
                 variant === "success"
-                  ? "border-[#34D399]/35 bg-[#0D1425]/95 text-[#F4F6FC]"
+                  ? "border-[#5DAA79]/40"
                   : variant === "error"
-                    ? "border-[#FB7185]/35 bg-[#0D1425]/95 text-[#F4F6FC]"
+                    ? "border-[#D85C57]/40"
                     : variant === "warning"
-                      ? "border-[#FBBF24]/35 bg-[#0D1425]/95 text-[#F4F6FC]"
-                      : "border-white/[0.14] bg-[#0D1425]/95 text-[#F4F6FC]"
+                      ? "border-[#E7AD42]/45"
+                      : "border-[var(--br-border)]"
               )}
             >
               <Icon
                 className={cn(
                   "mt-0.5 h-4 w-4 shrink-0",
                   variant === "success"
-                    ? "text-[#34D399]"
+                    ? "text-[#5DAA79]"
                     : variant === "error"
-                      ? "text-[#FB7185]"
+                      ? "text-[#D85C57]"
                       : variant === "warning"
-                        ? "text-[#FBBF24]"
-                        : "text-[#8B9CFF]"
+                        ? "text-[#E7AD42]"
+                        : "text-[var(--br-accent)]"
                 )}
               />
               <div className="flex-1 space-y-0.5 pr-4">
-                <ToastPrimitive.Title className="text-sm font-semibold">
+                <ToastPrimitive.Title className="text-sm font-semibold text-[var(--br-text)]">
                   {item.title}
                 </ToastPrimitive.Title>
                 {item.description && (
-                  <ToastPrimitive.Description className="text-xs text-[#929DB3] leading-relaxed">
+                  <ToastPrimitive.Description className="text-xs text-[var(--br-text-secondary)] leading-relaxed">
                     {item.description}
                   </ToastPrimitive.Description>
                 )}
               </div>
               <ToastPrimitive.Close
                 aria-label="Dismiss notification"
-                className="rounded-lg p-1 text-[#929DB3] hover:bg-white/10 hover:text-[#F4F6FC]"
+                className="rounded-md p-1 text-[var(--br-muted)] hover:bg-[var(--br-surface-alt)] hover:text-[var(--br-text)]"
               >
                 <X className="h-3.5 w-3.5" />
               </ToastPrimitive.Close>

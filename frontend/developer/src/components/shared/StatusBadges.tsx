@@ -84,7 +84,7 @@ export function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
     );
   }
   return (
-    <Badge variant="violet">
+    <Badge variant="outline">
       <FileEdit className="h-3 w-3" />
       <span>Draft</span>
     </Badge>
@@ -94,7 +94,7 @@ export function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
 export function AnnotationStatusBadge({ status }: { status: AnnotationStatus }) {
   if (status === "Resolved") return <Badge variant="success">Resolved</Badge>;
   if (status === "Accepted") return <Badge variant="default">Accepted</Badge>;
-  if (status === "Interpreted") return <Badge variant="violet">Interpreted</Badge>;
+  if (status === "Interpreted") return <Badge variant="secondary">Interpreted</Badge>;
   return <Badge variant="warning">Open</Badge>;
 }
 

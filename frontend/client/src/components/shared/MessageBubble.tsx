@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -21,11 +22,14 @@ import { cn, formatDateTime } from "@/lib/utils";
 
 function safeExternalHref(url?: string): string | null {
   if (!url) return null;
+
   try {
     const parsed = new URL(url);
+
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
       return parsed.toString();
     }
+
     return null;
   } catch {
     return null;
@@ -57,8 +61,12 @@ export function MessageBubble({
       ? message.senderRole === "specialist"
       : message.senderRole === "client";
 
+  // Determines whether the current viewer is a client.
+  const isClient = viewerRole === "client";
+
   const payload = decodeChatPayload(message.content);
   const safeLink = safeExternalHref(payload.linkUrl);
+
   const reactionEntries = Object.entries(payload.reactions || {}).filter(
     ([, users]) => Array.isArray(users) && users.length > 0
   );
@@ -79,10 +87,13 @@ export function MessageBubble({
         <span className="font-medium text-[#F4F6FC]/85">
           {message.senderName}
         </span>
+
         <span>·</span>
+
         <span className="text-[10px] uppercase tracking-wider text-[#A78BFA]">
           {message.senderRole === "specialist" ? "Freelancer" : "Client"}
         </span>
+
         {payload.category && (
           <>
             <span>·</span>
@@ -91,6 +102,7 @@ export function MessageBubble({
             </span>
           </>
         )}
+
         {payload.pinned && (
           <>
             <span>·</span>
@@ -100,6 +112,7 @@ export function MessageBubble({
             </span>
           </>
         )}
+
         <span>·</span>
         <span>{formatDateTime(message.timestamp)}</span>
       </div>
@@ -118,7 +131,9 @@ export function MessageBubble({
             <p className="font-semibold text-[#B4C0FF]">
               Replying to {payload.replyTo.senderName}
             </p>
-            <p className="truncate text-[#929DB3]">{payload.replyTo.excerpt}</p>
+            <p className="truncate text-[#929DB3]">
+              {payload.replyTo.excerpt}
+            </p>
           </div>
         )}
 
@@ -133,6 +148,7 @@ export function MessageBubble({
                     · {payload.poll.allowMultiple ? "Multi-select" : "Single choice"}
                   </span>
                 </div>
+
                 <p className="text-sm font-semibold text-[#F4F6FC]">
                   {payload.poll.question}
                 </p>
@@ -142,10 +158,12 @@ export function MessageBubble({
             <div className="space-y-2">
               {payload.poll.options.map((opt) => {
                 const count = opt.votes.length;
+
                 const pct =
                   totalPollVotes > 0
                     ? Math.round((count / totalPollVotes) * 100)
                     : 0;
+
                 const userVoted = Boolean(
                   currentUserId && opt.votes.includes(currentUserId)
                 );
@@ -168,6 +186,7 @@ export function MessageBubble({
                       className="pointer-events-none absolute inset-y-0 left-0 bg-[#8B9CFF]/20 transition-all duration-300"
                       style={{ width: `${pct}%` }}
                     />
+
                     <div className="relative flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 font-medium text-[#F4F6FC]">
                         {userVoted && (
@@ -175,6 +194,7 @@ export function MessageBubble({
                         )}
                         <span>{opt.label}</span>
                       </span>
+
                       <span className="shrink-0 text-[11px] font-semibold text-[#B4C0FF]">
                         {pct}% ({count})
                       </span>
@@ -185,7 +205,8 @@ export function MessageBubble({
             </div>
 
             <p className="text-[11px] text-[#929DB3]">
-              {totalPollVotes} {totalPollVotes === 1 ? "vote" : "votes"} · Click an option to{" "}
+              {totalPollVotes} {totalPollVotes === 1 ? "vote" : "votes"} ·
+              {" "}Click an option to{" "}
               {payload.poll.allowMultiple ? "toggle vote" : "vote"}
             </p>
           </div>
@@ -206,7 +227,14 @@ export function MessageBubble({
         )}
 
         {message.attachmentName && (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#080D1A]/60 px-2.5 py-1 text-xs text-[#B4C0FF]">
+          <div
+            className={cn(
+              "mt-2 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs",
+              isClient
+                ? "border-white/25 bg-white/15 text-white"
+                : "border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-accent)]"
+            )}
+          >
             <Paperclip className="h-3 w-3" />
             <span>{message.attachmentName}</span>
           </div>
@@ -221,7 +249,10 @@ export function MessageBubble({
         )}
       >
         {reactionEntries.map(([emoji, users]) => {
-          const reacted = Boolean(currentUserId && users.includes(currentUserId));
+          const reacted = Boolean(
+            currentUserId && users.includes(currentUserId)
+          );
+
           return (
             <button
               key={emoji}
@@ -270,6 +301,7 @@ export function MessageBubble({
                 >
                   <SmilePlus className="h-3 w-3" />
                 </button>
+
                 {showEmojiPicker && (
                   <div
                     className={cn(

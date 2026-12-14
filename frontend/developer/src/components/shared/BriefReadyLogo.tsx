@@ -1,40 +1,37 @@
+/* eslint-disable @next/next/no-img-element */
 import React from "react";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface BriefReadyLogoProps {
   className?: string;
   alt?: string;
   priority?: boolean;
+  tone?: "light" | "dark";
 }
 
 /**
- * Renders the BriefReady brand logo tightly framed around the wordmark bounds
- * (1848x464 within the 2048x2048 transparent PNG) without extra accompanying text.
+ * Original BriefReady landing page wordmark graphic.
+ * Defaults to "light" for dark/slate surfaces (#080D1A, #3E4A5B),
+ * and adapts via contrast filter when "dark" is specified for light surfaces.
  */
 export function BriefReadyLogo({
   className,
   alt = "BriefReady",
   priority = false,
+  tone = "light",
 }: BriefReadyLogoProps) {
   return (
-    <span
-      style={{ aspectRatio: "1848 / 464" }}
+    <img
+      src="/images/briefready-logo.png"
+      alt={alt}
+      width={1848}
+      height={464}
+      decoding={priority ? "sync" : "async"}
       className={cn(
-        "relative inline-flex h-8 items-center justify-center overflow-hidden select-none shrink-0",
+        "h-7 w-auto object-contain select-none shrink-0",
+        tone === "dark" && "brightness-[0.52] saturate-[1.15] contrast-125",
         className
       )}
-    >
-      <Image
-        src="/landing-page/brand-logo.png"
-        alt={alt}
-        width={2048}
-        height={2048}
-        priority={priority}
-        draggable={false}
-        style={{ transform: "translate(-50.98%, -50.2%)" }}
-        className="pointer-events-none absolute left-1/2 top-1/2 h-auto w-[109.5%] max-w-none"
-      />
-    </span>
+    />
   );
 }

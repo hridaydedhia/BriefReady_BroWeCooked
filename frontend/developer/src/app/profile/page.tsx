@@ -45,18 +45,18 @@ export default function FreelancerProfilePage() {
     >
       <div className="space-y-6">
         {/* Rule Verification Toggle for Evaluators */}
-        <Card className="border-[#8B9CFF]/25 bg-[#8B9CFF]/[0.06]">
+        <Card className="border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)]/50">
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
-              <p className="font-semibold text-[#F4F6FC]">
+              <p className="font-semibold text-[var(--br-text)]">
                 Reputation Rule Preview: &ldquo;New&rdquo; Freelancer Display
               </p>
-              <p className="text-[#929DB3]">
+              <p className="text-[var(--br-text-secondary)]">
                 New freelancers with no completed history display &ldquo;New&rdquo; instead of a 0.0 score.
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[#929DB3]">Preview Unrated State</span>
+              <span className="text-[var(--br-text-secondary)]">Preview Unrated State</span>
               <Switch
                 checked={previewNewAccount}
                 onCheckedChange={setPreviewNewAccount}
@@ -70,14 +70,12 @@ export default function FreelancerProfilePage() {
           <CardContent className="p-6 space-y-6">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
               <div className="flex items-start gap-4">
-                <div
-                  className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${profile.avatarColor} text-lg font-bold text-[#080D1A] shadow-lg`}
-                >
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--br-accent)] text-lg font-bold text-white shadow-sm">
                   {getInitials(profile.fullName)}
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl font-bold text-[#F4F6FC]">
+                    <h2 className="text-xl font-bold text-[var(--br-text)]">
                       {profile.fullName}
                     </h2>
                     {profile.emailVerified && (
@@ -86,13 +84,13 @@ export default function FreelancerProfilePage() {
                         <span>Verified Email</span>
                       </Badge>
                     )}
-                    <Badge variant="default">Profile {completionPct}%</Badge>
-                    <Badge variant="violet">{profile.availability}</Badge>
+                    <Badge variant="default" className="tabular-nums">Profile {completionPct}%</Badge>
+                    <Badge variant="outline">{profile.availability}</Badge>
                   </div>
-                  <p className="text-sm text-[#B4C0FF]">{profile.title}</p>
-                  <p className="text-xs text-[#929DB3] flex items-center gap-3">
+                  <p className="text-sm font-medium text-[var(--br-accent)]">{profile.title}</p>
+                  <p className="text-xs text-[var(--br-text-secondary)] flex items-center gap-3">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                      <Clock className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                       {profile.responseTime}
                     </span>
                     <span>·</span>
@@ -103,56 +101,56 @@ export default function FreelancerProfilePage() {
                 </div>
               </div>
 
-              <Button asChild variant="glass" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link href="/settings">Edit Profile &amp; Portfolio</Link>
               </Button>
             </div>
 
-            <p className="text-sm text-[#929DB3] leading-relaxed">{profile.bio}</p>
+            <p className="text-sm text-[var(--br-text-secondary)] leading-relaxed">{profile.bio}</p>
 
             {/* Platform-Derived Reputation Metrics */}
-            <div className="grid gap-4 sm:grid-cols-4 rounded-2xl border border-white/[0.10] bg-[#0D1425]/70 p-4">
+            <div className="grid gap-4 sm:grid-cols-4 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4">
               <div>
-                <p className="text-xs text-[#929DB3]">Client Rating (1–5)</p>
-                <p className="mt-1 text-xl font-bold text-[#F4F6FC] flex items-center gap-1.5">
-                  <Star className="h-4 w-4 text-[#FBBF24] fill-[#FBBF24]" />
+                <p className="text-xs text-[var(--br-text-secondary)]">Client Rating (1–5)</p>
+                <p className="mt-1 text-xl font-bold text-[var(--br-text)] flex items-center gap-1.5 tabular-nums">
+                  <Star className="h-4 w-4 text-[#E7AD42] fill-[#E7AD42]" />
                   {displayedRating !== null ? displayedRating.toFixed(2) : "New"}
                 </p>
-                <p className="text-[11px] text-[#929DB3]">
+                <p className="text-[11px] text-[var(--br-muted)]">
                   {displayedRating !== null
                     ? "1 rating per completed project"
                     : "No completed ratings yet"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#929DB3]">Number of Ratings</p>
-                <p className="mt-1 text-xl font-bold text-[#F4F6FC]">
+                <p className="text-xs text-[var(--br-text-secondary)]">Number of Ratings</p>
+                <p className="mt-1 text-xl font-bold text-[var(--br-text)] tabular-nums">
                   {displayedRatingCount}
                 </p>
-                <p className="text-[11px] text-[#929DB3]">Post-signoff verified</p>
+                <p className="text-[11px] text-[var(--br-muted)]">Post-signoff verified</p>
               </div>
               <div>
-                <p className="text-xs text-[#929DB3]">Completion Ratio</p>
-                <p className="mt-1 text-xl font-bold text-[#34D399]">
+                <p className="text-xs text-[var(--br-text-secondary)]">Completion Ratio</p>
+                <p className="mt-1 text-xl font-bold text-[#3A7D53] tabular-nums">
                   {displayedAccepted > 0 ? `${completionRatio}%` : "New"}
                 </p>
-                <p className="text-[11px] text-[#929DB3]">
+                <p className="text-[11px] text-[var(--br-muted)] tabular-nums">
                   {displayedCompleted}/{displayedAccepted} all milestones approved
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[#929DB3]">Completed Projects</p>
-                <p className="mt-1 text-xl font-bold text-[#F4F6FC]">
+                <p className="text-xs text-[var(--br-text-secondary)]">Completed Projects</p>
+                <p className="mt-1 text-xl font-bold text-[var(--br-text)] tabular-nums">
                   {displayedCompleted}
                 </p>
-                <p className="text-[11px] text-[#929DB3]">Platform-verified history</p>
+                <p className="text-[11px] text-[var(--br-muted)]">Platform-verified history</p>
               </div>
             </div>
 
             {/* Platform-Derived Trust Badges */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#929DB3] flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#34D399]" />
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)] flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[#5DAA79]" />
                 <span>Platform-Derived Trust Badges (Non-Claimable)</span>
               </p>
               <div className="flex flex-wrap gap-2">
@@ -169,8 +167,8 @@ export default function FreelancerProfilePage() {
                   </Badge>
                 )}
                 {!previewNewAccount && displayedRating && displayedRating >= 4.8 && (
-                  <Badge variant="violet">
-                    <Sparkles className="h-3 w-3" />
+                  <Badge variant="outline">
+                    <Sparkles className="h-3 w-3 text-[#E7AD42]" />
                     Top-Rated Delivery
                   </Badge>
                 )}
@@ -190,17 +188,17 @@ export default function FreelancerProfilePage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-xs text-[#929DB3] mb-2">Core Specializations</p>
+                <p className="text-xs text-[var(--br-text-secondary)] mb-2">Core Specializations</p>
                 <div className="flex flex-wrap gap-2">
                   {profile.specializations.map((sp) => (
-                    <Badge key={sp} variant="violet">
+                    <Badge key={sp} variant="default">
                       {sp}
                     </Badge>
                   ))}
                 </div>
               </div>
               <div>
-                <p className="text-xs text-[#929DB3] mb-2">Technical &amp; Domain Skills</p>
+                <p className="text-xs text-[var(--br-text-secondary)] mb-2">Technical &amp; Domain Skills</p>
                 <div className="flex flex-wrap gap-1.5">
                   {profile.skills.map((s) => (
                     <Badge key={s} variant="secondary">
@@ -223,13 +221,13 @@ export default function FreelancerProfilePage() {
                   href={pf.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 hover:border-[#8B9CFF]/40 transition-colors"
+                  className="flex items-center justify-between rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 hover:border-[var(--br-accent)] transition-colors"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-[#F4F6FC]">{pf.title}</p>
-                    <p className="text-xs text-[#929DB3]">{pf.url}</p>
+                    <p className="text-sm font-semibold text-[var(--br-text)]">{pf.title}</p>
+                    <p className="text-xs text-[var(--br-muted)]">{pf.url}</p>
                   </div>
-                  <ExternalLink className="h-4 w-4 text-[#8B9CFF]" />
+                  <ExternalLink className="h-4 w-4 text-[var(--br-accent)]" />
                 </a>
               ))}
             </CardContent>

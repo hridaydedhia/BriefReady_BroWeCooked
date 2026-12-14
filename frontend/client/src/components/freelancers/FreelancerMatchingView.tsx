@@ -620,7 +620,6 @@ export function FreelancerMatchingView({ projectId }: { projectId?: string }) {
           ))}
         </div>
 
-        {/* Side-by-Side Comparison */}
         {comparedCandidates.length > 0 && (
           <FreelancerComparison
             candidates={comparedCandidates}

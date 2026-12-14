@@ -181,8 +181,8 @@ export default function MilestonesBoardPage() {
         </div>
 
         {/* Sequential Phase Timeline */}
-        <div className="rounded-2xl border border-white/[0.10] bg-white/[0.04] p-5 backdrop-blur-xl">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#929DB3]">
+        <div className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] p-5 shadow-exec">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--br-text-secondary)]">
             Sequential Phase Workflow (Next phase unlocks only after client approves current phase)
           </p>
           <div className="grid gap-3 md:grid-cols-3">
@@ -198,29 +198,37 @@ export default function MilestonesBoardPage() {
                     : locked
                       ? Lock
                       : Clock;
+              const iconColor =
+                ms.status === "Approved"
+                  ? "text-[#5DAA79]"
+                  : ms.status === "In review"
+                    ? "text-[#E7AD42]"
+                    : locked
+                      ? "text-[var(--br-muted)]"
+                      : "text-[var(--br-accent)]";
               return (
                 <div
                   key={ms.id}
                   className={`rounded-xl border p-3.5 ${
                     ms.status === "Approved"
-                      ? "border-[#34D399]/35 bg-[#34D399]/[0.07]"
+                      ? "border-[#5DAA79]/40 bg-[#5DAA79]/10"
                       : ms.status === "In review"
-                        ? "border-[#FBBF24]/35 bg-[#FBBF24]/[0.07]"
+                        ? "border-[#E7AD42]/40 bg-[#E7AD42]/10"
                         : locked
-                          ? "border-white/[0.08] bg-[#0D1425]/60 opacity-70"
-                          : "border-[#8B9CFF]/35 bg-[#8B9CFF]/[0.08]"
+                          ? "border-[var(--br-border)] bg-[var(--br-surface-alt)] opacity-75"
+                          : "border-[var(--br-accent)]/35 bg-[var(--br-accent-soft)]"
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#929DB3]">
+                    <span className="font-semibold text-[var(--br-text-secondary)] tabular-nums">
                       Phase {ms.phaseNumber}
                     </span>
-                    <Icon className="h-4 w-4 text-[#8B9CFF]" />
+                    <Icon className={`h-4 w-4 ${iconColor}`} />
                   </div>
-                  <p className="mt-1 text-sm font-semibold text-[#F4F6FC] line-clamp-1">
+                  <p className="mt-1 text-sm font-semibold text-[var(--br-text)] line-clamp-1">
                     {ms.name}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#929DB3]">
+                  <p className="mt-1 text-[11px] text-[var(--br-muted)] tabular-nums">
                     {locked
                       ? "Locked until previous phase approved"
                       : `${ms.status} · Due ${formatShortDate(ms.dueDate)}`}
@@ -272,14 +280,14 @@ export default function MilestonesBoardPage() {
               {projectLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3.5 text-xs space-y-1"
+                  className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3.5 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#B4C0FF]">{log.actor}</span>
-                    <span className="text-[#929DB3]">{formatRelativeDate(log.timestamp)}</span>
+                    <span className="font-semibold text-[var(--br-accent)]">{log.actor}</span>
+                    <span className="text-[var(--br-muted)] tabular-nums">{formatRelativeDate(log.timestamp)}</span>
                   </div>
-                  <p className="font-medium text-[#F4F6FC]">{log.action}</p>
-                  <p className="text-[#929DB3]">{log.detail}</p>
+                  <p className="font-medium text-[var(--br-text)]">{log.action}</p>
+                  <p className="text-[var(--br-text-secondary)]">{log.detail}</p>
                 </div>
               ))}
             </CardContent>
@@ -384,7 +392,7 @@ export default function MilestonesBoardPage() {
           </DialogHeader>
           <div className="space-y-3">
             {previewError && (
-              <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 px-3 py-2 text-xs text-[#FB7185]">
+              <div className="rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 px-3 py-2 text-xs text-[#B83E39]">
                 {previewError}
               </div>
             )}
@@ -407,8 +415,8 @@ export default function MilestonesBoardPage() {
 
             <div className="space-y-1.5">
               <Label>Upload Screenshot / Image (PNG, JPG, WEBP, SVG, PDF · max 10MB)</Label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.18] bg-white/[0.03] px-4 py-5 text-xs text-[#F4F6FC] hover:border-[#8B9CFF]/50">
-                <UploadCloud className="h-4 w-4 text-[#8B9CFF]" />
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-5 text-xs text-[var(--br-text)] hover:border-[var(--br-accent)]">
+                <UploadCloud className="h-4 w-4 text-[var(--br-accent)]" />
                 <span>Choose preview file from disk</span>
                 <input type="file" className="hidden" onChange={handleFileChange} />
               </label>

@@ -78,8 +78,8 @@ export default function MilestonesManagementPage() {
             </Select>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-xl border border-white/[0.10] bg-white/[0.04] px-3.5 py-2 text-xs text-[#929DB3]">
-            <Lock className="h-3.5 w-3.5 text-[#8B9CFF]" />
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--br-border)] bg-[var(--br-surface)] px-3.5 py-2 text-xs text-[var(--br-text-secondary)]">
+            <Lock className="h-3.5 w-3.5 text-[var(--br-accent)] shrink-0" />
             <span>
               Phase Gating: Next phase stays locked until current milestone receives approval.
             </span>
@@ -124,7 +124,7 @@ export default function MilestonesManagementPage() {
                 <div className="flex items-center justify-between px-1 text-xs">
                   <Link
                     href={`/projects/${milestone.projectId}`}
-                    className="font-semibold text-[#8B9CFF] hover:underline"
+                    className="font-semibold text-[var(--br-accent)] hover:underline"
                   >
                     {projectTitle}
                   </Link>

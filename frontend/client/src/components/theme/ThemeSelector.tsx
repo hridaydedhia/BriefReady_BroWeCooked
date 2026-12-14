@@ -28,14 +28,14 @@ export function ThemeSelector() {
       <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverTrigger asChild>
           <Button variant="glass" size="sm" className="gap-2">
-            <Palette className="h-4 w-4 text-[var(--br-accent)]" />
+            <Palette className="h-3.5 w-3.5 text-[var(--br-accent)]" />
             <span className="hidden md:inline text-xs">{activeTheme.name}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-72 p-3 space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <p className="text-xs font-semibold text-[var(--br-text)]">
-              Quick Theme Switcher
+              Workspace Theme
             </p>
             <button
               type="button"
@@ -46,7 +46,7 @@ export function ThemeSelector() {
               className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--br-accent)] hover:underline"
             >
               <SlidersHorizontal className="h-3 w-3" />
-              <span>Theme Studio</span>
+              <span>Customize</span>
             </button>
           </div>
 
@@ -61,7 +61,7 @@ export function ThemeSelector() {
                     selectQuickTheme(t.id);
                     setPopoverOpen(false);
                   }}
-                  className="flex items-center justify-between rounded-xl border px-2.5 py-2 text-left text-xs transition-all hover:bg-white/10"
+                  className="flex items-center justify-between rounded-lg border px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--br-surface-alt)]"
                   style={{
                     borderColor: active
                       ? "var(--br-accent)"
@@ -73,7 +73,7 @@ export function ThemeSelector() {
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/25"
+                      className="h-3.5 w-3.5 shrink-0 rounded-full border border-[var(--br-border)]"
                       style={{ background: t.swatchGradient }}
                     />
                     <span className="truncate font-medium text-[var(--br-text)]">
@@ -90,7 +90,7 @@ export function ThemeSelector() {
 
           <Button
             type="button"
-            variant="glass"
+            variant="secondary"
             size="sm"
             className="w-full"
             onClick={() => {
@@ -99,17 +99,17 @@ export function ThemeSelector() {
             }}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Open Theme Studio &amp; Customizer</span>
+            <span>Open Theme Settings</span>
           </Button>
         </PopoverContent>
       </Popover>
 
       <Dialog open={studioOpen} onOpenChange={setStudioOpen}>
-        <DialogContent className="max-w-4xl max-h-[88vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>BriefReady Theme Studio</DialogTitle>
+            <DialogTitle>Workspace Appearance</DialogTitle>
             <DialogDescription>
-              Personalize your glassmorphism theme, accent color, glass opacity, and lighting. Saved per user.
+              Choose your slate workspace palette and primary blue accent. Saved per user.
             </DialogDescription>
           </DialogHeader>
           <ThemeStudio onApplied={() => setStudioOpen(false)} />

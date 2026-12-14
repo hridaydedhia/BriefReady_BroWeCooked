@@ -155,22 +155,20 @@ export default function TeamWorkspacePage() {
               <CardContent className="p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5">
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${member.avatarColor} text-xs font-bold text-[#080D1A]`}
-                    >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--br-accent-soft)] border border-[var(--br-border)] text-xs font-bold text-[var(--br-accent)]">
                       {getInitials(member.name)}
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm sm:text-base font-semibold text-[#F4F6FC]">
+                        <h3 className="text-sm sm:text-base font-semibold text-[var(--br-text)]">
                           {member.name}
                         </h3>
                         <Badge variant={member.isLead ? "default" : "secondary"}>
                           {member.role}
                         </Badge>
                       </div>
-                      <p className="text-xs text-[#929DB3]">{member.email}</p>
-                      <p className="mt-1 text-xs text-[#B4C0FF]">
+                      <p className="text-xs text-[var(--br-muted)]">{member.email}</p>
+                      <p className="mt-1 text-xs font-medium text-[var(--br-accent)]">
                         Specialty: {member.specialty}
                       </p>
                     </div>
@@ -188,7 +186,7 @@ export default function TeamWorkspacePage() {
                           variant: "warning",
                         });
                       }}
-                      className="text-[#929DB3] hover:text-[#FB7185]"
+                      className="text-[var(--br-muted)] hover:text-[#D85C57]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -196,28 +194,28 @@ export default function TeamWorkspacePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#929DB3]">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-[var(--br-text-secondary)]">
                       Assigned Phases: {member.assignedPhases.map((p) => `P${p}`).join(", ")}
                     </span>
-                    <span className="font-semibold text-[#F4F6FC]">
+                    <span className="font-semibold text-[var(--br-text)]">
                       {member.progressPct}%
                     </span>
                   </div>
                   <Progress value={member.progressPct} />
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-3 text-xs space-y-1.5">
-                  <p className="font-semibold uppercase tracking-wider text-[10px] text-[#929DB3]">
+                <div className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-3 text-xs space-y-1.5">
+                  <p className="font-semibold uppercase tracking-wider text-[10px] text-[var(--br-muted)]">
                     Assigned Responsibilities
                   </p>
                   {member.assignedTasks.map((t, i) => (
-                    <p key={i} className="text-[#F4F6FC]">
+                    <p key={i} className="text-[var(--br-text)]">
                       • {t}
                     </p>
                   ))}
                   <div className="pt-1 flex items-center gap-2">
-                    <span className="text-[#929DB3]">Reassign Phase:</span>
+                    <span className="text-[var(--br-text-secondary)]">Reassign Phase:</span>
                     {[1, 2, 3].map((pNum) => {
                       const has = member.assignedPhases.includes(pNum);
                       return (
@@ -233,10 +231,10 @@ export default function TeamWorkspacePage() {
                               assignedPhases: nextPhases,
                             });
                           }}
-                          className={`rounded-md px-2 py-0.5 text-[11px] border transition-colors ${
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium border transition-colors tabular-nums ${
                             has
-                              ? "border-[#8B9CFF]/50 bg-[#8B9CFF]/20 text-[#F4F6FC]"
-                              : "border-white/[0.10] text-[#929DB3]"
+                              ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)] text-[var(--br-accent)]"
+                              : "border-[var(--br-border)] bg-[var(--br-surface)] text-[var(--br-muted)] hover:text-[var(--br-text)]"
                           }`}
                         >
                           P{pNum}
@@ -255,14 +253,14 @@ export default function TeamWorkspacePage() {
           <CardHeader className="pb-3 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-base flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-[#8B9CFF]" />
+                <MessageSquare className="h-4 w-4 text-[var(--br-accent)]" />
                 <span>Specialist Message Threads (Lead Visibility)</span>
               </CardTitle>
               <CardDescription>
                 As Project Lead, you can monitor and participate in every specialist conversation thread.
               </CardDescription>
             </div>
-            <Button asChild size="sm" variant="glass">
+            <Button asChild size="sm" variant="outline">
               <Link href="/messages">Open Full Messaging</Link>
             </Button>
           </CardHeader>
@@ -271,15 +269,15 @@ export default function TeamWorkspacePage() {
               <Link
                 key={thr.id}
                 href="/messages"
-                className="rounded-xl border border-white/[0.08] bg-[#0D1425]/60 p-4 hover:border-white/[0.18] transition-colors space-y-1.5"
+                className="rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 hover:border-[var(--br-accent)] transition-colors space-y-1.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#F4F6FC]">
+                  <span className="text-sm font-semibold text-[var(--br-text)]">
                     {thr.participantName}
                   </span>
                   <Badge variant="secondary">{thr.participantRole}</Badge>
                 </div>
-                <p className="text-xs text-[#929DB3] line-clamp-2">
+                <p className="text-xs text-[var(--br-text-secondary)] line-clamp-2">
                   {thr.messages[thr.messages.length - 1]?.content}
                 </p>
               </Link>
@@ -293,7 +291,7 @@ export default function TeamWorkspacePage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#8B9CFF]" />
+              <Users className="h-4 w-4 text-[var(--br-accent)]" />
               <span>Add Specialist Teammate</span>
             </DialogTitle>
             <DialogDescription>
@@ -306,7 +304,7 @@ export default function TeamWorkspacePage() {
               <Button
                 type="button"
                 size="sm"
-                variant={inviteMode === "directory" ? "default" : "glass"}
+                variant={inviteMode === "directory" ? "default" : "outline"}
                 onClick={() => setInviteMode("directory")}
               >
                 Existing Platform User
@@ -314,7 +312,7 @@ export default function TeamWorkspacePage() {
               <Button
                 type="button"
                 size="sm"
-                variant={inviteMode === "email" ? "default" : "glass"}
+                variant={inviteMode === "email" ? "default" : "outline"}
                 onClick={() => setInviteMode("email")}
               >
                 Invite by Email

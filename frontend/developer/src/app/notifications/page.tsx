@@ -37,14 +37,14 @@ export default function DeveloperNotificationsPage() {
 
           {unreadCount > 0 && (
             <Button
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={() => {
                 markAllNotificationsRead();
                 notify({ title: "All notifications marked read", variant: "success" });
               }}
             >
-              <CheckCheck className="h-4 w-4 text-[#34D399]" />
+              <CheckCheck className="h-4 w-4 text-[#5DAA79]" />
               <span>Mark All Read</span>
             </Button>
           )}
@@ -61,23 +61,23 @@ export default function DeveloperNotificationsPage() {
             {visible.map((n) => (
               <div
                 key={n.id}
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-4 backdrop-blur-xl ${
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border p-4 shadow-exec ${
                   n.read
-                    ? "border-white/[0.08] bg-white/[0.03]"
-                    : "border-[#8B9CFF]/35 bg-[#8B9CFF]/[0.07]"
+                    ? "border-[var(--br-border)] bg-[var(--br-surface)]"
+                    : "border-[var(--br-accent)]/40 bg-[var(--br-accent-soft)]/50"
                 }`}
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[#F4F6FC]">{n.title}</h3>
+                    <h3 className="text-sm font-semibold text-[var(--br-text)]">{n.title}</h3>
                     {!n.read && (
-                      <span className="rounded-full bg-[#8B9CFF] px-2 py-0.5 text-[10px] font-bold text-[#080D1A]">
+                      <span className="rounded-full bg-[var(--br-accent)] px-2 py-0.5 text-[10px] font-bold text-white">
                         NEW
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-[#929DB3]">{n.description}</p>
-                  <p className="text-[11px] text-[#929DB3]/80">
+                  <p className="text-xs sm:text-sm text-[var(--br-text-secondary)]">{n.description}</p>
+                  <p className="text-[11px] text-[var(--br-muted)] tabular-nums">
                     {n.projectTitle && `${n.projectTitle} · `}
                     {formatRelativeDate(n.timestamp)}
                   </p>
@@ -93,7 +93,7 @@ export default function DeveloperNotificationsPage() {
                       Mark read
                     </Button>
                   )}
-                  <Button asChild variant="glass" size="sm">
+                  <Button asChild variant="outline" size="sm">
                     <Link href={n.href} onClick={() => markNotificationRead(n.id)}>
                       <span>Open</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />

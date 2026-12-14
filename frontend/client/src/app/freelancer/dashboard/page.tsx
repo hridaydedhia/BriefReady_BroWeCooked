@@ -41,6 +41,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useUnifiedWorkspace } from "@/hooks/useClientStore";
 import { useMidnightToast } from "@/components/ui/toast";
 import {
@@ -160,7 +168,7 @@ export default function FreelancerDashboardPage() {
     freelancerProfile.fullName?.trim() ||
     authSession?.displayName?.trim() ||
     authSession?.email?.split("@")[0] ||
-    "Freelancer";
+    "Specialist";
 
   const todayFormatted = new Date().toLocaleDateString("en-US", {
     weekday: "short",
@@ -201,27 +209,15 @@ export default function FreelancerDashboardPage() {
       subtitle={`${getGreeting()}, ${displayName} · Client appointments, live progress & execution analytics`}
     >
       <div className="space-y-6">
-        {/* Dynamic Profile Greeting Header */}
-        <div
-          style={{
-            borderColor: "var(--br-border)",
-            backgroundColor: "var(--br-card-bg)",
-            boxShadow: "var(--br-shadow)",
-          }}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-5 py-4 backdrop-blur-xl"
-        >
+        {/* Clean Executive Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] px-5 py-4 shadow-exec">
           <div className="flex items-center gap-3.5">
-            <div
-              style={{
-                background: "linear-gradient(135deg, var(--br-accent-2), var(--br-accent))",
-              }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-[#080D1A] shadow-md"
-            >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#3E4A5B] text-sm font-semibold text-white">
               {getInitials(displayName)}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-[var(--br-text)]">
+                <h2 className="text-lg font-semibold text-[var(--br-text)]">
                   {getGreeting()}, {displayName}
                 </h2>
                 <Badge
@@ -235,7 +231,7 @@ export default function FreelancerDashboardPage() {
                     : "Registered Freelancer"}
                 </Badge>
               </div>
-              <p className="text-xs text-[var(--br-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-[var(--br-text-secondary)] flex flex-wrap items-center gap-1.5 mt-0.5 tabular-nums">
                 <CalendarDays className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                 <span>{todayFormatted}</span>
                 {freelancerProfile.title && (
@@ -617,22 +613,22 @@ export default function FreelancerDashboardPage() {
 
         {/* Client Change Request Alert */}
         {changeRequests.length > 0 && (
-          <Card className="border-[#FB7185]/40 bg-[#FB7185]/[0.07]">
+          <Card className="border-[#D85C57]/40 bg-[#D85C57]/[0.06]">
             <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB7185]" />
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#D85C57]" />
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#F4F6FC]">
+                  <p className="text-sm font-semibold text-[var(--br-text)]">
                     Client Requested Revisions on {changeRequests[0].title}
                   </p>
-                  <p className="text-xs text-[#F4F6FC]/85">
+                  <p className="text-xs text-[var(--br-text-secondary)]">
                     &ldquo;{changeRequests[0].changeRequestNote}&rdquo;
                   </p>
                 </div>
               </div>
-              <Button asChild size="sm" variant="glass" className="shrink-0">
+              <Button asChild size="sm" variant="outline" className="shrink-0">
                 <Link href="/freelancer/milestones">
-                  <UploadCloud className="h-4 w-4 text-[#A78BFA]" />
+                  <UploadCloud className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Upload Updated Preview</span>
                 </Link>
               </Button>
@@ -642,7 +638,7 @@ export default function FreelancerDashboardPage() {
 
         {/* Active Project Card or Clean Empty State */}
         {flagship ? (
-          <Card className="border-[#8B9CFF]/30 bg-gradient-to-br from-[#8B9CFF]/[0.08] via-white/[0.03] to-transparent">
+          <Card>
             <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -660,7 +656,7 @@ export default function FreelancerDashboardPage() {
                     {screenshots.filter((s) => s.projectId === flagship.id).length} Preview Versions
                   </Badge>
                 </div>
-                <CardTitle className="text-lg sm:text-xl text-[#F4F6FC]">
+                <CardTitle className="text-lg text-[var(--br-text)]">
                   {flagship.title}
                 </CardTitle>
               </div>
@@ -689,26 +685,44 @@ export default function FreelancerDashboardPage() {
               </p>
 
               {flagship.milestones.length > 0 && (
-                <div className="grid gap-3 md:grid-cols-3">
-                  {flagship.milestones.map((ms) => (
-                    <div
-                      key={ms.id}
-                      className="rounded-xl border border-white/[0.08] bg-[#0D1425]/65 p-4 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#929DB3]">
-                          {ms.phaseTitle}
-                        </span>
-                        <MilestoneStatusBadge status={ms.status} />
-                      </div>
-                      <p className="text-sm font-semibold text-[#F4F6FC]">{ms.title}</p>
-                      <Progress value={ms.progress} />
-                      <div className="flex items-center justify-between text-[11px] text-[#929DB3]">
-                        <span>{ms.progress}% deliverables</span>
-                        <span>Due {formatShortDate(ms.dueDate)}</span>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-lg border border-[var(--br-border)] overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Phase</TableHead>
+                        <TableHead>Milestone</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Completion</TableHead>
+                        <TableHead className="text-right">Target Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {flagship.milestones.map((ms) => (
+                        <TableRow key={ms.id}>
+                          <TableCell className="text-xs font-medium text-[var(--br-muted)]">
+                            {ms.phaseTitle}
+                          </TableCell>
+                          <TableCell className="text-sm font-medium text-[var(--br-text)]">
+                            {ms.title}
+                          </TableCell>
+                          <TableCell>
+                            <MilestoneStatusBadge status={ms.status} />
+                          </TableCell>
+                          <TableCell className="w-44">
+                            <div className="flex items-center gap-2">
+                              <Progress value={ms.progress} className="h-1.5" />
+                              <span className="text-xs font-medium text-[var(--br-text)] tabular-nums">
+                                {ms.progress}%
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right text-xs text-[var(--br-text-secondary)] tabular-nums">
+                            {formatShortDate(ms.dueDate)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </CardContent>
@@ -719,7 +733,7 @@ export default function FreelancerDashboardPage() {
             title="No assigned projects yet"
             description="Once a client appoints you for a project, it will appear here for your approval, progress tracking, and visual reviews."
             action={
-              <Button asChild variant="glass" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link href="/freelancer/onboarding">Review Your Profile</Link>
               </Button>
             }

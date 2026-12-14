@@ -1,12 +1,8 @@
 export type ThemeId =
-  | "midnight-glass"
-  | "aurora-glass"
-  | "lavender-dream"
-  | "oceanic-glass"
-  | "emerald-luxe"
-  | "rose-quartz"
-  | "arctic-frost"
-  | "obsidian-neon";
+  | "executive-slate"
+  | "cool-harbor"
+  | "nordic-steel"
+  | "slate-night";
 
 export type ThemeMode = "dark" | "light";
 export type GlowLevel = "subtle" | "strong";
@@ -20,8 +16,12 @@ export interface BriefReadyThemeDefinition {
   bgLight: string;
   sidebarDark: string;
   sidebarLight: string;
+  sidebarActiveDark: string;
+  sidebarActiveLight: string;
   surfaceDark: string;
   surfaceLight: string;
+  surfaceAltDark: string;
+  surfaceAltLight: string;
   cardAlphaDefault: number;
   borderDark: string;
   borderLight: string;
@@ -29,6 +29,8 @@ export interface BriefReadyThemeDefinition {
   secondaryAccent: string;
   textDark: string;
   textLight: string;
+  textSecondaryDark: string;
+  textSecondaryLight: string;
   mutedDark: string;
   mutedLight: string;
   chartColors: [string, string, string, string];
@@ -39,207 +41,137 @@ export interface UserThemePreferences {
   themeId: ThemeId;
   mode: ThemeMode;
   accentOverride: string | null;
-  glassTransparency: number; // 0.03 to 0.16
-  bgIntensity: number; // 0.5 to 1.5
+  glassTransparency: number;
+  bgIntensity: number;
   glowLevel: GlowLevel;
 }
 
 export const BRIEFREADY_THEMES: BriefReadyThemeDefinition[] = [
   {
-    id: "midnight-glass",
-    name: "Midnight Glass",
-    tagline: "Deep navy canvas with indigo & lavender glass",
-    defaultMode: "dark",
-    bgDark: "#080D1A",
-    bgLight: "#EEF2FF",
-    sidebarDark: "#0D1425",
-    sidebarLight: "#E2E8FA",
-    surfaceDark: "#111B30",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.06,
-    borderDark: "rgba(255, 255, 255, 0.10)",
-    borderLight: "rgba(30, 41, 59, 0.12)",
-    primaryAccent: "#8B9CFF",
-    secondaryAccent: "#A78BFA",
-    textDark: "#F4F6FC",
-    textLight: "#0F172A",
-    mutedDark: "#929DB3",
-    mutedLight: "#475569",
-    chartColors: ["#8B9CFF", "#A78BFA", "#34D399", "#FBBF24"],
-    swatchGradient: "linear-gradient(135deg, #080D1A 0%, #1B2750 55%, #8B9CFF 100%)",
-  },
-  {
-    id: "aurora-glass",
-    name: "Aurora Glass",
-    tagline: "Charcoal slate with teal, cyan & violet aurora",
-    defaultMode: "dark",
-    bgDark: "#090E14",
-    bgLight: "#ECFEFF",
-    sidebarDark: "#0D161E",
-    sidebarLight: "#DFF6FA",
-    surfaceDark: "#11202B",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.065,
-    borderDark: "rgba(45, 212, 191, 0.16)",
-    borderLight: "rgba(13, 148, 136, 0.16)",
-    primaryAccent: "#2DD4BF",
-    secondaryAccent: "#A855F7",
-    textDark: "#F0FDFA",
-    textLight: "#0F172A",
-    mutedDark: "#94A3B8",
-    mutedLight: "#475569",
-    chartColors: ["#2DD4BF", "#22D3EE", "#A855F7", "#34D399"],
-    swatchGradient: "linear-gradient(135deg, #090E14 0%, #134E4A 50%, #2DD4BF 100%)",
-  },
-  {
-    id: "lavender-dream",
-    name: "Lavender Dream",
-    tagline: "Soft twilight lavender with calm violet glass",
-    defaultMode: "dark",
-    bgDark: "#140F24",
-    bgLight: "#F5F2FF",
-    sidebarDark: "#1B1530",
-    sidebarLight: "#EBE5FF",
-    surfaceDark: "#221A3D",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.075,
-    borderDark: "rgba(192, 132, 252, 0.18)",
-    borderLight: "rgba(124, 58, 237, 0.14)",
-    primaryAccent: "#C084FC",
-    secondaryAccent: "#8B5CF6",
-    textDark: "#FAF5FF",
-    textLight: "#1E1B4B",
-    mutedDark: "#BEB3D9",
-    mutedLight: "#5B5478",
-    chartColors: ["#C084FC", "#8B5CF6", "#38BDF8", "#F472B6"],
-    swatchGradient: "linear-gradient(135deg, #140F24 0%, #4C1D95 55%, #C084FC 100%)",
-  },
-  {
-    id: "oceanic-glass",
-    name: "Oceanic Glass",
-    tagline: "Deep ocean blue with aqua & turquoise light",
-    defaultMode: "dark",
-    bgDark: "#061526",
-    bgLight: "#EFF8FF",
-    sidebarDark: "#0A1E34",
-    sidebarLight: "#DFEFFD",
-    surfaceDark: "#0F2945",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.065,
-    borderDark: "rgba(56, 189, 248, 0.16)",
-    borderLight: "rgba(2, 132, 199, 0.14)",
-    primaryAccent: "#38BDF8",
-    secondaryAccent: "#2DD4BF",
-    textDark: "#F0F9FF",
-    textLight: "#0C1E33",
-    mutedDark: "#93B4D4",
-    mutedLight: "#476582",
-    chartColors: ["#38BDF8", "#2DD4BF", "#818CF8", "#FBBF24"],
-    swatchGradient: "linear-gradient(135deg, #061526 0%, #0C4A6E 55%, #38BDF8 100%)",
-  },
-  {
-    id: "emerald-luxe",
-    name: "Emerald Luxe",
-    tagline: "Forest emerald surfaces with mint highlights",
-    defaultMode: "dark",
-    bgDark: "#061410",
-    bgLight: "#ECFDF5",
-    sidebarDark: "#0A1E18",
-    sidebarLight: "#D9F7EA",
-    surfaceDark: "#102B23",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.06,
-    borderDark: "rgba(52, 211, 153, 0.16)",
-    borderLight: "rgba(5, 150, 105, 0.15)",
-    primaryAccent: "#34D399",
-    secondaryAccent: "#6EE7B7",
-    textDark: "#ECFDF5",
-    textLight: "#06231B",
-    mutedDark: "#8EB8A8",
-    mutedLight: "#3F6256",
-    chartColors: ["#34D399", "#6EE7B7", "#22D3EE", "#FBBF24"],
-    swatchGradient: "linear-gradient(135deg, #061410 0%, #064E3B 55%, #34D399 100%)",
-  },
-  {
-    id: "rose-quartz",
-    name: "Rose Quartz",
-    tagline: "Muted rose dusk with soft orchid glass",
-    defaultMode: "dark",
-    bgDark: "#1A1019",
-    bgLight: "#FDF2F7",
-    sidebarDark: "#231521",
-    sidebarLight: "#FBE5EF",
-    surfaceDark: "#2D1B2A",
-    surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.07,
-    borderDark: "rgba(251, 113, 133, 0.18)",
-    borderLight: "rgba(190, 24, 93, 0.14)",
-    primaryAccent: "#FB7185",
-    secondaryAccent: "#C084FC",
-    textDark: "#FFF1F5",
-    textLight: "#2D1325",
-    mutedDark: "#CFAAB9",
-    mutedLight: "#6E4B5D",
-    chartColors: ["#FB7185", "#C084FC", "#FBBF24", "#34D399"],
-    swatchGradient: "linear-gradient(135deg, #1A1019 0%, #831843 55%, #FB7185 100%)",
-  },
-  {
-    id: "arctic-frost",
-    name: "Arctic Frost",
-    tagline: "Crisp cool white & icy blue frosted panels",
+    id: "executive-slate",
+    name: "Executive Slate",
+    tagline: "Soft slate workspace with crisp white surfaces & enterprise blue",
     defaultMode: "light",
-    bgDark: "#0C1524",
-    bgLight: "#EDF4FC",
-    sidebarDark: "#111E33",
-    sidebarLight: "#E2ECF8",
-    surfaceDark: "#172742",
+    bgDark: "#161E29",
+    bgLight: "#F3F5F7",
+    sidebarDark: "#242F3D",
+    sidebarLight: "#3E4A5B",
+    sidebarActiveDark: "#364559",
+    sidebarActiveLight: "#53657C",
+    surfaceDark: "#1D2735",
     surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.72,
-    borderDark: "rgba(96, 165, 250, 0.18)",
-    borderLight: "rgba(37, 99, 235, 0.14)",
-    primaryAccent: "#2563EB",
-    secondaryAccent: "#0EA5E9",
-    textDark: "#F0F7FF",
-    textLight: "#0F172A",
-    mutedDark: "#94A3B8",
-    mutedLight: "#475569",
-    chartColors: ["#2563EB", "#0EA5E9", "#10B981", "#8B5CF6"],
-    swatchGradient: "linear-gradient(135deg, #EDF4FC 0%, #BFDBFE 55%, #2563EB 100%)",
+    surfaceAltDark: "#232F40",
+    surfaceAltLight: "#F8FAFC",
+    cardAlphaDefault: 1,
+    borderDark: "#2D3B4E",
+    borderLight: "#E6EAF0",
+    primaryAccent: "#3478C8",
+    secondaryAccent: "#5A9BE0",
+    textDark: "#F1F5F9",
+    textLight: "#202B3C",
+    textSecondaryDark: "#94A3B8",
+    textSecondaryLight: "#64748B",
+    mutedDark: "#7E8DA3",
+    mutedLight: "#8A95A5",
+    chartColors: ["#3478C8", "#5DAA79", "#E7AD42", "#D85C57"],
+    swatchGradient: "linear-gradient(135deg, #3E4A5B 0%, #3478C8 55%, #F3F5F7 100%)",
   },
   {
-    id: "obsidian-neon",
-    name: "Obsidian Neon",
-    tagline: "Pitch obsidian with electric violet & cyan edge",
-    defaultMode: "dark",
-    bgDark: "#05050A",
-    bgLight: "#F3F4F8",
-    sidebarDark: "#0A0A12",
-    sidebarLight: "#E5E7F0",
-    surfaceDark: "#11111D",
+    id: "cool-harbor",
+    name: "Cool Harbor",
+    tagline: "Clean daylight canvas with harbor slate & sky blue accents",
+    defaultMode: "light",
+    bgDark: "#131C28",
+    bgLight: "#F1F5F9",
+    sidebarDark: "#1F2A3A",
+    sidebarLight: "#334155",
+    sidebarActiveDark: "#334155",
+    sidebarActiveLight: "#475569",
+    surfaceDark: "#1A2535",
     surfaceLight: "#FFFFFF",
-    cardAlphaDefault: 0.055,
-    borderDark: "rgba(34, 211, 238, 0.22)",
-    borderLight: "rgba(109, 40, 217, 0.15)",
-    primaryAccent: "#22D3EE",
-    secondaryAccent: "#D946EF",
+    surfaceAltDark: "#212E42",
+    surfaceAltLight: "#F8FAFC",
+    cardAlphaDefault: 1,
+    borderDark: "#2B394F",
+    borderLight: "#E2E8F0",
+    primaryAccent: "#2B6CB0",
+    secondaryAccent: "#49A8CF",
     textDark: "#F8FAFC",
-    textLight: "#09090B",
-    mutedDark: "#94A3B8",
-    mutedLight: "#52525B",
-    chartColors: ["#22D3EE", "#D946EF", "#A855F7", "#34D399"],
-    swatchGradient: "linear-gradient(135deg, #05050A 0%, #3B0764 55%, #22D3EE 100%)",
+    textLight: "#1E293B",
+    textSecondaryDark: "#94A3B8",
+    textSecondaryLight: "#64748B",
+    mutedDark: "#7C8BA1",
+    mutedLight: "#8A95A5",
+    chartColors: ["#2B6CB0", "#5DAA79", "#E7AD42", "#D85C57"],
+    swatchGradient: "linear-gradient(135deg, #334155 0%, #2B6CB0 55%, #49A8CF 100%)",
+  },
+  {
+    id: "nordic-steel",
+    name: "Nordic Steel",
+    tagline: "High-clarity stone workspace with muted steel blue focus",
+    defaultMode: "light",
+    bgDark: "#18202B",
+    bgLight: "#F4F6F8",
+    sidebarDark: "#242E3B",
+    sidebarLight: "#374151",
+    sidebarActiveDark: "#374151",
+    sidebarActiveLight: "#4B5563",
+    surfaceDark: "#1F2937",
+    surfaceLight: "#FFFFFF",
+    surfaceAltDark: "#263242",
+    surfaceAltLight: "#F9FAFB",
+    cardAlphaDefault: 1,
+    borderDark: "#313E50",
+    borderLight: "#E5E7EB",
+    primaryAccent: "#3B82F6",
+    secondaryAccent: "#5A9BE0",
+    textDark: "#F3F4F6",
+    textLight: "#1F2937",
+    textSecondaryDark: "#9CA3AF",
+    textSecondaryLight: "#6B7280",
+    mutedDark: "#828C9B",
+    mutedLight: "#8A95A5",
+    chartColors: ["#3B82F6", "#5DAA79", "#E7AD42", "#D85C57"],
+    swatchGradient: "linear-gradient(135deg, #374151 0%, #3B82F6 55%, #E5E7EB 100%)",
+  },
+  {
+    id: "slate-night",
+    name: "Slate Night",
+    tagline: "Low-glare dark slate executive surface with steel blue",
+    defaultMode: "dark",
+    bgDark: "#161E29",
+    bgLight: "#F3F5F7",
+    sidebarDark: "#222D3C",
+    sidebarLight: "#3E4A5B",
+    sidebarActiveDark: "#334358",
+    sidebarActiveLight: "#53657C",
+    surfaceDark: "#1E2837",
+    surfaceLight: "#FFFFFF",
+    surfaceAltDark: "#253143",
+    surfaceAltLight: "#F8FAFC",
+    cardAlphaDefault: 1,
+    borderDark: "#2E3C4F",
+    borderLight: "#E6EAF0",
+    primaryAccent: "#5A9BE0",
+    secondaryAccent: "#49A8CF",
+    textDark: "#F1F5F9",
+    textLight: "#202B3C",
+    textSecondaryDark: "#94A3B8",
+    textSecondaryLight: "#64748B",
+    mutedDark: "#7C8BA1",
+    mutedLight: "#8A95A5",
+    chartColors: ["#5A9BE0", "#5DAA79", "#E7AD42", "#D85C57"],
+    swatchGradient: "linear-gradient(135deg, #161E29 0%, #222D3C 55%, #5A9BE0 100%)",
   },
 ];
 
 export const ACCENT_PRESETS = [
-  "#8B9CFF",
-  "#2DD4BF",
-  "#C084FC",
-  "#38BDF8",
-  "#34D399",
-  "#FB7185",
-  "#2563EB",
-  "#22D3EE",
+  "#3478C8",
+  "#5A9BE0",
+  "#2B6CB0",
+  "#49A8CF",
+  "#5DAA79",
+  "#3B82F6",
 ];
 
 export function getThemeById(id: ThemeId): BriefReadyThemeDefinition {
@@ -249,7 +181,7 @@ export function getThemeById(id: ThemeId): BriefReadyThemeDefinition {
 }
 
 export function getDefaultPreferencesForTheme(
-  id: ThemeId = "midnight-glass"
+  id: ThemeId = "executive-slate"
 ): UserThemePreferences {
   const def = getThemeById(id);
   return {
@@ -264,7 +196,7 @@ export function getDefaultPreferencesForTheme(
 
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace("#", "");
-  if (clean.length !== 6) return `rgba(139, 156, 255, ${alpha})`;
+  if (clean.length !== 6) return `rgba(52, 120, 200, ${alpha})`;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
@@ -279,54 +211,46 @@ export function resolveThemeVariables(prefs: UserThemePreferences): Record<strin
 
   const bg = isLight ? def.bgLight : def.bgDark;
   const sidebar = isLight ? def.sidebarLight : def.sidebarDark;
+  const sidebarActive = isLight ? def.sidebarActiveLight : def.sidebarActiveDark;
   const surface = isLight ? def.surfaceLight : def.surfaceDark;
+  const surfaceAlt = isLight ? def.surfaceAltLight : def.surfaceAltDark;
   const border = isLight ? def.borderLight : def.borderDark;
   const text = isLight ? def.textLight : def.textDark;
+  const textSecondary = isLight ? def.textSecondaryLight : def.textSecondaryDark;
   const muted = isLight ? def.mutedLight : def.mutedDark;
 
-  const glowBase = prefs.glowLevel === "strong" ? 0.24 : 0.13;
-  const glow1 = Math.min(0.42, glowBase * prefs.bgIntensity);
-  const glow2 = Math.min(0.36, glowBase * 0.8 * prefs.bgIntensity);
-
-  const cardRgb = isLight ? "255, 255, 255" : "255, 255, 255";
-  const cardAlpha = isLight
-    ? Math.max(0.55, Math.min(0.92, prefs.glassTransparency + 0.55))
-    : prefs.glassTransparency;
-
-  const gradient = `radial-gradient(ellipse 65% 45% at 15% -5%, ${hexToRgba(
-    accent,
-    glow1
-  )}, transparent 70%), radial-gradient(ellipse 55% 40% at 88% 8%, ${hexToRgba(
-    accent2,
-    glow2
-  )}, transparent 70%), radial-gradient(ellipse 45% 35% at 50% 100%, ${hexToRgba(
-    accent,
-    glow1 * 0.45
-  )}, transparent 70%)`;
-
-  const shadow =
-    prefs.glowLevel === "strong"
-      ? `0 12px 40px ${hexToRgba(accent, isLight ? 0.14 : 0.18)}, 0 8px 30px rgba(2,6,23,${isLight ? 0.08 : 0.48}), inset 0 1px 0 rgba(255,255,255,${isLight ? 0.65 : 0.12})`
-      : `0 8px 32px rgba(2,6,23,${isLight ? 0.07 : 0.42}), inset 0 1px 0 rgba(255,255,255,${isLight ? 0.55 : 0.08})`;
+  const shadow = isLight
+    ? "0 1px 3px rgba(32, 43, 60, 0.05), 0 1px 2px rgba(32, 43, 60, 0.03)"
+    : "0 2px 8px rgba(0, 0, 0, 0.25)";
 
   return {
     "--br-bg": bg,
     "--br-sidebar": sidebar,
+    "--br-sidebar-active": sidebarActive,
+    "--br-sidebar-text": "#F4F8FF",
+    "--br-sidebar-muted": "#CBD5E1",
+    "--br-sidebar-border": "rgba(255, 255, 255, 0.10)",
     "--br-surface": surface,
-    "--br-card-rgb": cardRgb,
-    "--br-card-alpha": String(cardAlpha),
-    "--br-card-bg": `rgba(${cardRgb}, ${cardAlpha})`,
+    "--br-surface-alt": surfaceAlt,
+    "--br-card-rgb": isLight ? "255, 255, 255" : "30, 40, 55",
+    "--br-card-alpha": "1",
+    "--br-card-bg": surface,
     "--br-border": border,
     "--br-accent": accent,
     "--br-accent-2": accent2,
-    "--br-accent-soft": hexToRgba(accent, isLight ? 0.12 : 0.16),
+    "--br-accent-soft": hexToRgba(accent, isLight ? 0.10 : 0.16),
     "--br-text": text,
+    "--br-text-secondary": textSecondary,
     "--br-muted": muted,
-    "--br-gradient": gradient,
+    "--br-success": "#5DAA79",
+    "--br-warning": "#E7AD42",
+    "--br-danger": "#D85C57",
+    "--br-info": "#49A8CF",
+    "--br-gradient": "none",
     "--br-shadow": shadow,
     "--br-chart-1": accent,
-    "--br-chart-2": accent2,
-    "--br-chart-3": def.chartColors[2],
-    "--br-chart-4": def.chartColors[3],
+    "--br-chart-2": "#5DAA79",
+    "--br-chart-3": "#E7AD42",
+    "--br-chart-4": "#D85C57",
   };
 }

@@ -31,7 +31,7 @@ export function FreelancerComparison({
   if (candidates.length === 0) return null;
 
   return (
-    <Card className="border-[#8B9CFF]/30">
+    <Card className="border-[var(--br-accent)]/30">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -62,7 +62,7 @@ export function FreelancerComparison({
                       type="button"
                       onClick={() => onRemove(c.id)}
                       aria-label={`Remove ${c.name} from comparison`}
-                      className="rounded-md p-1 text-[#929DB3] hover:bg-white/10 hover:text-[#F4F6FC]"
+                      className="rounded-md p-1 text-[var(--br-muted)] hover:bg-[var(--br-surface-alt)] hover:text-[var(--br-text)]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

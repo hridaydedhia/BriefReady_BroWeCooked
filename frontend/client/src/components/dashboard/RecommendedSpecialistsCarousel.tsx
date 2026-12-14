@@ -62,7 +62,7 @@ export function RecommendedSpecialistsCarousel({
       </div>
 
       {freelancers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--br-border)] bg-[var(--br-surface)] px-4 py-8 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-8 text-center">
           <p className="text-xs font-medium text-[var(--br-text)]">
             No registered freelancers yet
           </p>

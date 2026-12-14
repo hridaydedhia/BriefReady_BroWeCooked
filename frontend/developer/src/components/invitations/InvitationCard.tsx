@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Sparkles, UserRound } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, UserRound } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ export function InvitationCard({ invitation }: { invitation: ProjectInvitation }
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="violet">{invitation.category}</Badge>
+              <Badge variant="secondary">{invitation.category}</Badge>
               <Badge
                 variant={
                   invitation.projectStatus === "Selected"
@@ -28,30 +28,32 @@ export function InvitationCard({ invitation }: { invitation: ProjectInvitation }
                 {invitation.projectStatus}
               </Badge>
             </div>
-            <h3 className="text-base font-semibold text-[#F4F6FC]">
+            <h3 className="text-base font-semibold text-[var(--br-text)]">
               {invitation.projectTitle}
             </h3>
-            <p className="text-xs text-[#929DB3] flex items-center gap-1.5">
-              <UserRound className="h-3.5 w-3.5 text-[#8B9CFF]" />
+            <p className="text-xs text-[var(--br-text-secondary)] flex items-center gap-1.5">
+              <UserRound className="h-3.5 w-3.5 text-[var(--br-accent)]" />
               <span>
                 {invitation.clientName} · {invitation.clientCompany}
               </span>
             </p>
           </div>
 
-          <span className="text-[11px] text-[#929DB3] inline-flex items-center gap-1">
-            <CalendarDays className="h-3.5 w-3.5 text-[#A78BFA]" />
+          <span className="text-[11px] text-[var(--br-muted)] inline-flex items-center gap-1 tabular-nums">
+            <CalendarDays className="h-3.5 w-3.5 text-[var(--br-muted)]" />
             Invited {formatShortDate(invitation.invitedAt)}
           </span>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#929DB3] inline-flex items-center gap-1">
-              <Sparkles className="h-3.5 w-3.5 text-[#8B9CFF]" />
+            <span className="text-[var(--br-text-secondary)] inline-flex items-center gap-1">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--br-accent)]" />
               Brief Clarity Indicator
             </span>
-            <span className="font-semibold text-[#F4F6FC]">{invitation.clarityScore}%</span>
+            <span className="font-semibold text-[var(--br-text)] tabular-nums">
+              {invitation.clarityScore}%
+            </span>
           </div>
           <Progress value={invitation.clarityScore} />
         </div>
@@ -64,12 +66,12 @@ export function InvitationCard({ invitation }: { invitation: ProjectInvitation }
           ))}
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
-          <span className="text-xs text-[#929DB3]">
+        <div className="flex items-center justify-between pt-3 border-t border-[var(--br-border)]">
+          <span className="text-xs text-[var(--br-text-secondary)] tabular-nums">
             {invitation.confirmedRequirements.length} Confirmed ·{" "}
             {invitation.unclearRequirements.length + invitation.missingInformation.length} Open
           </span>
-          <Button asChild size="sm" variant="glass">
+          <Button asChild size="sm" variant="outline">
             <Link href={`/invitations/${invitation.id}`}>
               <span>View Details</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

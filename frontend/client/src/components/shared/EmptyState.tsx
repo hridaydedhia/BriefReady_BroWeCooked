@@ -20,18 +20,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.03] px-6 py-12 text-center backdrop-blur-xl",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface)] px-6 py-10 text-center",
         className
       )}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#8B9CFF]/25 bg-[#8B9CFF]/10 text-[#8B9CFF]">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-accent)]">
         <Icon className="h-5 w-5" strokeWidth={1.75} />
       </div>
-      <h3 className="text-base font-semibold text-[#F4F6FC]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm text-[#929DB3] leading-relaxed">
+      <h3 className="text-sm font-semibold text-[var(--br-text)]">{title}</h3>
+      <p className="mt-1 max-w-md text-xs sm:text-sm text-[var(--br-text-secondary)] leading-relaxed">
         {description}
       </p>
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eye, Sparkles, UploadCloud } from "lucide-react";
+import { Eye, MessageSquareText, UploadCloud } from "lucide-react";
 import { DeveloperAppShell } from "@/components/layout/DeveloperAppShell";
 import { AnnotationViewerCanvas } from "@/components/annotations/AnnotationViewerCanvas";
 import { AIInterpretationPanel } from "@/components/annotations/AIInterpretationPanel";
@@ -168,8 +168,8 @@ export default function VisualReviewsPage() {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-semibold text-[#F4F6FC] flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#A78BFA]" />
+                <h2 className="text-sm font-semibold text-[var(--br-text)] flex items-center gap-2 tabular-nums">
+                  <MessageSquareText className="h-4 w-4 text-[var(--br-accent)]" />
                   <span>Client Annotations &amp; AI Panel ({previewAnnotations.length})</span>
                 </h2>
               </div>
@@ -227,7 +227,7 @@ export default function VisualReviewsPage() {
           </DialogHeader>
           <div className="space-y-3">
             {uploadError && (
-              <div className="rounded-xl border border-[#FB7185]/40 bg-[#FB7185]/10 px-3 py-2 text-xs text-[#FB7185]">
+              <div className="rounded-xl border border-[#D85C57]/40 bg-[#D85C57]/10 px-3 py-2 text-xs text-[#B83E39]">
                 {uploadError}
               </div>
             )}
@@ -262,8 +262,8 @@ export default function VisualReviewsPage() {
                 />
               </div>
             </div>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.18] bg-white/[0.03] px-4 py-5 text-xs text-[#F4F6FC] hover:border-[#8B9CFF]/50">
-              <UploadCloud className="h-4 w-4 text-[#8B9CFF]" />
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--br-border-strong)] bg-[var(--br-surface-alt)] px-4 py-5 text-xs text-[var(--br-text)] hover:border-[var(--br-accent)]">
+              <UploadCloud className="h-4 w-4 text-[var(--br-accent)]" />
               <span>Attach screenshot or image file</span>
               <input type="file" className="hidden" onChange={handleFilePick} />
             </label>

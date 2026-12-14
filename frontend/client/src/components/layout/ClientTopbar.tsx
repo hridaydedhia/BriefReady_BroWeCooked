@@ -64,9 +64,9 @@ export function ClientTopbar({
     <header
       style={{
         borderColor: "var(--br-border)",
-        backgroundColor: "var(--br-bg)",
+        backgroundColor: "var(--br-surface)",
       }}
-      className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b px-4 sm:px-6 lg:px-8 backdrop-blur-xl bg-opacity-80 transition-colors"
+      className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 sm:px-6 lg:px-8 transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0">
         <Button
@@ -74,18 +74,18 @@ export function ClientTopbar({
           size="icon"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden shrink-0"
+          className="lg:hidden shrink-0 h-8 w-8"
         >
           <Menu className="h-4 w-4" />
         </Button>
 
         {title ? (
           <div className="min-w-0">
-            <h1 className="truncate text-sm sm:text-base font-semibold text-[var(--br-text)]">
+            <h1 className="truncate text-sm font-semibold text-[var(--br-text)]">
               {title}
             </h1>
             {subtitle && (
-              <p className="hidden sm:block truncate text-xs text-[var(--br-muted)]">
+              <p className="hidden sm:block truncate text-xs text-[var(--br-text-secondary)]">
                 {subtitle}
               </p>
             )}
@@ -97,38 +97,32 @@ export function ClientTopbar({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search projects, briefs..."
-              className="h-9 pl-9 text-xs"
+              className="h-8.5 pl-8.5 text-xs bg-[var(--br-surface-alt)]"
             />
           </form>
         )}
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex items-center gap-2">
         <DemoPersonaSwitcher />
         <ThemeSelector />
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="glass" size="icon" aria-label="Open notifications" className="relative">
-              <Bell className="h-4 w-4" />
+            <Button variant="glass" size="icon" aria-label="Open notifications" className="relative h-8 w-8">
+              <Bell className="h-4 w-4 text-[var(--br-text-secondary)]" />
               {unreadCount > 0 && (
-                <span
-                  style={{ backgroundColor: "var(--br-accent)" }}
-                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[#080D1A]"
-                >
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--br-accent)] px-1 text-[10px] font-semibold text-white tabular-nums">
                   {unreadCount}
                 </span>
               )}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80 sm:w-96 p-0 overflow-hidden">
-            <div
-              style={{ borderColor: "var(--br-border)" }}
-              className="flex items-center justify-between border-b px-4 py-3"
-            >
+            <div className="flex items-center justify-between border-b border-[var(--br-border)] px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-[var(--br-text)]">Notifications</p>
-                <p className="text-xs text-[var(--br-muted)]">{unreadCount} unread</p>
+                <p className="text-xs text-[var(--br-text-secondary)] tabular-nums">{unreadCount} unread</p>
               </div>
               {unreadCount > 0 && (
                 <button
@@ -141,7 +135,7 @@ export function ClientTopbar({
             </div>
             <div className="max-h-80 divide-y divide-[var(--br-border)] overflow-y-auto">
               {recentNotifications.length === 0 ? (
-                <div className="px-4 py-6 text-center text-xs text-[var(--br-muted)]">
+                <div className="px-4 py-6 text-center text-xs text-[var(--br-text-secondary)]">
                   No notifications yet.
                 </div>
               ) : (
@@ -150,7 +144,7 @@ export function ClientTopbar({
                     key={notif.id}
                     href={notif.actionHref}
                     onClick={() => markNotificationRead(notif.id)}
-                    className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--br-accent-soft)]"
+                    className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-[var(--br-surface-alt)]"
                   >
                     <span
                       className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
@@ -160,10 +154,10 @@ export function ClientTopbar({
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-[var(--br-text)]">{notif.title}</p>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-[var(--br-muted)]">
+                      <p className="mt-0.5 line-clamp-2 text-xs text-[var(--br-text-secondary)]">
                         {notif.description}
                       </p>
-                      <p className="mt-1 text-[10px] text-[var(--br-muted)] opacity-75">
+                      <p className="mt-1 text-[10px] text-[var(--br-muted)] tabular-nums">
                         {formatRelativeDate(notif.timestamp)}
                       </p>
                     </div>
@@ -171,7 +165,7 @@ export function ClientTopbar({
                 ))
               )}
             </div>
-            <div style={{ borderColor: "var(--br-border)" }} className="border-t p-2.5 text-center">
+            <div className="border-t border-[var(--br-border)] p-2.5 text-center bg-[var(--br-surface-alt)]">
               <Link href="/notifications" className="text-xs font-medium text-[var(--br-accent)] hover:underline">
                 View Notification Centre
               </Link>
@@ -181,16 +175,11 @@ export function ClientTopbar({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="glass" size="sm" className="gap-2 pl-2 pr-2.5">
-              <span
-                style={{
-                  background: "linear-gradient(135deg, var(--br-accent), var(--br-accent-2))",
-                }}
-                className="flex h-6 w-6 items-center justify-center rounded-lg text-[10px] font-bold text-[#080D1A]"
-              >
+            <Button variant="glass" size="sm" className="gap-2 pl-1.5 pr-2.5 h-8">
+              <span className="flex h-5.5 w-5.5 items-center justify-center rounded bg-[var(--br-accent)] text-[10px] font-semibold text-white">
                 {getInitials(displayName)}
               </span>
-              <span className="hidden md:inline max-w-[140px] truncate text-xs font-medium">
+              <span className="hidden md:inline max-w-[130px] truncate text-xs font-medium">
                 {displayName}
               </span>
             </Button>
@@ -198,7 +187,7 @@ export function ClientTopbar({
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
               <p className="text-xs font-semibold text-[var(--br-text)]">{displayName}</p>
-              <p className="text-[11px] font-normal text-[var(--br-muted)]">{displayEmail}</p>
+              <p className="text-[11px] font-normal text-[var(--br-text-secondary)]">{displayEmail}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => router.push("/settings")}>
@@ -206,7 +195,7 @@ export function ClientTopbar({
               <span>Profile &amp; Appearance</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/settings")}>
-              <Settings className="h-4 w-4 text-[var(--br-muted)]" />
+              <Settings className="h-4 w-4 text-[var(--br-text-secondary)]" />
               <span>Workspace Settings</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -215,17 +204,17 @@ export function ClientTopbar({
                 await signOutSession();
                 router.push("/");
               }}
-              className="text-[#FB7185] focus:text-[#FB7185]"
+              className="text-[#D85C57] focus:text-[#D85C57]"
             >
               <span>Sign Out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button asChild size="sm" className="h-9">
+        <Button asChild size="sm" className="h-8">
           <Link href="/projects/new">
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">New Project</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Create Project</span>
           </Link>
         </Button>
       </div>

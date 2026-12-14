@@ -44,7 +44,7 @@ export function ClarificationQuestionCard({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               {priorityBadge}
-              <Badge variant="violet">
+              <Badge variant="default">
                 {item.sourceCategory === "unclear" ? "Needs Clarification" : "Missing Detail"}
               </Badge>
               {item.answer && (
@@ -54,23 +54,23 @@ export function ClarificationQuestionCard({
                 </Badge>
               )}
             </div>
-            <h4 className="text-sm sm:text-base font-semibold text-[#F4F6FC] flex items-start gap-2">
-              <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-[#8B9CFF]" />
+            <h4 className="text-sm sm:text-base font-semibold text-[var(--br-text)] flex items-start gap-2">
+              <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-[var(--br-accent)]" />
               <span>{item.question}</span>
             </h4>
-            <p className="text-xs text-[#929DB3] pl-6">{item.rationale}</p>
+            <p className="text-xs text-[var(--br-text-secondary)] pl-6">{item.rationale}</p>
           </div>
         </div>
 
         {!editing && item.answer ? (
-          <div className="rounded-xl border border-[#34D399]/25 bg-[#34D399]/[0.06] p-4 space-y-2">
+          <div className="rounded-lg border border-[#5DAA79]/30 bg-[#5DAA79]/[0.06] p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#3A7D53]">
                 Client Clarification Recorded
               </span>
               <div className="flex items-center gap-2">
                 {item.answeredAt && (
-                  <span className="text-[11px] text-[#929DB3]">
+                  <span className="text-[11px] text-[var(--br-muted)] tabular-nums">
                     {formatRelativeDate(item.answeredAt)}
                   </span>
                 )}
@@ -86,7 +86,7 @@ export function ClarificationQuestionCard({
                 </Button>
               </div>
             </div>
-            <p className="text-sm text-[#F4F6FC] leading-relaxed">{item.answer}</p>
+            <p className="text-sm text-[var(--br-text)] leading-relaxed">{item.answer}</p>
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-3">
@@ -97,7 +97,7 @@ export function ClarificationQuestionCard({
                     key={opt}
                     type="button"
                     onClick={() => setDraft(opt)}
-                    className="rounded-full border border-white/[0.12] bg-white/[0.04] px-3 py-1 text-xs text-[#929DB3] transition-colors hover:border-[#8B9CFF]/50 hover:text-[#F4F6FC]"
+                    className="rounded-md border border-[var(--br-border)] bg-[var(--br-surface-alt)] px-3 py-1 text-xs text-[var(--br-text-secondary)] transition-colors hover:border-[var(--br-accent)]/50 hover:text-[var(--br-text)]"
                   >
                     + {opt}
                   </button>

@@ -54,7 +54,7 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
   if (!project) {
     return (
       <ClientAppShell
-        title="AI Brief Analysis"
+        title="Project Brief Summary"
         subtitle="Extract confirmed, unclear, and missing requirements from your project briefs"
       >
         <EmptyState
@@ -129,7 +129,6 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
       subtitle={`What's clear, what needs confirming, and expected deliverables · ${project.title}`}
     >
       <div className="space-y-6">
-        {/* Top Project Context & Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {!projectId ? (
             <div className="w-full lg:max-w-sm">
@@ -147,12 +146,12 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
               </Select>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-sm text-[#929DB3]">
-              <FileText className="h-4 w-4 text-[#8B9CFF]" />
+            <div className="flex items-center gap-2 text-sm text-[var(--br-text-secondary)]">
+              <FileText className="h-4 w-4 text-[var(--br-accent)]" />
               <span>Project:</span>
               <Link
                 href={`/projects/${project.id}`}
-                className="font-semibold text-[#F4F6FC] hover:text-[#8B9CFF]"
+                className="font-semibold text-[var(--br-text)] hover:text-[var(--br-accent)] transition-colors"
               >
                 {project.title}
               </Link>
@@ -176,7 +175,7 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
             </Button>
             <Button asChild variant="glass" size="sm">
               <Link href={`/projects/${project.id}/clarifications`}>
-                <CircleHelp className="h-4 w-4 text-[#FBBF24]" />
+                <CircleHelp className="h-4 w-4 text-[#E7AD42]" />
                 <span>
                   {openQuestionsCount > 0
                     ? `Answer Questions (${openQuestionsCount} Open)`
@@ -200,18 +199,17 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           clarifications={project.clarifications}
         />
 
-        {/* Original Client Request (Editable) */}
         <Card>
           <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
             <div>
               <CardTitle className="text-base">Original Client Brief</CardTitle>
-              <p className="text-xs text-[#929DB3] mt-0.5">
+              <p className="text-xs text-[var(--br-text-secondary)] mt-0.5">
                 Your exact words stay untouched as the source of truth. Editing updates the checklist and questions automatically.
               </p>
             </div>
             {!editingBrief && (
               <Button
-                variant="glass"
+                variant="outline"
                 size="sm"
                 onClick={() => {
                   setBriefDraft(project.originalBriefText);
@@ -246,14 +244,13 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
                 </div>
               </div>
             ) : (
-              <blockquote className="rounded-xl border border-white/[0.08] bg-[#0D1425]/70 p-4 text-sm text-[#F4F6FC] leading-relaxed">
+              <blockquote className="rounded-lg border border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 text-sm text-[var(--br-text)] leading-relaxed">
                 {project.originalBriefText}
               </blockquote>
             )}
           </CardContent>
         </Card>
 
-        {/* Deliverables Checklist */}
         <DeliverablesChecklistSection
           projectId={project.id}
           items={checklistItems}
@@ -268,7 +265,6 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           }}
         />
 
-        {/* Categorized Requirements Tabs */}
         <Tabs defaultValue="all">
           <TabsList>
             <TabsTrigger value="all">
@@ -292,9 +288,9 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
                 requirement={req}
                 actionSlot={
                   req.category !== "confirmed" && (
-                    <Button asChild variant="glass" size="sm">
+                    <Button asChild variant="outline" size="sm">
                       <Link href={`/projects/${project.id}/clarifications`}>
-                        <CircleHelp className="h-3.5 w-3.5 text-[#8B9CFF]" />
+                        <CircleHelp className="h-3.5 w-3.5 text-[var(--br-accent)]" />
                         <span>Clarify in Q&amp;A</span>
                       </Link>
                     </Button>
@@ -313,8 +309,8 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           <TabsContent value="unclear" className="space-y-3">
             {unclear.length === 0 ? (
               <Card>
-                <CardContent className="p-6 text-sm text-[#929DB3] flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399]" />
+                <CardContent className="p-6 text-sm text-[var(--br-text-secondary)] flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#5DAA79]" />
                   <span>No unclear items detected in this brief.</span>
                 </CardContent>
               </Card>
@@ -324,7 +320,7 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
                   key={req.id}
                   requirement={req}
                   actionSlot={
-                    <Button asChild variant="glass" size="sm">
+                    <Button asChild variant="outline" size="sm">
                       <Link href={`/projects/${project.id}/clarifications`}>
                         <span>Answer Clarification</span>
                       </Link>
@@ -338,8 +334,8 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
           <TabsContent value="missing" className="space-y-3">
             {missing.length === 0 ? (
               <Card>
-                <CardContent className="p-6 text-sm text-[#929DB3] flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#34D399]" />
+                <CardContent className="p-6 text-sm text-[var(--br-text-secondary)] flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[#5DAA79]" />
                   <span>No missing specifications flagged.</span>
                 </CardContent>
               </Card>
@@ -349,7 +345,7 @@ export function BriefAnalysisView({ projectId }: { projectId?: string }) {
                   key={req.id}
                   requirement={req}
                   actionSlot={
-                    <Button asChild variant="glass" size="sm">
+                    <Button asChild variant="outline" size="sm">
                       <Link href={`/projects/${project.id}/clarifications`}>
                         <span>Provide Missing Detail</span>
                       </Link>

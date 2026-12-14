@@ -217,7 +217,7 @@ function FreelancerReviewsContent() {
             <CardContent className="flex items-start gap-3 p-4 text-xs sm:text-sm">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D85C57]" />
               <div>
-                <p className="font-semibold text-[#FB7185]">
+                <p className="font-semibold text-[#B83E39]">
                   Client Change Request on {activeMilestone.title}
                 </p>
                 <p className="mt-0.5 text-[var(--br-text-secondary)] leading-relaxed">

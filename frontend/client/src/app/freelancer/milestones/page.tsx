@@ -64,7 +64,7 @@ export default function FreelancerMilestonesPage() {
   if (!activeProject) {
     return (
       <FreelancerAppShell title="Milestones & Deliverables">
-        <p className="text-sm text-[#929DB3]">No projects available yet.</p>
+        <p className="text-sm text-[var(--br-text-secondary)]">No projects available yet.</p>
       </FreelancerAppShell>
     );
   }
@@ -106,7 +106,6 @@ export default function FreelancerMilestonesPage() {
       subtitle="Upload versioned previews, check off deliverables, and submit phases for Client review"
     >
       <div className="space-y-6">
-        {/* Top Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="w-full sm:w-80">
             <Select value={activeProject.id} onValueChange={setSelectedProjectId}>
@@ -126,7 +125,7 @@ export default function FreelancerMilestonesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               onClick={() => setNewMilestoneOpen(true)}
             >
@@ -147,14 +146,12 @@ export default function FreelancerMilestonesPage() {
           </div>
         </div>
 
-        {/* Sequential Gate Timeline */}
         <Card>
           <CardContent className="p-5">
             <MilestoneTimeline milestones={activeProject.milestones} />
           </CardContent>
         </Card>
 
-        {/* Milestone Cards */}
         <div className="space-y-4">
           {activeProject.milestones.map((ms, idx) => {
             const prevApproved =
@@ -202,7 +199,6 @@ export default function FreelancerMilestonesPage() {
         </div>
       </div>
 
-      {/* Attach Preview Modal */}
       <AttachPreviewModal
         open={attachModalOpen}
         onOpenChange={setAttachModalOpen}
@@ -210,7 +206,6 @@ export default function FreelancerMilestonesPage() {
         initialMilestone={selectedMilestoneForPreview}
       />
 
-      {/* Define New Milestone Dialog */}
       <Dialog open={newMilestoneOpen} onOpenChange={setNewMilestoneOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -221,7 +216,9 @@ export default function FreelancerMilestonesPage() {
           </DialogHeader>
           <form onSubmit={handleCreateMilestone} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Milestone Title</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Milestone Title
+              </label>
               <Input
                 value={msTitle}
                 onChange={(e) => setMsTitle(e.target.value)}
@@ -230,7 +227,9 @@ export default function FreelancerMilestonesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Description</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Description
+              </label>
               <Textarea
                 value={msDescription}
                 onChange={(e) => setMsDescription(e.target.value)}
@@ -239,7 +238,9 @@ export default function FreelancerMilestonesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">Target Due Date</label>
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
+                Target Due Date
+              </label>
               <Input
                 type="date"
                 value={msDueDate}
@@ -248,7 +249,7 @@ export default function FreelancerMilestonesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#929DB3]">
+              <label className="text-xs font-medium text-[var(--br-text-secondary)]">
                 Deliverables (one per line)
               </label>
               <Textarea

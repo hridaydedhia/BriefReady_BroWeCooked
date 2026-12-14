@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "relative w-full rounded-2xl border p-4 backdrop-blur-xl [&>svg~*]:pl-7 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:h-4 [&>svg]:w-4",
+  "relative w-full rounded-xl border p-4 [&>svg~*]:pl-7 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:h-4 [&>svg]:w-4",
   {
     variants: {
       variant: {
         default:
-          "border-white/[0.12] bg-white/[0.05] text-[#F4F6FC] [&>svg]:text-[#8B9CFF]",
+          "border-[var(--br-border)] bg-[var(--br-surface)] text-[var(--br-text)] [&>svg]:text-[var(--br-accent)]",
         info:
-          "border-[#8B9CFF]/30 bg-[#8B9CFF]/10 text-[#F4F6FC] [&>svg]:text-[#8B9CFF]",
+          "border-[#49A8CF]/35 bg-[#49A8CF]/10 text-[var(--br-text)] [&>svg]:text-[#49A8CF]",
         success:
-          "border-[#34D399]/30 bg-[#34D399]/10 text-[#F4F6FC] [&>svg]:text-[#34D399]",
+          "border-[#5DAA79]/35 bg-[#5DAA79]/10 text-[var(--br-text)] [&>svg]:text-[#5DAA79]",
         warning:
-          "border-[#FBBF24]/30 bg-[#FBBF24]/10 text-[#F4F6FC] [&>svg]:text-[#FBBF24]",
+          "border-[#E7AD42]/40 bg-[#E7AD42]/10 text-[var(--br-text)] [&>svg]:text-[#E7AD42]",
         destructive:
-          "border-[#FB7185]/35 bg-[#FB7185]/10 text-[#F4F6FC] [&>svg]:text-[#FB7185]",
+          "border-[#D85C57]/35 bg-[#D85C57]/10 text-[var(--br-text)] [&>svg]:text-[#D85C57]",
       },
     },
     defaultVariants: {
@@ -44,7 +44,7 @@ const AlertTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <h5
     ref={ref}
-    className={cn("mb-1 font-semibold leading-none tracking-tight text-[#F4F6FC]", className)}
+    className={cn("mb-1 font-semibold leading-none tracking-tight text-[var(--br-text)]", className)}
     {...props}
   />
 ));
@@ -56,7 +56,7 @@ const AlertDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm text-[#929DB3] leading-relaxed", className)}
+    className={cn("text-sm text-[var(--br-text-secondary)] leading-relaxed", className)}
     {...props}
   />
 ));

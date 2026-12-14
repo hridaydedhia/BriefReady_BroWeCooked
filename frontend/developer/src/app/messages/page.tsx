@@ -68,7 +68,7 @@ export default function DeveloperMessagesPage() {
         <div className="grid gap-5 lg:grid-cols-[330px_1fr] min-h-[580px]">
           <Card className="flex flex-col p-4 space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#929DB3]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--br-muted)]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -89,33 +89,31 @@ export default function DeveloperMessagesPage() {
                   className={cn(
                     "w-full rounded-xl border p-3 text-left transition-all",
                     activeThread?.id === thr.id
-                      ? "border-[#8B9CFF]/45 bg-[#8B9CFF]/15"
-                      : "border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]"
+                      ? "border-[var(--br-accent)] bg-[var(--br-accent-soft)]"
+                      : "border-[var(--br-border)] bg-[var(--br-surface-alt)] hover:border-[var(--br-border-strong)]"
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${thr.participantAvatarColor} text-xs font-bold text-[#080D1A]`}
-                      >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--br-accent)] text-xs font-bold text-white">
                         {getInitials(thr.participantName)}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#F4F6FC]">
+                        <p className="truncate text-sm font-semibold text-[var(--br-text)]">
                           {thr.participantName}
                         </p>
-                        <p className="truncate text-[11px] text-[#8B9CFF]">
+                        <p className="truncate text-[11px] font-medium text-[var(--br-accent)]">
                           {thr.projectTitle}
                         </p>
                       </div>
                     </div>
                     {thr.unreadCount > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8B9CFF] px-1.5 text-[10px] font-bold text-[#080D1A]">
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--br-accent)] px-1.5 text-[10px] font-bold text-white tabular-nums">
                         {thr.unreadCount}
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 truncate text-[11px] text-[#929DB3]">
+                  <p className="mt-2 truncate text-[11px] text-[var(--br-text-secondary)]">
                     {thr.messages[thr.messages.length - 1]?.content}
                   </p>
                 </button>
@@ -125,17 +123,17 @@ export default function DeveloperMessagesPage() {
 
           {activeThread && (
             <Card className="flex flex-col overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--br-border)] bg-[var(--br-surface)] px-5 py-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-[#F4F6FC]">
+                    <h2 className="text-sm font-semibold text-[var(--br-text)]">
                       {activeThread.participantName}
                     </h2>
                     <Badge
                       variant={
                         activeThread.threadType === "client-direct"
                           ? "default"
-                          : "violet"
+                          : "secondary"
                       }
                     >
                       {activeThread.threadType === "client-direct"
@@ -143,7 +141,7 @@ export default function DeveloperMessagesPage() {
                         : "Specialist Thread"}
                     </Badge>
                   </div>
-                  <p className="text-xs text-[#929DB3]">
+                  <p className="text-xs text-[var(--br-muted)]">
                     {activeThread.participantRole} · {activeThread.projectTitle}
                   </p>
                 </div>
@@ -157,7 +155,7 @@ export default function DeveloperMessagesPage() {
                       key={msg.id}
                       className={cn("flex flex-col gap-1", isMine ? "items-end" : "items-start")}
                     >
-                      <div className="flex items-center gap-2 text-[11px] text-[#929DB3]">
+                      <div className="flex items-center gap-2 text-[11px] text-[var(--br-muted)] tabular-nums">
                         <span>{msg.senderName}</span>
                         <span>·</span>
                         <span>{formatRelativeDate(msg.timestamp)}</span>
@@ -165,7 +163,7 @@ export default function DeveloperMessagesPage() {
                           <CheckCheck
                             className={cn(
                               "h-3.5 w-3.5",
-                              msg.readByRecipient ? "text-[#34D399]" : "text-[#929DB3]"
+                              msg.readByRecipient ? "text-[#5DAA79]" : "text-[var(--br-muted)]"
                             )}
                           />
                         )}
@@ -174,13 +172,20 @@ export default function DeveloperMessagesPage() {
                         className={cn(
                           "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
                           isMine
-                            ? "border border-[#8B9CFF]/35 bg-gradient-to-br from-[#8B9CFF]/25 to-[#A78BFA]/20 text-[#F4F6FC]"
-                            : "border border-white/[0.10] bg-white/[0.06] text-[#F4F6FC]"
+                            ? "bg-[var(--br-accent)] text-white"
+                            : "border border-[var(--br-border)] bg-[var(--br-surface-alt)] text-[var(--br-text)]"
                         )}
                       >
                         <p>{msg.content}</p>
                         {msg.attachmentName && (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#080D1A]/60 px-2.5 py-1 text-xs text-[#B4C0FF]">
+                          <p
+                            className={cn(
+                              "mt-1.5 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs",
+                              isMine
+                                ? "border-white/25 bg-white/15 text-white"
+                                : "border-[var(--br-border)] bg-[var(--br-surface)] text-[var(--br-accent)]"
+                            )}
+                          >
                             <Paperclip className="h-3 w-3" />
                             <span>{msg.attachmentName}</span>
                           </p>
@@ -193,22 +198,22 @@ export default function DeveloperMessagesPage() {
 
               <form
                 onSubmit={handleSend}
-                className="border-t border-white/[0.08] bg-[#0D1425]/70 p-4 space-y-2"
+                className="border-t border-[var(--br-border)] bg-[var(--br-surface-alt)] p-4 space-y-2"
               >
                 {attachment && (
-                  <div className="flex items-center justify-between rounded-lg border border-[#8B9CFF]/30 bg-[#8B9CFF]/10 px-3 py-1.5 text-xs">
+                  <div className="flex items-center justify-between rounded-lg border border-[var(--br-accent)]/30 bg-[var(--br-accent-soft)] px-3 py-1.5 text-xs text-[var(--br-text)]">
                     <span>Attached: {attachment}</span>
                     <button
                       type="button"
                       onClick={() => setAttachment(null)}
-                      className="text-[#FB7185]"
+                      className="font-medium text-[#D85C57] hover:underline"
                     >
                       Remove
                     </button>
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-[#929DB3] hover:text-[#F4F6FC]">
+                  <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--br-border)] bg-[var(--br-surface)] text-[var(--br-muted)] hover:border-[var(--br-accent)] hover:text-[var(--br-accent)]">
                     <Paperclip className="h-4 w-4" />
                     <input
                       type="file"

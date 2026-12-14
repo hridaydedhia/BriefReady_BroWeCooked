@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, UserRound } from "lucide-react";
+import { BriefReadyLogo } from "@/components/shared/BriefReadyLogo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,26 +76,22 @@ export default function ClientOnboardingPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#080D1A] midnight-ambient px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--br-bg)] px-4 py-10">
       <div className="w-full max-w-2xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8B9CFF] to-[#A78BFA] text-[#080D1A]">
-              <Sparkles className="h-5 w-5" />
+          <div className="space-y-1">
+            <div className="flex items-center gap-3">
+              <BriefReadyLogo tone="dark" className="h-7" />
+              <Badge variant="default">Client Portal</Badge>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-[#F4F6FC]">
-                  Client Onboarding & Profile Setup
-                </h1>
-                <Badge variant="default">Client Portal</Badge>
-              </div>
-              <p className="text-xs text-[#929DB3]">
-                Step {step} of 2 · Tailor BriefReady for {profile.company}
-              </p>
-            </div>
+            <h1 className="text-lg font-semibold text-[var(--br-text)]">
+              Client Onboarding &amp; Profile Setup
+            </h1>
+            <p className="text-xs text-[var(--br-text-secondary)]">
+              Step {step} of 2 · Tailor BriefReady for {profile.company}
+            </p>
           </div>
-          <span className="text-xs font-medium text-[#8B9CFF]">
+          <span className="text-xs font-semibold text-[var(--br-accent)] tabular-nums">
             {step === 1 ? "50% Complete" : "100% Ready"}
           </span>
         </div>
@@ -106,13 +103,13 @@ export default function ClientOnboardingPage() {
             <CardTitle className="flex items-center gap-2">
               {step === 1 ? (
                 <>
-                  <UserRound className="h-5 w-5 text-[#8B9CFF]" />
-                  <span>Organization & Role Context</span>
+                  <UserRound className="h-5 w-5 text-[var(--br-accent)]" />
+                  <span>Organization &amp; Role Context</span>
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-5 w-5 text-[#34D399]" />
-                  <span>Collaboration & Scope Protection Preferences</span>
+                  <ShieldCheck className="h-5 w-5 text-[#5DAA79]" />
+                  <span>Collaboration &amp; Scope Protection Preferences</span>
                 </>
               )}
             </CardTitle>
@@ -131,14 +128,14 @@ export default function ClientOnboardingPage() {
                       <Label htmlFor="role">Your Role / Title</Label>
                       <Input id="role" {...register("role")} />
                       {errors.role && (
-                        <p className="text-xs text-[#FB7185]">{errors.role.message}</p>
+                        <p className="text-xs text-[#D85C57]">{errors.role.message}</p>
                       )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="industry">Industry Focus</Label>
                       <Input id="industry" {...register("industry")} />
                       {errors.industry && (
-                        <p className="text-xs text-[#FB7185]">{errors.industry.message}</p>
+                        <p className="text-xs text-[#D85C57]">{errors.industry.message}</p>
                       )}
                     </div>
                   </div>
@@ -165,7 +162,7 @@ export default function ClientOnboardingPage() {
                       <Label htmlFor="timezone">Primary Timezone</Label>
                       <Input id="timezone" {...register("timezone")} />
                       {errors.timezone && (
-                        <p className="text-xs text-[#FB7185]">{errors.timezone.message}</p>
+                        <p className="text-xs text-[#D85C57]">{errors.timezone.message}</p>
                       )}
                     </div>
                   </div>
@@ -183,23 +180,23 @@ export default function ClientOnboardingPage() {
                     <Label htmlFor="preferredCadence">Preferred Review Cadence</Label>
                     <Input id="preferredCadence" {...register("preferredCadence")} />
                     {errors.preferredCadence && (
-                      <p className="text-xs text-[#FB7185]">
+                      <p className="text-xs text-[#D85C57]">
                         {errors.preferredCadence.message}
                       </p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bio">Product & Delivery Focus</Label>
+                    <Label htmlFor="bio">Product &amp; Delivery Focus</Label>
                     <Textarea id="bio" rows={3} {...register("bio")} />
                     {errors.bio && (
-                      <p className="text-xs text-[#FB7185]">{errors.bio.message}</p>
+                      <p className="text-xs text-[#D85C57]">{errors.bio.message}</p>
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-[#8B9CFF]/25 bg-[#8B9CFF]/[0.07] p-4 text-xs text-[#929DB3] space-y-1.5">
-                    <p className="font-semibold text-[#F4F6FC] flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" />
+                  <div className="rounded-lg border border-[var(--br-accent)]/25 bg-[var(--br-accent-soft)] p-4 text-xs text-[var(--br-text-secondary)] space-y-1.5">
+                    <p className="font-semibold text-[var(--br-text)] flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#5DAA79]" />
                       BriefReady Scope Guardrail Active
                     </p>
                     <p>
